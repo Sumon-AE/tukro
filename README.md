@@ -6,11 +6,14 @@
 
 Take a photo, say it out loud, and AI does the rest.
 
+Built by **Team SA** for Aethermind 2026
+
 [![Live demo](https://img.shields.io/badge/Live_demo-Open_prototype-2E4A8B?style=for-the-badge)](https://sumon-ae.github.io/tukro/)
 
+![Team](https://img.shields.io/badge/Team-SA-1B2440?style=flat-square)
 ![Aethermind 2026](https://img.shields.io/badge/Aethermind_2026-Round_1-E9A800?style=flat-square)
-![Track](https://img.shields.io/badge/Track-Industry_and_Enterprise_Automation-2E4A8B?style=flat-square)
-![UN SDG](https://img.shields.io/badge/UN_SDG-12.5-2F7D5B?style=flat-square)
+![Category](https://img.shields.io/badge/Category_2.5-Industry_and_Enterprise_Automation-2E4A8B?style=flat-square)
+![UN SDG](https://img.shields.io/badge/UN_SDG_Target-12.5-2F7D5B?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-5B6480?style=flat-square)
 
 </div>
@@ -21,15 +24,23 @@ Take a photo, say it out loud, and AI does the rest.
 
 1. Open **https://sumon-ae.github.io/tukro/**
 2. Press the blue button **“ধাপে ধাপে ডেমো দেখুন”** (step-by-step demo).
-3. The full flow plays by itself in about a minute and a half. A yellow caption explains each step, and you can pause, resume or stop at any time.
+3. The full journey plays by itself in about a minute and a half. A yellow caption explains each step, and you can pause, resume or stop at any time.
+4. Use the **বিক্রেতা / ক্রেতা** (seller / buyer) switch at the top to see the app from either side whenever you like. A red dot shows which side has something waiting.
+5. On a large screen, the panel on the left highlights which of the six steps of the core user flow is playing.
 
-The app interface is in Bangla because our users, jhut traders, tailors and small entrepreneurs, are Bangla speakers.
+The interface is in Bangla because our users, jhut traders, tailors and small entrepreneurs, are Bangla speakers. All AI results in this prototype are sample data; see [Round 1 scope](#round-1-scope).
 
 ## The problem
 
-Bangladesh’s garment factories produce roughly 400,000 to 500,000 tonnes of fabric scraps, locally called *jhut*, every year. Most of it is sold in mixed sacks at a single low price and passes through several middlemen before it reaches a buyer.
+Bangladesh’s garment factories produce roughly 400,000 to 500,000 tonnes of fabric scraps, locally called *jhut*, every year. Only about 5 percent is recycled into exportable products, 30 to 35 percent is reused for clothing for the local market, and the rest is exported or ends up burned or in landfill.
 
-As a result, factories don’t get a fair price, good fabric is sold cheaply, and local tailors, Facebook-commerce sellers and small workshops can’t find the material they need. Sorting is done by hand and eye, and nobody keeps a record of where the scraps end up.
+The local trade is informal. Most jhut is sold in mixed sacks at a single low price and passes through several middlemen, and the price can multiply between the factory gate and the final buyer. In Mirpur’s Jhutpatti alone, around Tk 40 lakh worth of scrap is traded every day.
+
+The result:
+
+- **Factories and traders** don’t get a fair price, because good fabric is sold mixed with bad.
+- **Small buyers**, such as tailors, home-based entrepreneurs and small workshops, can’t find the right fabric in the small quantities they need.
+- **Nobody keeps records**, so no one knows how much scrap is reused, while brands increasingly need proof of recycling.
 
 ## Our solution
 
@@ -41,38 +52,92 @@ Tukro automates three jobs that are done by hand today.
 | Prices are guessed | AI suggests the market rate and warns when an asking price is too low |
 | Records live on paper or in memory | Every trade is logged, giving factories a recycling report |
 
-**Sellers never have to type.** Many jhut traders are not comfortable reading or writing, so a listing is created from one photo and one spoken Bangla sentence, and the app reads the result back aloud.
+**Sellers never have to type.** Many jhut traders are not comfortable reading or writing, so a listing is created from one photo and one spoken Bangla sentence, and the app reads the result back.
 
 **Buyers don’t need to know fabric names.** They type what they want to make, for example “summer clothes for children”, and AI finds suitable fabric.
 
-**Payment the way people already pay.** bKash or Nagad with the money held safely until delivery, or cash on delivery.
+**Payment the way people already pay.** bKash or Nagad, with the money held until the buyer confirms delivery, or cash on delivery through the courier.
 
 ## Who uses it
 
 | Role | Who they are | What they do in Tukro |
 | :--- | :--- | :--- |
-| Seller | Jhut traders in Mirpur, Gazipur, Tongi, Savar and Narayanganj; small and mid-sized garment factories | List scraps with a photo and a spoken sentence |
-| Buyer | Tailors, home-based women entrepreneurs, Facebook-commerce pages, small workshops making bags, cushions, mats or rope | Search by what they want to make, then order in small quantities |
+| Seller | Jhut traders in Mirpur, Gazipur, Tongi, Savar and Narayanganj; small and mid-sized garment factories | List scraps with a photo and a spoken sentence, accept orders, track payment |
+| Buyer | Tailors, home-based women entrepreneurs, Facebook-commerce pages, small workshops making bags, cushions, mats or rope | Search by what they want to make, order from 5 kg, confirm delivery |
 
-## What works in this prototype
+Bangladesh has around 500,000 Facebook pages that sell products, and about 55 percent of the active ones are run by women entrepreneurs. Many of them sell clothing and handmade goods and need fabric as raw material.
 
-| Feature | Status |
+## Market
+
+| Level | Estimate |
 | :--- | :--- |
-| Colour detection from a photo | Working, runs in the browser |
-| Bangla voice input | Working in Chrome |
-| Quantity, price and location extracted from Bangla speech | Working |
-| Listing read back aloud in Bangla | Working where the device has a Bangla voice |
-| Manual correction when AI gets something wrong | Working |
-| Fabric type and grade detection | Simple rules for now, trained model in the build phase |
-| Search by what the buyer wants to make | Keyword-based for now, LLM in the build phase |
-| Orders with held payment or cash on delivery | Demo flow |
-| Seller dashboard and scrap traceability | Sample data |
+| Total jhut reused in the local market | About 150,000 tonnes a year (30 to 35 percent of 400,000 to 500,000 tonnes) |
+| Reachable first market | Dhaka-area jhut hubs; Mirpur’s Jhutpatti alone trades around Tk 40 lakh a day |
+| First-year target | 1 percent of Mirpur’s trade moved through Tukro |
 
-Listings and orders created during the demo are saved only in the visitor’s own browser. The link **“ডেমো নতুন করে শুরু করুন”** at the bottom of the dashboard clears them.
+These are working estimates from published reports, listed under [Sources](#sources). We are validating prices and volumes with traders in Mirpur before the build phase.
+
+## Business model
+
+| Revenue stream | How it works |
+| :--- | :--- |
+| Commission | 3 to 5 percent of every completed sale |
+| Trader subscription | Monthly plan for traders who list often, with more listings and better visibility |
+| Factory recycling report | Paid report for larger factories that must show buyers what happened to their waste |
+
+**Example unit economics:** a typical small order of 20 kg at Tk 40 per kg is Tk 800. A 5 percent commission earns Tk 40 per order, with no inventory or warehouse, because fabric moves directly from seller to buyer through existing couriers.
+
+**Path to scale:** start with 10 to 20 traders in Mirpur, add buyers from Facebook sewing and handicraft groups, then expand to Gazipur, Savar, Ashulia and Narayanganj, where most garment factories are.
+
+## UN SDG alignment
+
+**Target 12.5:** by 2030, substantially reduce waste generation through prevention, reduction, recycling and reuse. The official indicator for this target, 12.5.1, is the national recycling rate in tonnes of material recycled.
+
+Tukro supports this target by keeping usable fabric in use instead of letting it be burned, dumped or downcycled. Every trade is recorded, so impact can be measured directly:
+
+| Indicator we will track | Why it matters |
+| :--- | :--- |
+| Kilograms of jhut reused through Tukro each month | Directly measures waste diverted from burning and landfill |
+| Share of listings sorted by fabric type | Sorted fabric is reused at higher value |
+| Seller price compared with the mixed-sack rate | Shows the income gain for traders and factories |
+| Number of small entrepreneurs buying through Tukro | Shows reach among local small businesses |
+
+Supporting targets: 8.4 (resource efficiency in production) and 9.4 (cleaner, more resource-efficient industry).
+
+## Competition
+
+| Alternative | What it does | Gap Tukro fills |
+| :--- | :--- | :--- |
+| Informal middlemen | Buy mixed sacks cheaply and resell through several hands | No fair pricing, no sorting, no records |
+| Reverse Resources | Estonian software platform that traces waste from large export factories to global brands and fibre-to-fibre recyclers | Focuses on large factories and shredding for recycling, not on small local buyers |
+| Facebook groups | Some scrap is sold through posts and calls | No fabric identification, no safe payment, hard to search |
+
+Tukro serves the part of the market others don’t: usable fabric pieces that can be reused directly, sold in small quantities to local small entrepreneurs, through a Bangla, voice-first app that works for traders who don’t type.
+
+## Round 1 scope
+
+This repository follows rules 3.2 and 5.3 of the Aethermind 2026 rulebook. Before December 11, 2026 at 12:00 PM it contains **only a static frontend prototype and documentation**.
+
+- No backend logic, no database, no API integrations and no AI or ML model code.
+- Every AI result in the app, such as fabric recognition, speech understanding and buyer matching, is **hard-coded sample data**, labelled as a sample on screen.
+- Demo state lives only in the page’s memory and resets when the page is reloaded.
+- The repository was created on December 1, 2026.
+
+| Feature | In this prototype | In the build phase |
+| :--- | :--- | :--- |
+| Fabric type, colour and grade from a photo | Sample result | Trained image model |
+| Bangla voice listing | Sample sentence | Bangla speech-to-text |
+| Quantity, price and location from speech | Sample values | Extracted from real speech |
+| Manual correction of a listing | Working | Working |
+| Search by what the buyer wants to make | Sample matching | LLM intent matching with our own fabric data |
+| Seller and buyer views with order steps | Working | Working |
+| Held payment or cash on delivery | Demo flow | bKash, Nagad and courier APIs |
+| Seller dashboard and scrap traceability | Sample data | Live data |
+| Factory recycling report | Sample report | Generated from real trades, downloadable as PDF |
 
 ## Architecture
 
-The plan for the build phase:
+The system we will build from December 11 to December 20:
 
 ```mermaid
 flowchart LR
@@ -90,35 +155,25 @@ flowchart LR
 
 | Layer | Technology |
 | :--- | :--- |
-| Frontend | HTML, CSS and JavaScript in the prototype; React or Flutter as an offline-capable PWA in the build |
-| Fabric recognition | MobileNet or EfficientNet image model, fine-tuned on jhut photos from Mirpur and Gazipur |
-| Bangla voice | Web Speech API, later a dedicated Bangla speech model |
-| Buyer intent | LLM API |
-| Backend and database | Node.js or Firebase |
+| Frontend | React as an installable, offline-capable web app |
+| Fabric recognition | MobileNet image model fine-tuned on our own labelled jhut photos from Mirpur and Gazipur |
+| Bangla voice | Speech-to-text service with our own field extraction for quantity, price and location |
+| Buyer intent | LLM API combined with our fabric-to-product mapping, so it is more than a prompt wrapper |
+| Backend and database | Node.js with Firebase |
 | Payments | bKash and Nagad merchant APIs with held payment; courier cash on delivery |
-| Delivery | Pathao and RedX courier APIs |
+| Delivery | Pathao or RedX courier APIs |
 
-## Business model
+### 10-day build plan
 
-- A 3 to 5 percent commission on every sale
-- A monthly subscription for jhut traders who list often
-- A fee for recycling reports for larger factories
-
-## Competition
-
-Reverse Resources, an Estonian software platform, already works in Bangladesh. It traces waste from large export factories to global brands and fibre-to-fibre recyclers.
-
-Tukro serves the part of the market they don’t: usable fabric pieces that can be reused directly, sold in small quantities to local small entrepreneurs, through a Bangla, voice-first app that works for traders who don’t type.
-
-## Build-phase plan
-
-From December 11 to December 20:
-
-1. Collect and label jhut photos, then train the fabric-recognition model
-2. Build the backend, database and login
-3. Add LLM-based matching for buyer requests
-4. Connect bKash and Nagad payments, held payment and cash on delivery
-5. Add the downloadable recycling report for factories
+| Days | Work |
+| :--- | :--- |
+| Dec 11 to 12 | Backend, database, login, listing and order models |
+| Dec 12 to 14 | Label jhut photos and fine-tune the fabric-recognition model |
+| Dec 14 to 15 | Bangla voice listing and field extraction |
+| Dec 15 to 16 | Buyer search with LLM intent matching |
+| Dec 17 to 18 | Order flow, held payment in sandbox, cash on delivery |
+| Dec 19 | Seller dashboard and recycling report |
+| Dec 20 | Testing with real traders, bug fixes, deployment |
 
 ## Run locally
 
@@ -126,10 +181,34 @@ No installation is needed. Download the repository and open `index.html` in a br
 
 ## Team
 
-| Name | University |
+**Team SA**
+
+| Name | Department | University |
+| :--- | :--- | :--- |
+| [Md. Rakibul Hasan Sumon](https://github.com/Sumon-AE) | Computer Science and Engineering | Bangladesh University of Engineering and Technology (BUET) |
+| Mst. Ariba Khanam Ety | Computer Science and Engineering | American International University-Bangladesh (AIUB) |
+
+## AI and outside tool disclosure
+
+As required by rule 7.2 of the rulebook:
+
+| Tool | How it was used |
 | :--- | :--- |
-| [Md. Rakibul Hasan Sumon](https://github.com/Sumon-AE) | Bangladesh University of Engineering and Technology (BUET) |
-| Mst. Ariba Khanam Ety | American International University-Bangladesh (AIUB) |
+| Claude (AI assistant by Anthropic) | Helped draft the prototype code, this README and the sample data shown in the app. The idea, field research, product decisions and final review are the team’s own. |
+| Google Fonts: Hind Siliguri and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
+| GitHub Pages | Hosts the live prototype |
+| Shields.io | Badges at the top of this README |
+
+No AI-generated images, video or audio are used.
+
+## Sources
+
+- The Business Standard: [How recycling RMG waste can cut 15% in cotton imports](https://www.tbsnews.net/node/766438)
+- The Financial Express: [Throwaway RMG wastes can earn billions](https://thefinancialexpress.com.bd/economy/bangladesh/throwaway-rmg-wastes-can-earn-billions)
+- The Business Standard: [Mirpur’s Jhutpatti, where nothing goes to waste](https://www.tbsnews.net/node/773134)
+- Bonik Barta: [New extortion networks vie for control of the jhut trade](https://en.bonikbarta.com/business/4MvWIHdvqjNxqvj9/)
+- BSS: [F-commerce becoming popular among women](https://b.bssnews.net/news/240261)
+- EU Textiles Ecosystem Platform: [The case of the Reverse Resources platform](https://transition-pathways.europa.eu/textiles/best-practices/connecting-actors-textile-value-chain-through-digital-platforms-case)
 
 ## License
 
