@@ -194,7 +194,7 @@ As required by rule 7.2 of the rulebook:
 
 | Tool | How it was used |
 | :--- | :--- |
-| Claude (AI assistant by Anthropic) | Helped with coding, this README and the sample data shown in the app. |
+| Claude  | Helped with coding, this README and the sample data shown in the app. |
 | Google Fonts: Noto Sans Bengali and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
 | GitHub Pages | Hosts the live prototype |
 | Shields.io | Badges at the top of this README |
