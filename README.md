@@ -1,6 +1,6 @@
 <div align="center">
 
-# Tukro(টুকরো)
+# Tukro (টুকরো)
 
 ### AI marketplace for garment fabric scraps in Bangladesh
 
