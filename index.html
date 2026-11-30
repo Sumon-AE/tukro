@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>টুকরো (Tukro): ঝুট কাপড়ের AI বাজার</title>
+<meta name="description" content="ছবি তুলুন, মুখে বলুন, AI বাকিটা করবে। গার্মেন্টস ঝুট কাপড় সরাসরি ছোট উদ্যোক্তার হাতে।">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Galada&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E7EAF0; --surface:#FFFFFF; --surface-2:#F2F4F8; --ink:#1B2440; --muted:#5B6480;
+  --denim:#2E4A8B; --denim-ink:#FFFFFF; --thread:#E9A800; --ok:#2F7D5B; --line:#D5DAE5;
+  --stitch:rgba(255,255,255,.75);
+  color-scheme:light;
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1222; --surface:#181E33; --surface-2:#212843; --ink:#E8EBF3; --muted:#A3ABC4;
+    --denim:#8FA8E8; --denim-ink:#0E1222; --thread:#F2C14E; --ok:#6CC29B; --line:#2F3756;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1222; --surface:#181E33; --surface-2:#212843; --ink:#E8EBF3; --muted:#A3ABC4;
+  --denim:#8FA8E8; --denim-ink:#0E1222; --thread:#F2C14E; --ok:#6CC29B; --line:#2F3756;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
+  font-size:16px; line-height:1.55;
+  display:flex; justify-content:center; align-items:center; gap:56px;
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--thread);outline-offset:2px}
+
+/* desktop intro for judges */
+.intro{max-width:420px;display:none}
+.intro h3{font-size:16px;margin:16px 0 4px;color:var(--denim)}
+.intro .small{font-size:14px;color:var(--muted);margin:0 0 14px}
+.who{display:grid;gap:10px}
+.who div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.who b{display:block;font-size:16px}
+.who span{font-size:15px;color:var(--muted)}
+.intro .logo{font-family:"Galada","Hind Siliguri",serif;font-size:72px;line-height:1;color:var(--denim);margin:0}
+.intro .tag{font-size:20px;font-weight:600;margin:8px 0 18px}
+.intro p{color:var(--muted);margin:0 0 14px}
+.intro ol{padding-left:22px;margin:0 0 18px;color:var(--ink)}
+.intro ol li{margin-bottom:6px}
+.intro .meta{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+@media (min-width:900px){ .intro{display:block} }
+
+/* app frame */
+.app{
+  width:100%; height:100%; background:var(--surface);
+  display:flex; flex-direction:column; overflow:hidden; position:relative;
+}
+@media (min-width:600px){
+  .app{width:clamp(400px,44vw,760px);height:calc(100% - 40px);max-height:1200px;border-radius:30px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(20,30,60,.18)}
+}
+.top{
+  padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--line);
+}
+.top .brand{font-family:"Galada","Hind Siliguri",serif;font-size:30px;color:var(--denim);line-height:1}
+.top .role{font-size:14px;color:var(--muted)}
+.screen{flex:1;overflow-y:auto;padding:18px 18px 28px;display:none}
+.screen.on{display:block}
+.nav{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  background:var(--surface);
+}
+.nav button{background:none;border:0;padding:10px 4px 12px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button svg{width:24px;height:24px}
+.nav button[aria-current="true"]{color:var(--denim);font-weight:600}
+
+h1{font-size:24px;line-height:1.3;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 10px}
+.lead{color:var(--muted);margin:0 0 18px}
+
+/* steps */
+.step{border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;background:var(--surface)}
+.step.locked{opacity:.45;pointer-events:none}
+.step-head{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--denim);color:var(--denim-ink);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.step.done .step-num{background:var(--ok)}
+.step-head h2{margin:0}
+
+.big{
+  width:100%;border:0;border-radius:16px;padding:18px;font-size:19px;font-weight:600;
+  background:var(--denim);color:var(--denim-ink);display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.big svg{width:28px;height:28px}
+.ghost{background:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px;color:var(--ink)}
+.linkish{background:none;border:0;color:var(--denim);padding:6px 0;font-size:15px;text-decoration:underline}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+
+/* swatches: the signature stitched fabric */
+.swatch{border-radius:14px;position:relative;overflow:hidden;background-color:#ddd}
+.swatch::after{content:"";position:absolute;inset:6px;border:2px dashed var(--stitch);border-radius:9px;pointer-events:none}
+.swatch img{width:100%;height:100%;object-fit:cover;display:block}
+.sw-white{background:#F6F6F1 repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 3px)}
+.sw-white::after{border-color:rgba(46,74,139,.35)}
+.sw-denim{background:#3A5A98 repeating-linear-gradient(45deg,rgba(255,255,255,.10) 0 2px,transparent 2px 5px)}
+.sw-check{background-color:#fff;background-image:linear-gradient(90deg,rgba(196,40,58,.55) 50%,transparent 50%),linear-gradient(rgba(196,40,58,.55) 50%,transparent 50%);background-size:18px 18px}
+.sw-black{background:#2A2B31 repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px)}
+.sw-mixed{background:conic-gradient(from 20deg,#C4283A 0 15%,#E9A800 0 32%,#2F7D5B 0 48%,#3A5A98 0 66%,#8C3A7A 0 82%,#F6F6F1 0)}
+.sw-floral{background-color:#F3D3DC;background-image:radial-gradient(circle at 25% 30%,#C4283A 0 5px,transparent 6px),radial-gradient(circle at 70% 65%,#2F7D5B 0 4px,transparent 5px);background-size:28px 28px}
+.sw-yellow{background:#E2B43A repeating-linear-gradient(135deg,rgba(0,0,0,.06) 0 2px,transparent 2px 6px)}
+.sw-maroon{background:#6E1F2E radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/5px 5px}
+
+/* analysing */
+.scan{display:flex;gap:14px;align-items:center}
+.scan .swatch{width:96px;height:96px;flex:none}
+.scan-text{font-weight:600}
+.scan-bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.scan-bar i{display:block;height:100%;width:0;background:var(--thread);transition:width 2.1s linear}
+
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 4px;font-size:15px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:600}
+.price{color:var(--ink);background:color-mix(in srgb,var(--thread) 28%,transparent);padding:0 6px;border-radius:6px}
+.uses{font-size:15px;color:var(--muted);margin-top:8px}
+
+.mic{
+  width:96px;height:96px;border-radius:50%;border:0;margin:4px auto 8px;display:grid;place-items:center;
+  background:var(--denim);color:var(--denim-ink);
+}
+.mic svg{width:40px;height:40px}
+.mic.listening{background:#C4283A;color:#fff;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(196,40,58,.18)}}
+.center{text-align:center}
+.said{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:15px}
+.said b{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.typebox{display:none;margin-top:10px}
+.typebox input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+
+.confirm{background:var(--surface-2);border-radius:14px;padding:14px;font-size:16px}
+.confirm .missing{color:#C4283A}
+
+/* buyer */
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.search button{border:0;border-radius:14px;padding:0 16px;background:var(--denim);color:var(--denim-ink);font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:15px}
+.chip[aria-pressed="true"]{background:var(--denim);color:var(--denim-ink);border-color:var(--denim)}
+.hint{font-size:15px;background:var(--surface-2);border-left:4px solid var(--thread);padding:10px 12px;border-radius:0 10px 10px 0;margin-bottom:14px}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{display:flex;gap:12px;align-items:stretch;border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--surface);text-align:left;width:100%}
+.card .swatch{width:84px;min-height:84px;flex:none}
+.card h3{font-size:16px;margin:0 0 2px;line-height:1.35}
+.card .sub{font-size:14px;color:var(--muted)}
+.card .bottom{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:15px}
+.badge{font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px;background:var(--surface-2);color:var(--muted)}
+.badge.new{background:var(--ok);color:#fff}
+.empty{text-align:center;color:var(--muted);padding:24px 8px}
+
+/* sheet */
+.sheet{position:absolute;inset:0;background:rgba(10,14,30,.45);display:none;align-items:flex-end;z-index:5}
+.sheet.on{display:flex}
+.sheet-body{background:var(--surface);width:100%;max-height:92%;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px)}
+.sheet-body .swatch{height:150px;margin-bottom:14px}
+.close{float:right;background:var(--surface-2);border:0;border-radius:50%;width:34px;height:34px;font-size:18px;line-height:1}
+.stepper{display:flex;align-items:center;gap:12px;margin:8px 0}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:22px}
+.stepper output{font-size:20px;font-weight:700;min-width:90px;text-align:center}
+.pay{display:flex;gap:8px;margin:6px 0 12px}
+.total{display:flex;justify-content:space-between;font-size:17px;font-weight:700;border-top:1px solid var(--line);padding-top:10px;margin:10px 0}
+.note{font-size:14px;color:var(--muted);margin:0 0 12px}
+
+/* dashboard */
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--surface-2);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:22px;line-height:1.2}
+.stat span{font-size:14px;color:var(--muted)}
+.gain{border:2px dashed var(--ok);border-radius:16px;padding:14px;margin-bottom:16px}
+.gain b{font-size:26px;color:var(--ok);display:block;line-height:1.2}
+.gain span{font-size:14px;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.bar-label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}
+.bar{height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%}
+.trace{list-style:none;padding:0;margin:0 0 16px}
+.trace li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.trace .swatch{width:36px;height:36px;border-radius:8px;flex:none}
+.trace .swatch::after{inset:3px;border-width:1px;border-radius:5px}
+.trace small{display:block;color:var(--muted);font-size:13px}
+
+.toast{position:absolute;left:16px;right:16px;bottom:84px;background:var(--ink);color:var(--surface);padding:12px 14px;border-radius:12px;font-size:15px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+.proto{font-size:12px;color:var(--muted);text-align:center;margin-top:18px}
+
+.welcome{display:none;background:var(--surface-2);border-radius:16px;padding:14px;margin-bottom:18px}
+.welcome p{margin:4px 0 12px;font-size:15px;color:var(--muted)}
+@media (max-width:899px){ .welcome{display:block} }
+.spot{box-shadow:0 0 0 3px var(--thread),0 0 0 9px color-mix(in srgb,var(--thread) 30%,transparent)!important;border-radius:16px;transition:box-shadow .3s}
+.demo-cap{background:var(--thread);color:#1B2440;font-weight:600;padding:10px 12px 10px 18px;font-size:16px;line-height:1.45;display:flex;gap:10px;align-items:center}
+.demo-cap[hidden]{display:none}
+.demo-cap.paused{background:#F3DC8A}
+#cap-text{flex:1}
+.cap-ctrl{display:flex;gap:6px;flex:none}
+.cap-ctrl button{border:1.5px solid #1B2440;background:rgba(255,255,255,.55);color:#1B2440;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.demo-btn{border:1px solid var(--denim);color:var(--denim);background:none;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600}
+.demo-btn:disabled,.big:disabled{opacity:.5;cursor:default}
+.nav button{position:relative}
+.dot{position:absolute;top:7px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:#C4283A;border:2px solid var(--surface)}
+.edit{display:grid;gap:8px;margin-top:8px}
+.edit[hidden]{display:none}
+.edit label{font-size:14px;color:var(--muted);display:block}
+.edit input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);margin-top:2px}
+.ord{border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.ord-head{display:flex;gap:10px;align-items:center}
+.ord-head .swatch{width:48px;height:48px;border-radius:10px;flex:none}
+.ord-head .swatch::after{inset:4px;border-width:1px;border-radius:6px}
+.ord-head small{display:block;color:var(--muted);font-size:13px}
+.tl{list-style:none;padding:0;margin:10px 0;font-size:14px}
+.tl li{display:flex;gap:8px;align-items:center;color:var(--muted);padding:3px 0}
+.tl li::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--line);flex:none}
+.tl li.done{color:var(--ink)}
+.tl li.done::before{background:var(--ok);border-color:var(--ok)}
+.tl li.now{color:var(--ink);font-weight:600}
+.tl li.now::before{border-color:var(--thread);background:var(--thread)}
+.paid{color:var(--ok);font-weight:600;font-size:15px}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<aside class="intro">
+  <p class="logo">টুকরো</p>
+  <p class="tag">ঝুট কাপড়ের AI বাজার</p>
+  <h3>সমস্যা</h3>
+  <p>গার্মেন্টস কারখানার বেঁচে যাওয়া কাপড় (ঝুট) মিশ্র বস্তায় কম দামে দালালের হাত ঘুরে বিক্রি হয়। অথচ দেশের দর্জি আর ছোট উদ্যোক্তারা ভালো কাপড় খুঁজে পান না।</p>
+  <h3>সমাধান</h3>
+  <div class="who">
+    <div><b>বিক্রেতা</b><span>ঝুট ব্যবসায়ী বা কারখানা। কিছু না লিখে শুধু ছবি তোলেন আর মুখে বলেন, AI লিস্টিং বানিয়ে দেয়।</span></div>
+    <div><b>ক্রেতা</b><span>দর্জি, ফেসবুক উদ্যোক্তা, ছোট কারখানা। লেখেন কী বানাতে চান, AI মানানসই কাপড় খুঁজে দেয়।</span></div>
+  </div>
+  <button class="big" id="demo2" type="button" style="margin:18px 0 10px;font-size:17px;padding:14px">ধাপে ধাপে ডেমো দেখুন</button>
+  <p class="small">ডেমো চলার সময় হলুদ লেখায় প্রতিটি ধাপ বোঝানো থাকবে। যেকোনো সময় বিরতি দিয়ে আবার সেখান থেকেই চালানো যায়। এরপর নিচের মেনু থেকে নিজে চেপে দেখুন।</p>
+  <p class="meta">ছবি থেকে রঙ চেনা আর বাংলা ভয়েস আসলেই কাজ করে; তালিকা আর হিসাবের সংখ্যা নমুনা।<br>Aethermind 2026 প্রিলিম প্রোটোটাইপ<br>ট্র্যাক: Industry and Enterprise Automation<br>লক্ষ্য: UN SDG 12.5</p>
+</aside>
+
+<div class="app" id="app">
+  <header class="top">
+    <span class="brand">টুকরো</span>
+    <span style="display:flex;gap:10px;align-items:center"><span class="role" id="role">আপনি এখন বিক্রেতা</span><button class="demo-btn" id="demo" type="button">ডেমো চালান</button></span>
+  </header>
+  <div class="demo-cap" id="demo-cap" hidden>
+    <span id="cap-text" role="status" aria-live="polite"></span>
+    <span class="cap-ctrl">
+      <button type="button" id="cap-pause">⏸ বিরতি</button>
+      <button type="button" id="cap-stop">✕ বন্ধ</button>
+    </span>
+  </div>
+
+  <!-- SELL -->
+  <section class="screen on" id="sell" aria-label="বিক্রি করুন">
+    <div class="welcome" id="welcome">
+      <b>টুকরো কী?</b>
+      <p>গার্মেন্টস কারখানার ঝুট কাপড় কেনাবেচার AI অ্যাপ। বিক্রেতা ছবি তুলে মুখে বলেন, ক্রেতা লেখেন কী বানাতে চান।</p>
+      <button class="big" id="demo3" type="button" style="font-size:16px;padding:12px">ধাপে ধাপে ডেমো দেখুন</button>
+    </div>
+    <h1>ঝুট বিক্রি করুন</h1>
+    <p class="lead">কিছু লিখতে হবে না। ছবি তুলুন, মুখে বলুন।</p>
+
+    <div class="step" id="s1">
+      <div class="step-head"><span class="step-num">১</span><h2>কাপড়ের ছবি তুলুন</h2></div>
+      <div id="s1-start">
+        <label class="big" for="photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          ছবি তুলুন
+        </label>
+        <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+        <div class="row"><button class="linkish" id="sample-photo" type="button">নমুনা কাপড় দিয়ে দেখুন</button></div>
+      </div>
+      <div id="s1-scan" hidden>
+        <div class="scan">
+          <div class="swatch" id="scan-sw"></div>
+          <div style="flex:1">
+            <div class="scan-text" id="scan-text">AI কাপড় দেখছে…</div>
+            <div class="scan-bar"><i id="scan-bar"></i></div>
+          </div>
+        </div>
+      </div>
+      <div id="s1-result" hidden>
+        <div class="scan">
+          <div class="swatch" id="res-sw"></div>
+          <dl class="facts" style="margin:0">
+            <dt>কাপড়</dt><dd id="r-fabric"></dd>
+            <dt>রঙ</dt><dd id="r-color"></dd>
+            <dt>টুকরো</dt><dd id="r-size"></dd>
+            <dt>মান</dt><dd id="r-grade"></dd>
+          </dl>
+        </div>
+        <p class="uses">বাজারদর আনুমানিক <span class="price" id="r-price"></span> প্রতি কেজি</p>
+        <p class="uses" id="r-uses"></p>
+        <button class="linkish" id="retake" type="button">অন্য ছবি দিন</button>
+      </div>
+    </div>
+
+    <div class="step locked" id="s2">
+      <div class="step-head"><span class="step-num">২</span><h2>মুখে বলুন</h2></div>
+      <p class="note">যেমন: “দুইশো কেজির মতো আছে, কেজি চল্লিশ টাকা, মিরপুর দশে”</p>
+      <div class="center">
+        <button class="mic" id="mic" type="button" aria-label="বলা শুরু করুন">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <div id="mic-status" class="note">চাপ দিয়ে বলুন</div>
+      </div>
+      <div class="row" style="justify-content:center">
+        <button class="ghost" id="sample-voice" type="button">নমুনা কথা ব্যবহার করুন</button>
+        <button class="ghost" id="type-toggle" type="button">লিখে দিন</button>
+      </div>
+      <div class="typebox" id="typebox">
+        <input id="typed" type="text" placeholder="যেমন: ৩০০ কেজি, কেজি ৪৫ টাকা, গাজীপুর">
+        <div class="row"><button class="ghost" id="typed-go" type="button">বুঝে নাও</button></div>
+      </div>
+      <div class="said" id="said" hidden><b>আপনি বললেন</b><span id="said-text"></span></div>
+    </div>
+
+    <div class="step locked" id="s3">
+      <div class="step-head"><span class="step-num">৩</span><h2>মিলিয়ে নিন</h2></div>
+      <div class="confirm" id="confirm-text">—</div>
+      <button class="linkish" id="edit-toggle" type="button">ভুল হলে ঠিক করুন</button>
+      <div class="edit" id="edit" hidden>
+        <label>পরিমাণ (কেজি)<input id="e-kg" inputmode="numeric"></label>
+        <label>দাম (প্রতি কেজি, টাকা)<input id="e-price" inputmode="numeric"></label>
+        <label>জায়গা<input id="e-area"></label>
+      </div>
+      <div class="row">
+        <button class="big" id="publish" type="button" style="font-size:17px;padding:14px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+          ঠিক আছে, লিস্টিং প্রকাশ করুন
+        </button>
+        <button class="ghost" id="listen-again" type="button">আবার শুনুন</button>
+      </div>
+    </div>
+    <p class="proto">প্রোটোটাইপ: কাপড় চেনার অংশটি এখন সরল নিয়মে চলে, বিল্ড পর্বে প্রশিক্ষিত মডেল বসানো হবে।</p>
+  </section>
+
+  <!-- BUY -->
+  <section class="screen" id="buy" aria-label="কাপড় খুঁজুন">
+    <h1>কী বানাতে চান?</h1>
+    <p class="lead">কাপড়ের নাম না জানলেও চলবে। বলুন কী বানাবেন, AI মানানসই কাপড় খুঁজে দেবে।</p>
+    <form class="search" id="search-form">
+      <input id="q" type="text" placeholder="যেমন: বাচ্চাদের গরমের জামা" aria-label="কী বানাতে চান">
+      <button type="submit">খুঁজুন</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section class="screen" id="dash" aria-label="আমার হিসাব">
+    <h1>এই মাসের হিসাব</h1>
+    <p class="lead">রহিম ট্রেডার্স, মিরপুর ১০</p>
+    <div id="orders-wrap" hidden><h2>অর্ডার</h2><div id="orders"></div></div>
+    <div class="gain">
+      <b id="gain-amt"></b>
+      <span>মিশ্র বস্তায় একদামে বেচার তুলনায় বাছাই করে বেশি আয় হয়েছে</span>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><b id="d-listed"></b><span>কেজি তালিকাভুক্ত</span></div>
+      <div class="stat"><b id="d-sold"></b><span>কেজি বিক্রি</span></div>
+      <div class="stat"><b id="d-income"></b><span>মোট আয়</span></div>
+      <div class="stat"><b id="d-buyers"></b><span>নতুন ক্রেতা</span></div>
+    </div>
+    <h2>কোন কাপড় কতটা বিক্রি</h2>
+    <div class="bars" id="bars"></div>
+    <h2>ঝুট কোথায় গেল</h2>
+    <ul class="trace" id="trace"></ul>
+    <button class="ghost" id="report" type="button" style="width:100%">কারখানার রিসাইক্লিং রিপোর্ট নিন</button>
+    <p class="proto">প্রোটোটাইপ: এই পাতার সংখ্যাগুলো নমুনা ডেটা।</p>
+    <div class="center"><button class="linkish" id="reset" type="button">ডেমো নতুন করে শুরু করুন</button></div>
+  </section>
+
+  <nav class="nav" aria-label="প্রধান মেনু">
+    <button type="button" data-go="sell" aria-current="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      বিক্রি করুন
+    </button>
+    <button type="button" data-go="buy" aria-current="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+      কাপড় খুঁজুন
+    </button>
+    <button type="button" data-go="dash" aria-current="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+      আমার হিসাব<span class="dot" id="dot" hidden></span>
+    </button>
+  </nav>
+
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="sheet-body">
+      <button class="close" id="sheet-close" type="button" aria-label="বন্ধ করুন">✕</button>
+      <h2 id="sh-title"></h2>
+      <div class="swatch" id="sh-sw"></div>
+      <dl class="facts" id="sh-facts"></dl>
+      <p class="uses" id="sh-uses"></p>
+      <h2 style="margin-top:14px">কতটুকু লাগবে?</h2>
+      <div class="stepper">
+        <button type="button" id="minus" aria-label="কমান">−</button>
+        <output id="qty"></output>
+        <button type="button" id="plus" aria-label="বাড়ান">+</button>
+      </div>
+      <p class="note">সর্বনিম্ন ৫ কেজি থেকে কেনা যায়।</p>
+      <h2>পেমেন্ট</h2>
+      <div class="pay" id="pay">
+        <button type="button" class="chip" aria-pressed="true">বিকাশ</button>
+        <button type="button" class="chip" aria-pressed="false">নগদ</button>
+        <button type="button" class="chip" aria-pressed="false">ক্যাশ অন ডেলিভারি</button>
+      </div>
+      <p class="note" id="pay-note"></p>
+      <div class="total"><span>মোট (কুরিয়ার বাদে)</span><span id="sh-total"></span></div>
+      <button class="big" id="order" type="button" style="font-size:17px;padding:14px">অর্ডার অনুরোধ পাঠান</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const bn = v => String(v).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+const en = v => String(v).replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+const money = n => "৳" + bn(Math.round(n).toLocaleString("en-IN"));
+
+/* ---------- demo data ---------- */
+const listings = [
+  {fabric:"সুতি জার্সি", color:"সাদা", sw:"sw-white", size:"মাঝারি টুকরো", grade:"A", kg:200, price:45, area:"মিরপুর ১০", seller:"রহিম ট্রেডার্স", rating:4.6, tags:["kids","cushion","tshirt"]},
+  {fabric:"ডেনিম", color:"নীল", sw:"sw-denim", size:"বড় টুকরো", grade:"A", kg:350, price:38, area:"আশুলিয়া", seller:"সাভার কাটা কাপড় ঘর", rating:4.4, tags:["bag","cushion"]},
+  {fabric:"চেক পপলিন", color:"লাল-সাদা", sw:"sw-check", size:"মাঝারি টুকরো", grade:"A", kg:120, price:40, area:"গাজীপুর", seller:"বোর্ডবাজার ঝুট স্টোর", rating:4.7, tags:["cushion","kids"]},
+  {fabric:"ফুলছাপা ভিসকস", color:"গোলাপি", sw:"sw-floral", size:"মাঝারি টুকরো", grade:"A", kg:90, price:52, area:"মিরপুর ১১", seller:"নিউ মডেল ট্রেডার্স", rating:4.8, tags:["kids","cushion"]},
+  {fabric:"সুতি টুইল", color:"হলুদ", sw:"sw-yellow", size:"বড় টুকরো", grade:"A", kg:150, price:44, area:"সাভার", seller:"হক এন্টারপ্রাইজ", rating:4.3, tags:["bag","cushion"]},
+  {fabric:"ফ্লিস", color:"মেরুন", sw:"sw-maroon", size:"মাঝারি টুকরো", grade:"B", kg:210, price:35, area:"গাজীপুর", seller:"বোর্ডবাজার ঝুট স্টোর", rating:4.7, tags:["cushion","mat"]},
+  {fabric:"জার্সি ছাঁট", color:"কালো", sw:"sw-black", size:"ছোট টুকরো", grade:"B", kg:500, price:18, area:"টঙ্গী", seller:"টঙ্গী টেক্সটাইল রিসাইকেল", rating:4.2, tags:["rope","mat"]},
+  {fabric:"মিশ্র ছাঁট", color:"নানা রঙ", sw:"sw-mixed", size:"ছোট টুকরো", grade:"C", kg:800, price:10, area:"নারায়ণগঞ্জ", seller:"শীতলক্ষ্যা ঝুট", rating:4.0, tags:["mat","rope"]}
+];
+
+const intents = {
+  kids:{label:"বাচ্চাদের জামা", words:["বাচ্চা","শিশু","জামা","ফ্রক","টি-শার্ট","টিশার্ট","গেঞ্জি"], why:"বাচ্চাদের জামার জন্য নরম, ঘাম শোষে এমন সুতি বা ভিসকস আর মাঝারি থেকে বড় টুকরো লাগে।"},
+  cushion:{label:"কুশন কভার", words:["কুশন","বালিশ","কভার","বেডশিট"], why:"কুশন কভারে চেক, ছাপা বা মোটা কাপড় ভালো দেখায়; মাঝারি টুকরো জোড়া দিয়েই হয়।"},
+  bag:{label:"টোট ব্যাগ", words:["ব্যাগ","থলে","টোট","ঝোলা"], why:"ব্যাগের জন্য মোটা আর টেকসই কাপড় লাগে, যেমন ডেনিম বা টুইল, আর বড় টুকরো।"},
+  mat:{label:"পাপোশ", words:["পাপোশ","ম্যাট","কার্পেট","তোষক"], why:"পাপোশে ছোট টুকরো আর মিশ্র রঙও চলে, তাই কম দামের ঝুটই সবচেয়ে লাভজনক।"},
+  rope:{label:"দড়ি", words:["দড়ি","রশি","বেণী"], why:"দড়ি বানাতে জার্সির লম্বা ফালি সবচেয়ে ভালো, টুকরো ছোট হলেও সমস্যা নেই।"}
+};
+
+/* ---------- saved demo state (this browser only) ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("tukro-" + k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("tukro-" + k, JSON.stringify(v)); }catch(e){} }
+};
+let added = store.get("added", []);
+let orders = store.get("orders", []);
+added.slice().reverse().forEach(l => listings.unshift(l));
+
+/* ---------- navigation ---------- */
+const roles = {sell:"আপনি এখন বিক্রেতা", buy:"আপনি এখন ক্রেতা", dash:"আপনি এখন বিক্রেতা"};
+document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+function go(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  document.querySelectorAll(".nav button").forEach(b => b.setAttribute("aria-current", b.dataset.go === id));
+  $("#role").textContent = roles[id];
+  if(id === "dash") $("#dot").hidden = true;
+  $("#" + id).scrollTop = 0;
+}
+
+let toastT;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 3500);
+}
+
+/* ---------- step 1: photo + "AI" ---------- */
+let draft = {};
+const usesFor = {
+  "সুতি": "বানানো যায়: বাচ্চাদের জামা, কুশন কভার, রুমাল",
+  "সুতি জার্সি": "বানানো যায়: বাচ্চাদের টি-শার্ট, দড়ি, কুশন কভার",
+  "ডেনিম": "বানানো যায়: টোট ব্যাগ, পেন্সিল বক্স, কুশন কভার",
+  "ছাপা/চেক কাপড়": "বানানো যায়: কুশন কভার, বাচ্চাদের ফ্রক, প্যাচওয়ার্ক কাঁথা",
+  "মিশ্র ছাঁট": "বানানো যায়: পাপোশ, তোষকের ভরাট, দড়ি"
+};
+const basePrice = {"সুতি":45,"সুতি জার্সি":40,"ডেনিম":38,"ছাপা/চেক কাপড়":42,"মিশ্র ছাঁট":12};
+
+function rgbToHsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let h=0, s=0; const l=(mx+mn)/2;
+  if(mx!==mn){
+    const d=mx-mn; s = l>.5 ? d/(2-mx-mn) : d/(mx+mn);
+    h = mx===r ? (g-b)/d+(g<b?6:0) : mx===g ? (b-r)/d+2 : (r-g)/d+4; h*=60;
+  }
+  return [h,s,l];
+}
+function colorName(h,s,l){
+  if(l>.82 && s<.25) return "সাদা";
+  if(l<.18) return "কালো";
+  if(s<.15) return "ধূসর";
+  if(h<15 || h>=345) return l<.35 ? "মেরুন" : "লাল";
+  if(h<40) return "কমলা";
+  if(h<68) return "হলুদ";
+  if(h<165) return "সবুজ";
+  if(h<255) return "নীল";
+  if(h<290) return "বেগুনি";
+  return "গোলাপি";
+}
+// Prototype heuristic. Replaced by a trained fabric classifier in the build phase.
+function analyse(img){
+  const c = document.createElement("canvas"), n = 64; c.width = c.height = n;
+  const x = c.getContext("2d"); x.drawImage(img,0,0,n,n);
+  const d = x.getImageData(0,0,n,n).data;
+  let r=0,g=0,b=0,cnt=0; const lum=[];
+  for(let i=0;i<d.length;i+=4){ r+=d[i]; g+=d[i+1]; b+=d[i+2]; cnt++; lum.push(.299*d[i]+.587*d[i+1]+.114*d[i+2]); }
+  r/=cnt; g/=cnt; b/=cnt;
+  const mean = lum.reduce((a,v)=>a+v,0)/lum.length;
+  const variance = lum.reduce((a,v)=>a+(v-mean)**2,0)/lum.length;
+  const [h,s,l] = rgbToHsl(r,g,b);
+  const color = colorName(h,s,l);
+  let fabric;
+  if(variance>2200) fabric = "মিশ্র ছাঁট";
+  else if(variance>900) fabric = "ছাপা/চেক কাপড়";
+  else if(h>=195 && h<250 && s>.18 && l<.6) fabric = "ডেনিম";
+  else if(color==="সাদা") fabric = "সুতি";
+  else fabric = "সুতি জার্সি";
+  const grade = fabric==="মিশ্র ছাঁট" ? "C" : variance>600 ? "B" : "A";
+  return {fabric, color, grade, size: fabric==="মিশ্র ছাঁট" ? "ছোট টুকরো" : "মাঝারি টুকরো"};
+}
+
+function showScan(swHtml, swClass, result){
+  $("#s1-start").hidden = true; $("#s1-result").hidden = true; $("#s1-scan").hidden = false;
+  const sw = $("#scan-sw"); sw.className = "swatch " + (swClass||""); sw.innerHTML = swHtml||"";
+  const bar = $("#scan-bar"); bar.style.width = "0";
+  const msgs = ["রঙ মাপছে…","কাপড়ের ধরন দেখছে…","বাজারদর মেলাচ্ছে…"]; let i = 0;
+  $("#scan-text").textContent = "AI " + msgs[0];
+  requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = "100%"));
+  const iv = setInterval(() => { i++; if(i<msgs.length) $("#scan-text").textContent = "AI " + msgs[i]; }, 700);
+  setTimeout(() => { clearInterval(iv); showResult(swHtml, swClass, result); }, 2200);
+}
+function showResult(swHtml, swClass, res){
+  let p = basePrice[res.fabric] + (res.color==="সাদা" ? 5 : 0) - (res.grade==="B" ? 8 : 0);
+  draft = Object.assign({}, res, {price:p, swClass, swHtml});
+  $("#s1-scan").hidden = true; $("#s1-result").hidden = false;
+  const sw = $("#res-sw"); sw.className = "swatch " + (swClass||""); sw.style.width = "96px"; sw.style.height = "96px"; sw.style.flex = "none"; sw.innerHTML = swHtml||"";
+  $("#r-fabric").textContent = res.fabric;
+  $("#r-color").textContent = res.color;
+  $("#r-size").textContent = res.size;
+  $("#r-grade").textContent = res.grade + (res.grade==="A" ? " (ভালো)" : res.grade==="B" ? " (চলনসই)" : " (কম দামি)");
+  $("#r-price").textContent = money(p-3) + "–" + bn(p+3);
+  $("#r-uses").textContent = usesFor[res.fabric];
+  $("#s1").classList.add("done"); $("#s2").classList.remove("locked");
+}
+
+$("#photo").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const url = URL.createObjectURL(f); const img = new Image();
+  img.onload = () => { const res = analyse(img); showScan('<img alt="আপনার তোলা কাপড়ের ছবি" src="'+url+'">', "", res); };
+  img.onerror = () => toast("ছবিটি খোলা যায়নি। আরেকটি ছবি দিন।");
+  img.src = url;
+});
+$("#sample-photo").addEventListener("click", () =>
+  showScan("", "sw-white", {fabric:"সুতি", color:"সাদা", grade:"A", size:"মাঝারি টুকরো"}));
+$("#retake").addEventListener("click", () => {
+  $("#s1-result").hidden = true; $("#s1-start").hidden = false; $("#photo").value = "";
+  $("#s1").classList.remove("done");
+});
+
+/* ---------- step 2: voice ---------- */
+const numWords = {"এক":1,"দুই":2,"দু":2,"তিন":3,"চার":4,"পাঁচ":5,"ছয়":6,"ছয়":6,"সাত":7,"আট":8,"নয়":9,"নয়":9,"দশ":10,"এগারো":11,"বারো":12,"পনেরো":15,"বিশ":20,"কুড়ি":20,"পঁচিশ":25,"ত্রিশ":30,"তিরিশ":30,"পঁয়ত্রিশ":35,"চল্লিশ":40,"পঁয়তাল্লিশ":45,"পঞ্চাশ":50,"পঞ্চান্ন":55,"ষাট":60,"সত্তর":70,"আশি":80,"নব্বই":90};
+function wordNum(t){
+  t = en(t);
+  if(/^\d+$/.test(t)) return +t;
+  const tries = [t, t.slice(0,-1), t.slice(0,-2)];
+  for(const w of tries){
+    if(!w) continue;
+    if(numWords[w]!=null) return numWords[w];
+    if(w==="শো"||w==="শ"||w==="একশো") return 100;
+    const m = w.match(/^(.+?)(শো|শ)$/); if(m && numWords[m[1]]!=null) return numWords[m[1]]*100;
+    const k = w.match(/^(.+?)হাজার$/); if(k && numWords[k[1]]!=null) return numWords[k[1]]*1000;
+    if(w==="হাজার") return 1000;
+  }
+  return null;
+}
+const areas = ["মিরপুর","গাজীপুর","টঙ্গী","সাভার","আশুলিয়া","নারায়ণগঞ্জ","উত্তরা","কালশী","মাটিকাটা","বাড্ডা","কোনাবাড়ি"];
+function parseSpeech(text){
+  const tk = text.replace(/[,।!?]/g," ").split(/\s+/).filter(Boolean);
+  const nums = [];
+  for(let i=0;i<tk.length;i++){
+    const v = wordNum(tk[i]); if(v==null) continue;
+    const last = nums[nums.length-1];
+    if(last && last.end===i-1 && last.v%100===0 && v<100){ last.v+=v; last.end=i; }
+    else nums.push({v, start:i, end:i});
+  }
+  let kg=null, price=null, area=null;
+  for(const n of nums){
+    const nx = (tk[n.end+1]||"") + " " + (tk[n.end+2]||"");
+    const pv = tk[n.start-1]||"";
+    if(/^টন/.test(tk[n.end+1]||"")) kg = n.v*1000;
+    else if(/^কেজি/.test(tk[n.end+1]||"")) kg = n.v;
+    else if(/টাকা/.test(nx) || /দাম|রেট/.test(pv)) price = n.v;
+  }
+  for(let i=0;i<tk.length;i++){
+    const a = areas.find(x => tk[i].startsWith(x));
+    if(a){ const v = wordNum(tk[i+1]||""); area = a + (v ? " " + bn(v) : ""); break; }
+  }
+  return {kg, price, area};
+}
+
+function handleSpeech(text){
+  $("#said").hidden = false; $("#said-text").textContent = text;
+  const p = parseSpeech(text);
+  if(p.kg) draft.kg = p.kg;
+  if(p.price) draft.askPrice = p.price;
+  if(p.area) draft.area = p.area;
+  fillEdit();
+  renderConfirm();
+  $("#s2").classList.add("done"); $("#s3").classList.remove("locked");
+  setTimeout(() => $("#s3").scrollIntoView({behavior:"smooth", block:"center"}), 150);
+  speak(confirmSentence());
+}
+function confirmSentence(){
+  const parts = [];
+  parts.push("আপনার কাছে " + (draft.kg ? bn(draft.kg) + " কেজি " : "") + draft.color + " " + draft.fabric);
+  if(draft.askPrice) parts.push("কেজি " + bn(draft.askPrice) + " টাকা");
+  if(draft.area) parts.push(draft.area);
+  return parts.join(", ") + "। ঠিক আছে?";
+}
+function renderConfirm(){
+  const miss = [];
+  if(!draft.kg) miss.push("পরিমাণ");
+  if(!draft.askPrice) miss.push("দাম");
+  if(!draft.area) miss.push("জায়গা");
+  let html = confirmSentence();
+  if(draft.askPrice && draft.price){
+    const diff = draft.askPrice - draft.price;
+    if(diff < -6) html += '<br><small>আপনার দাম বাজারদরের চেয়ে কম। চাইলে ' + money(draft.price) + ' রাখতে পারেন।</small>';
+    else if(diff > 8) html += '<br><small>আপনার দাম বাজারদরের চেয়ে বেশি, বিক্রিতে সময় লাগতে পারে।</small>';
+  }
+  if(miss.length) html += '<br><span class="missing">' + miss.join(", ") + " বলা হয়নি। আবার বলুন বা লিখে দিন।</span>";
+  $("#confirm-text").innerHTML = html;
+  $("#publish").disabled = miss.length > 0;
+  $("#publish").style.opacity = miss.length ? .5 : 1;
+}
+function speak(t){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.lang = "bn-BD";
+    const v = speechSynthesis.getVoices().find(v => /^bn/i.test(v.lang)); if(v) u.voice = v;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+$("#mic").addEventListener("click", () => {
+  if(!SR){ $("#mic-status").textContent = "এই ব্রাউজারে ভয়েস চালু নেই। নমুনা কথা বা লিখে দিন ব্যবহার করুন।"; return; }
+  if(listening){ rec && rec.stop(); return; }
+  rec = new SR(); rec.lang = "bn-BD"; rec.interimResults = false; rec.maxAlternatives = 1;
+  rec.onstart = () => { listening = true; $("#mic").classList.add("listening"); $("#mic-status").textContent = "শুনছি… বলা শেষ হলে আবার চাপুন"; };
+  rec.onresult = e => handleSpeech(e.results[0][0].transcript);
+  rec.onerror = e => { $("#mic-status").textContent = e.error==="not-allowed" ? "মাইক্রোফোনের অনুমতি দিন, তারপর আবার চাপুন।" : "ঠিকমতো শোনা যায়নি। আবার চাপুন।"; };
+  rec.onend = () => { listening = false; $("#mic").classList.remove("listening"); if(/শুনছি/.test($("#mic-status").textContent)) $("#mic-status").textContent = "চাপ দিয়ে বলুন"; };
+  rec.start();
+});
+$("#sample-voice").addEventListener("click", () => handleSpeech("এইখানে দুইশো কেজির মতো আছে, কেজি চল্লিশ টাকা, মিরপুর দশে"));
+$("#type-toggle").addEventListener("click", () => { const b = $("#typebox"); b.style.display = b.style.display==="block" ? "none" : "block"; if(b.style.display==="block") $("#typed").focus(); });
+$("#typed-go").addEventListener("click", () => { const v = $("#typed").value.trim(); if(v) handleSpeech(v); });
+$("#typed").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); $("#typed-go").click(); } });
+function fillEdit(){
+  $("#e-kg").value = draft.kg ? bn(draft.kg) : "";
+  $("#e-price").value = draft.askPrice ? bn(draft.askPrice) : "";
+  $("#e-area").value = draft.area || "";
+}
+$("#edit-toggle").addEventListener("click", () => { $("#edit").hidden = !$("#edit").hidden; if(!$("#edit").hidden) $("#e-kg").focus(); });
+["#e-kg","#e-price","#e-area"].forEach(id => $(id).addEventListener("input", () => {
+  const kg = parseInt(en($("#e-kg").value), 10), pr = parseInt(en($("#e-price").value), 10);
+  draft.kg = kg > 0 ? kg : null;
+  draft.askPrice = pr > 0 ? pr : null;
+  draft.area = $("#e-area").value.trim() || null;
+  renderConfirm();
+}));
+$("#listen-again").addEventListener("click", () => speak(confirmSentence()));
+
+/* ---------- step 3: publish ---------- */
+const fabricTags = {"সুতি":["kids","cushion"],"সুতি জার্সি":["kids","rope","cushion"],"ডেনিম":["bag","cushion"],"ছাপা/চেক কাপড়":["cushion","kids"],"মিশ্র ছাঁট":["mat","rope"]};
+const fabricSw = {"সুতি":"sw-white","সুতি জার্সি":"sw-white","ডেনিম":"sw-denim","ছাপা/চেক কাপড়":"sw-check","মিশ্র ছাঁট":"sw-mixed"};
+function resetSell(){
+  draft = {};
+  ["#s2","#s3"].forEach(x => $(x).classList.add("locked"));
+  ["#s1","#s2"].forEach(x => $(x).classList.remove("done"));
+  $("#s1-result").hidden = true; $("#s1-scan").hidden = true; $("#s1-start").hidden = false;
+  $("#said").hidden = true; $("#photo").value = ""; $("#edit").hidden = true;
+  $("#confirm-text").textContent = "—";
+}
+$("#publish").addEventListener("click", () => {
+  const item = {
+    fabric:draft.fabric, color:draft.color, sw: draft.swHtml ? "" : (draft.swClass || fabricSw[draft.fabric]), img: draft.swHtml || "",
+    size:draft.size, grade:draft.grade, kg:draft.kg, price:draft.askPrice, area:draft.area,
+    seller:"রহিম ট্রেডার্স", rating:4.6, tags:fabricTags[draft.fabric], fresh:true
+  };
+  listings.unshift(item);
+  // a photo taken on this device is not kept after reload, so the saved copy uses the fabric pattern
+  added.unshift(Object.assign({}, item, {img:"", sw:fabricSw[item.fabric]}));
+  store.set("added", added);
+  renderList();
+  toast("লিস্টিং প্রকাশ হয়েছে। ক্রেতারা এখন দেখতে পাবেন।");
+  resetSell();
+  setTimeout(() => go("buy"), 900);
+});
+
+/* ---------- buyer ---------- */
+let activeIntent = null;
+function renderChips(){
+  $("#chips").innerHTML = Object.entries(intents).map(([k,v]) =>
+    '<button type="button" class="chip" data-k="'+k+'" aria-pressed="'+(activeIntent===k)+'">'+v.label+'</button>').join("");
+  $("#chips").querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => {
+    activeIntent = activeIntent===c.dataset.k ? null : c.dataset.k;
+    $("#q").value = activeIntent ? intents[activeIntent].label : "";
+    renderChips(); renderList();
+  }));
+}
+function detectIntent(q){
+  for(const [k,v] of Object.entries(intents)) if(v.words.some(w => q.includes(w))) return k;
+  return null;
+}
+$("#search-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  activeIntent = q ? detectIntent(q) : null;
+  renderChips(); renderList(q && !activeIntent);
+});
+function swatchHtml(l, cls){
+  return '<div class="swatch '+(l.sw||"")+'"'+(cls?' style="'+cls+'"':'')+'>'+(l.img||"")+'</div>';
+}
+function renderList(noMatch){
+  const hint = $("#hint");
+  let items = listings.map((l,i) => Object.assign({i}, l));
+  if(activeIntent){
+    items = items.filter(l => l.tags && l.tags.includes(activeIntent))
+                 .sort((a,b) => ((b.fresh?1:0) - (a.fresh?1:0)) || (a.tags.indexOf(activeIntent) - b.tags.indexOf(activeIntent)) || a.grade.localeCompare(b.grade) || (a.i - b.i));
+    hint.hidden = false; hint.textContent = "AI বুঝেছে: " + intents[activeIntent].why;
+  } else if(noMatch){
+    hint.hidden = false; hint.textContent = "এই জিনিসটা চিনতে পারিনি। নিচের কোনো একটা বেছে নিন, বা অন্যভাবে লিখুন। সব কাপড় দেখানো হচ্ছে।";
+  } else hint.hidden = true;
+  if(!items.length){ $("#list").innerHTML = '<div class="empty">এই মুহূর্তে মানানসই কাপড় নেই। অন্য কিছু খুঁজে দেখুন।</div>'; return; }
+  $("#list").innerHTML = items.map(l =>
+    '<button type="button" class="card" data-i="'+l.i+'">'+ swatchHtml(l) +
+    '<div style="flex:1;min-width:0"><h3>'+l.color+' '+l.fabric+(l.fresh?' <span class="badge new">নতুন</span>':'')+'</h3>'+
+    '<div class="sub">'+l.size+', মান '+l.grade+'</div><div class="sub">'+l.area+', '+l.seller+'</div>'+
+    '<div class="bottom"><span><b>'+money(l.price)+'</b>/কেজি</span><span class="badge">'+bn(l.kg)+' কেজি আছে</span></div></div></button>'
+  ).join("");
+  $("#list").querySelectorAll(".card").forEach(c => c.addEventListener("click", () => openSheet(+c.dataset.i)));
+}
+
+/* ---------- order sheet ---------- */
+let cur = null, qty = 10, lastFocus = null;
+function openSheet(i){
+  cur = listings[i]; qty = Math.min(10, cur.kg); lastFocus = document.activeElement;
+  $("#sh-title").textContent = cur.color + " " + cur.fabric;
+  const sw = $("#sh-sw"); sw.className = "swatch " + (cur.sw||""); sw.innerHTML = cur.img||"";
+  $("#sh-facts").innerHTML = "<dt>টুকরো</dt><dd>"+cur.size+"</dd><dt>মান</dt><dd>"+cur.grade+"</dd><dt>বিক্রেতা</dt><dd>"+cur.seller+" (★ "+bn(cur.rating)+")</dd><dt>জায়গা</dt><dd>"+cur.area+"</dd><dt>দাম</dt><dd>"+money(cur.price)+" প্রতি কেজি</dd>";
+  const f = Object.keys(usesFor).find(k => cur.fabric.includes(k.split("/")[0])) ;
+  $("#sh-uses").textContent = usesFor[f] || "";
+  updQty();
+  $("#sheet").classList.add("on");
+  $("#sheet-close").focus();
+}
+function closeSheet(){ $("#sheet").classList.remove("on"); lastFocus && lastFocus.focus(); }
+function updQty(){ $("#qty").textContent = bn(qty) + " কেজি"; $("#sh-total").textContent = money(qty*cur.price); }
+$("#minus").addEventListener("click", () => { qty = Math.max(5, qty-5); updQty(); });
+$("#plus").addEventListener("click", () => { qty = Math.min(cur.kg, qty+5); updQty(); });
+$("#sheet-close").addEventListener("click", closeSheet);
+$("#sheet").addEventListener("click", e => { if(e.target.id==="sheet") closeSheet(); });
+document.addEventListener("keydown", e => { if(e.key==="Escape" && $("#sheet").classList.contains("on")) closeSheet(); });
+const payNotes = {
+  online: "টাকা টুকরো-তে জমা থাকবে। কাপড় হাতে পাওয়ার পর বিক্রেতা পাবেন।",
+  cod: "কাপড় হাতে পেয়ে কুরিয়ারকে নগদ টাকা দেবেন। কুরিয়ার সেই টাকা বিক্রেতার কাছে পাঠাবে।"
+};
+const isCod = t => t === "ক্যাশ অন ডেলিভারি";
+function setPay(c){
+  $("#pay").querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x===c));
+  $("#pay-note").textContent = isCod(c.textContent) ? payNotes.cod : payNotes.online;
+}
+$("#pay").querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => setPay(c)));
+setPay($("#pay .chip"));
+const buyers = ["রুমানা আক্তার (রুমানার হাতের কাজ)","সুমির ক্র্যাফট হাউস","মিতু বুটিক, মোহাম্মদপুর"];
+$("#order").addEventListener("click", () => {
+  const pay = $("#pay").querySelector('[aria-pressed="true"]').textContent;
+  orders.unshift({
+    title: cur.color + " " + cur.fabric, sw: cur.sw || fabricSw[cur.fabric] || "sw-white",
+    qty, price: cur.price, pay, buyer: buyers[orders.length % buyers.length], status: 0
+  });
+  store.set("orders", orders);
+  renderOrders();
+  closeSheet();
+  $("#dot").hidden = false;
+  toast(bn(qty) + " কেজির অর্ডার অনুরোধ বিক্রেতার কাছে গেছে।");
+});
+
+/* ---------- orders with held payment ---------- */
+const flows = {
+  online: {
+    stages: ["অর্ডার অনুরোধ এসেছে","বিক্রেতা গ্রহণ করেছেন","ক্রেতার টাকা টুকরো-তে জমা","কুরিয়ারে পাঠানো হয়েছে","ক্রেতা কাপড় বুঝে পেয়েছেন"],
+    next: ["অর্ডার গ্রহণ করুন","পরের ধাপ: টাকা জমা (ডেমো)","কুরিয়ারে দিন","পৌঁছানো নিশ্চিত (ডেমো)"],
+    done: o => money(o.qty*o.price) + " আপনার " + o.pay + " অ্যাকাউন্টে পাঠানো হয়েছে।"
+  },
+  cod: {
+    stages: ["অর্ডার অনুরোধ এসেছে","বিক্রেতা গ্রহণ করেছেন","কুরিয়ারে পাঠানো হয়েছে","ক্রেতা নগদ টাকা দিয়ে কাপড় নিয়েছেন","কুরিয়ার টাকা বিক্রেতাকে পাঠিয়েছে"],
+    next: ["অর্ডার গ্রহণ করুন","কুরিয়ারে দিন","পৌঁছানো নিশ্চিত (ডেমো)","কুরিয়ারের টাকা বুঝে নিন (ডেমো)"],
+    done: o => money(o.qty*o.price) + " কুরিয়ারের মাধ্যমে আপনার কাছে পৌঁছেছে।"
+  }
+};
+const flowOf = o => flows[isCod(o.pay) ? "cod" : "online"];
+function renderOrders(){
+  $("#orders-wrap").hidden = orders.length === 0;
+  $("#orders").innerHTML = orders.map((o,i) => {
+    const total = o.qty * o.price;
+    const f = flowOf(o);
+    const tl = f.stages.map((st,k) => '<li class="'+(k<o.status||o.status===4?"done":k===o.status?"now":"")+'">'+st+'</li>').join("");
+    const action = o.status < 4
+      ? '<button class="big ord-btn" type="button" data-i="'+i+'" style="font-size:16px;padding:12px">'+f.next[o.status]+'</button>'
+      : '<p class="paid">'+f.done(o)+'</p>';
+    return '<div class="ord"><div class="ord-head"><div class="swatch '+o.sw+'"></div><div><b>'+bn(o.qty)+' কেজি '+o.title+'</b><small>'+o.buyer+'<br>মোট '+money(total)+', পেমেন্ট: '+o.pay+'</small></div></div><ul class="tl">'+tl+'</ul>'+action+'</div>';
+  }).join("");
+  $("#orders").querySelectorAll(".ord-btn").forEach(b => b.addEventListener("click", () => {
+    const o = orders[+b.dataset.i]; o.status = Math.min(4, o.status + 1);
+    store.set("orders", orders); renderOrders();
+    if(o.status === 4) toast("লেনদেন সম্পন্ন। টাকা বিক্রেতার কাছে গেছে।");
+  }));
+}
+$("#reset").addEventListener("click", () => {
+  try{ localStorage.removeItem("tukro-added"); localStorage.removeItem("tukro-orders"); }catch(e){}
+  location.reload();
+});
+
+/* ---------- guided demo ---------- */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let demoRunning = false, stopDemo = false, paused = false, spotted = null;
+// counts time only while not paused, so the demo continues from the same spot
+async function pause(ms){
+  let left = ms;
+  while(left > 0){
+    if(stopDemo) throw "stop";
+    await wait(100);
+    if(!paused) left -= 100;
+  }
+  if(stopDemo) throw "stop";
+}
+function cap(t){ $("#demo-cap").hidden = !t; $("#cap-text").textContent = t || ""; }
+function setPaused(v){
+  paused = v;
+  $("#demo-cap").classList.toggle("paused", v);
+  $("#cap-pause").textContent = v ? "▶ চালিয়ে যান" : "⏸ বিরতি";
+  try{ v ? speechSynthesis.pause() : speechSynthesis.resume(); }catch(e){}
+  setDemoButtons(true);
+}
+$("#cap-pause").addEventListener("click", () => setPaused(!paused));
+$("#cap-stop").addEventListener("click", () => { stopDemo = true; paused = false; });
+function spot(sel){
+  if(spotted) spotted.classList.remove("spot");
+  spotted = sel ? (typeof sel === "string" ? $(sel) : sel) : null;
+  if(spotted){
+    spotted.classList.add("spot");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    spotted.scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"center"});
+  }
+}
+async function typeInto(sel, text){
+  const el = $(sel); el.value = "";
+  for(const ch of text){ el.value += ch; await pause(90); }
+}
+function setDemoButtons(running){
+  const t = !running ? null : paused ? "▶ চালিয়ে যান" : "⏸ বিরতি";
+  $("#demo").textContent = t || "ডেমো চালান";
+  $("#demo2").textContent = t || "ধাপে ধাপে ডেমো দেখুন";
+  $("#demo3").textContent = t || "ধাপে ধাপে ডেমো দেখুন";
+}
+async function runDemo(){
+  if(demoRunning){ setPaused(!paused); return; }
+  demoRunning = true; stopDemo = false; paused = false; setDemoButtons(true);
+  try{
+    closeSheet(); go("sell"); resetSell();
+    cap("ধাপ ১/৫ (বিক্রেতা): মিরপুরের একজন ঝুট ব্যবসায়ী কাপড়ের বস্তার ছবি তুলছেন।");
+    spot("#s1"); await pause(3500);
+    $("#sample-photo").click(); await pause(2400);
+    cap("ধাপ ১/৫ (বিক্রেতা): AI ছবি দেখে বলে দিল কাপড়ের ধরন, রঙ, মান আর বাজারদর।");
+    spot("#s1-result"); await pause(5000);
+    cap("ধাপ ২/৫ (বিক্রেতা): কিছু না লিখে তিনি মুখে বলছেন কত কেজি, কত দাম, কোথায়।");
+    spot("#s2"); await pause(3500);
+    $("#sample-voice").click(); await pause(400);
+    cap("ধাপ ২/৫ (বিক্রেতা): AI কথা থেকে পরিমাণ, দাম আর জায়গা বুঝে বাংলায় পড়ে শোনাচ্ছে।");
+    spot("#s3"); await pause(5500);
+    cap("ধাপ ৩/৫ (বিক্রেতা): সব ঠিক থাকলে এক চাপে লিস্টিং প্রকাশ। ভুল হলে হাতে ঠিক করা যায়।");
+    spot("#publish"); await pause(3500);
+    spot(null); $("#publish").click(); await pause(2500);
+    cap("ধাপ ৪/৫ (ক্রেতা): একজন ফেসবুক উদ্যোক্তা কাপড়ের নাম না জেনে লিখছেন কী বানাতে চান।");
+    spot("#search-form"); await pause(1500);
+    await typeInto("#q", "বাচ্চাদের গরমের জামা");
+    $("#search-form").requestSubmit(); await pause(300);
+    cap("ধাপ ৪/৫ (ক্রেতা): AI বুঝে নিল কেমন কাপড় লাগবে, আর মানানসই কাপড় দেখাচ্ছে।");
+    spot("#hint"); await pause(4500);
+    spot("#list .card"); await pause(2500);
+    spot(null); $("#list .card").click(); await pause(1200);
+    $("#plus").click();
+    cap("ধাপ ৪/৫ (ক্রেতা): পরিমাণ বেছে পেমেন্টের উপায় বাছাই: বিকাশ, নগদ বা ক্যাশ অন ডেলিভারি।");
+    spot("#pay"); await pause(3000);
+    setPay($("#pay .chip:last-child"));
+    cap("ধাপ ৪/৫ (ক্রেতা): তিনি বেছে নিলেন ক্যাশ অন ডেলিভারি, কাপড় হাতে পেয়ে টাকা দেবেন।");
+    spot("#pay-note"); await pause(4000);
+    spot("#order"); await pause(1800);
+    spot(null); $("#order").click(); await pause(2000);
+    go("dash");
+    cap("ধাপ ৫/৫ (বিক্রেতা): অর্ডার চলে এসেছে। এখন দেখুন লেনদেন ধাপে ধাপে কীভাবে শেষ হয়।");
+    spot("#orders .ord"); await pause(4000);
+    const notes = ["বিক্রেতা অর্ডার গ্রহণ করলেন।","কাপড় কুরিয়ারে পাঠানো হলো।","ক্রেতা নগদ টাকা দিয়ে কাপড় বুঝে নিলেন।","কুরিয়ার সেই টাকা বিক্রেতার কাছে পৌঁছে দিল। লেনদেন শেষ।"];
+    for(let k=0;k<4;k++){
+      const btn = $("#orders .ord-btn"); if(!btn) break;
+      btn.click(); spot("#orders .ord");
+      cap("ধাপ ৫/৫ (বিক্রেতা): " + notes[k]); await pause(3200);
+    }
+    spot(".gain");
+    cap("আর বাছাই করে বেচায় বিক্রেতার আয় বেড়েছে। ডেমো শেষ, এবার নিচের মেনু থেকে নিজে চেষ্টা করুন।");
+    await wait(6000);
+  }catch(e){
+    if(e !== "stop") throw e;
+  }finally{
+    demoRunning = false; stopDemo = false; paused = false;
+    $("#demo-cap").classList.remove("paused"); $("#cap-pause").textContent = "⏸ বিরতি";
+    setDemoButtons(false); cap(""); spot(null);
+    setPay($("#pay .chip"));
+  }
+}
+$("#demo").addEventListener("click", runDemo);
+$("#demo2").addEventListener("click", runDemo);
+$("#demo3").addEventListener("click", runDemo);
+
+/* ---------- dashboard ---------- */
+const sold = [
+  {name:"সাদা সুতি", kg:420, price:46, color:"#9BB0D9"},
+  {name:"ডেনিম", kg:180, price:38, color:"#3A5A98"},
+  {name:"চেক ও ছাপা", kg:140, price:41, color:"#C4283A"},
+  {name:"মিশ্র ছাঁট", kg:120, price:11, color:"#E9A800"}
+];
+const mixedRate = 20; // assumed one-price rate for an unsorted sack
+const totalKg = sold.reduce((a,s)=>a+s.kg,0);
+const income = sold.reduce((a,s)=>a+s.kg*s.price,0);
+$("#d-listed").textContent = bn("1,240");
+$("#d-sold").textContent = bn(totalKg);
+$("#d-income").textContent = money(income);
+$("#d-buyers").textContent = bn(7);
+$("#gain-amt").textContent = "+" + money(income - totalKg*mixedRate);
+$("#bars").innerHTML = sold.map(s =>
+  '<div><div class="bar-label"><span>'+s.name+'</span><span>'+bn(s.kg)+' কেজি</span></div><div class="bar"><i style="width:'+(s.kg/totalKg*100)+'%;background:'+s.color+'"></i></div></div>').join("");
+const trace = [
+  {sw:"sw-white", who:"নারায়ণগঞ্জের একটি স্পিনিং মিল", what:"৪০০ কেজি সাদা সুতি, সুতা তৈরিতে"},
+  {sw:"sw-denim", who:"সাভারের ব্যাগ কারখানা", what:"১৮০ কেজি ডেনিম, টোট ব্যাগ"},
+  {sw:"sw-check", who:"রুমানার হাতের কাজ (ফেসবুক পেজ)", what:"২০ কেজি চেক, কুশন কভার"},
+  {sw:"sw-mixed", who:"নওগাঁর দড়ি কারিগর দল", what:"১২০ কেজি মিশ্র ছাঁট, দড়ি"}
+];
+$("#trace").innerHTML = trace.map(t => '<li><div class="swatch '+t.sw+'"></div><div>'+t.who+'<small>'+t.what+'</small></div></li>').join("");
+$("#report").addEventListener("click", () => toast("রিপোর্ট ডাউনলোড বিল্ড পর্বে যোগ হবে।"));
+
+renderChips(); renderList(); renderOrders();
+})();
+</script>
+</body>
+</html>
