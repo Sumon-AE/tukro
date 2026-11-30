@@ -194,7 +194,7 @@ As required by rule 7.2 of the rulebook:
 
 | Tool | How it was used |
 | :--- | :--- |
-| Claude  | Helped in this README and the sample data shown in the app. The idea, field research, product decisions and final review are the team’s own. |
+| Claude  | Helped in coding, this README and the sample data shown in the app. |
 | Google Fonts: Hind Siliguri and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
 | GitHub Pages | Hosts the live prototype |
 | Shields.io | Badges at the top of this README |
