@@ -1,87 +1,136 @@
-# টুকরো (Tukro): ঝুট কাপড়ের AI বাজার
+<div align="center">
 
-> ছবি তুলুন, মুখে বলুন, AI বাকিটা করবে। গার্মেন্টস কারখানার ঝুট কাপড় সরাসরি দেশের ছোট উদ্যোক্তার হাতে।
+# Tukro
 
-**Aethermind 2026 প্রিলিম প্রোটোটাইপ**
-ট্র্যাক: Industry and Enterprise Automation | মূল লক্ষ্য: UN SDG 12.5 (সহায়ক: 8.4, 9.4)
+### AI marketplace for garment fabric scraps in Bangladesh
 
-🔗 **লাইভ ডেমো:** `https://<github-username>.github.io/tukro/`
-লিংক খুলে **“ধাপে ধাপে ডেমো দেখুন”** চাপুন, দেড় মিনিটের মধ্যে ধাপে ধাপে পুরো প্রবাহ নিজে নিজে চলবে, আর ওপরে হলুদ লেখায় প্রতিটি ধাপ বোঝানো থাকবে।
+Take a photo, say it out loud, and AI does the rest.
+
+[![Live demo](https://img.shields.io/badge/Live_demo-Open_prototype-2E4A8B?style=for-the-badge)](https://sumon-ae.github.io/tukro/)
+
+![Aethermind 2026](https://img.shields.io/badge/Aethermind_2026-Round_1-E9A800?style=flat-square)
+![Track](https://img.shields.io/badge/Track-Industry_and_Enterprise_Automation-2E4A8B?style=flat-square)
+![UN SDG](https://img.shields.io/badge/UN_SDG-12.5-2F7D5B?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-5B6480?style=flat-square)
+
+</div>
 
 ---
 
-## সমস্যা
-বাংলাদেশের কারখানাগুলো বছরে প্রায় ৪–৫ লাখ টন ঝুট তৈরি করে। এর বেশিরভাগ মিশ্র বস্তায় একদামে, কয়েক হাত ঘুরে বিক্রি হয়। কারখানা ন্যায্য দাম পায় না, ভালো কাপড় কম দামে চলে যায়, আর দেশের দর্জি, ফেসবুক উদ্যোক্তা ও ছোট কারখানা সঠিক কাপড় খুঁজে পায় না। ঝুট বাছাই হয় হাতে ও চোখে, আর কোথায় কত ঝুট গেল তার কোনো হিসাব থাকে না।
+## Try the demo
 
-## সমাধান: তিনটি কাজ অটোমেট করা
-| হাতের কাজ এখন | টুকরো-তে |
-|---|---|
-| চোখে দেখে কাপড় বাছাই | ছবি থেকে AI কাপড়ের ধরন, রঙ, মান চেনে |
-| আন্দাজে দাম ঠিক করা | AI বাজারদর বলে, কম দাম চাইলে সতর্ক করে |
-| কাগজে বা মুখে হিসাব | প্রতিটি লেনদেনের ডিজিটাল রেকর্ড ও রিসাইক্লিং রিপোর্ট |
+1. Open **https://sumon-ae.github.io/tukro/**
+2. Press the blue button **“ধাপে ধাপে ডেমো দেখুন”** (step-by-step demo).
+3. The full flow plays by itself in about a minute and a half. A yellow caption explains each step, and you can pause, resume or stop at any time.
 
-**বিক্রেতার কিছু লিখতে হয় না।** অনেক ঝুট ব্যবসায়ী লিখতে-পড়তে স্বচ্ছন্দ নন, তাই লিস্টিং হয় ছবি আর বাংলা কথায়, আর অ্যাপ বাংলায় পড়ে শোনায়।
-**ক্রেতার কাপড়ের নাম জানার দরকার নেই।** তিনি লেখেন কী বানাতে চান, যেমন “বাচ্চাদের গরমের জামা”, AI মানানসই কাপড় খুঁজে দেয়।
+The app interface is in Bangla because our users, jhut traders, tailors and small entrepreneurs, are Bangla speakers.
 
-## প্রোটোটাইপে কী চলে
-| ফিচার | অবস্থা |
-|---|---|
-| ছবি থেকে রঙ চেনা | ✅ ব্রাউজারে আসলেই চলে (পিক্সেল বিশ্লেষণ) |
-| কাপড়ের ধরন ও মান চেনা | 🟡 এখন সরল নিয়মে; বিল্ড পর্বে প্রশিক্ষিত মডেল |
-| বাংলা ভয়েস ইনপুট | ✅ Chrome-এ Web Speech API (bn-BD) |
-| কথা থেকে পরিমাণ, দাম, জায়গা বের করা | ✅ বাংলা সংখ্যা-শব্দ বোঝে (“দুইশো কেজি”, “কেজি চল্লিশ টাকা”) |
-| বাংলায় পড়ে শোনানো | ✅ ডিভাইসে বাংলা ভয়েস থাকলে |
-| AI ভুল করলে হাতে ঠিক করা | ✅ |
-| “কী বানাতে চান” দিয়ে খোঁজা | 🟡 কীওয়ার্ডভিত্তিক; বিল্ড পর্বে LLM |
-| অর্ডার, বিকাশ/নগদে জমা-রাখা পেমেন্ট (এসক্রো) ও ক্যাশ অন ডেলিভারি | 🟡 ডেমো প্রবাহ |
-| বিক্রেতার হিসাব ও ঝুট কোথায় গেল | 🟡 নমুনা ডেটা |
+## The problem
 
-ডেমোতে প্রকাশ করা লিস্টিং ও অর্ডার শুধু ওই ব্রাউজারে জমা থাকে। “ডেমো নতুন করে শুরু করুন” চাপলে মুছে যায়।
+Bangladesh’s garment factories produce roughly 400,000 to 500,000 tonnes of fabric scraps, locally called *jhut*, every year. Most of it is sold in mixed sacks at a single low price and passes through several middlemen before it reaches a buyer.
 
-## প্রযুক্তি কাঠামো (বিল্ড পর্বের পরিকল্পনা)
+As a result, factories don’t get a fair price, good fabric is sold cheaply, and local tailors, Facebook-commerce sellers and small workshops can’t find the material they need. Sorting is done by hand and eye, and nobody keeps a record of where the scraps end up.
+
+## Our solution
+
+Tukro automates three jobs that are done by hand today.
+
+| Today | With Tukro |
+| :--- | :--- |
+| Fabric is sorted by eye | AI identifies fabric type, colour and grade from a photo |
+| Prices are guessed | AI suggests the market rate and warns when an asking price is too low |
+| Records live on paper or in memory | Every trade is logged, giving factories a recycling report |
+
+**Sellers never have to type.** Many jhut traders are not comfortable reading or writing, so a listing is created from one photo and one spoken Bangla sentence, and the app reads the result back aloud.
+
+**Buyers don’t need to know fabric names.** They type what they want to make, for example “summer clothes for children”, and AI finds suitable fabric.
+
+**Payment the way people already pay.** bKash or Nagad with the money held safely until delivery, or cash on delivery.
+
+## Who uses it
+
+| Role | Who they are | What they do in Tukro |
+| :--- | :--- | :--- |
+| Seller | Jhut traders in Mirpur, Gazipur, Tongi, Savar and Narayanganj; small and mid-sized garment factories | List scraps with a photo and a spoken sentence |
+| Buyer | Tailors, home-based women entrepreneurs, Facebook-commerce pages, small workshops making bags, cushions, mats or rope | Search by what they want to make, then order in small quantities |
+
+## What works in this prototype
+
+| Feature | Status |
+| :--- | :--- |
+| Colour detection from a photo | Working, runs in the browser |
+| Bangla voice input | Working in Chrome |
+| Quantity, price and location extracted from Bangla speech | Working |
+| Listing read back aloud in Bangla | Working where the device has a Bangla voice |
+| Manual correction when AI gets something wrong | Working |
+| Fabric type and grade detection | Simple rules for now, trained model in the build phase |
+| Search by what the buyer wants to make | Keyword-based for now, LLM in the build phase |
+| Orders with held payment or cash on delivery | Demo flow |
+| Seller dashboard and scrap traceability | Sample data |
+
+Listings and orders created during the demo are saved only in the visitor’s own browser. The link **“ডেমো নতুন করে শুরু করুন”** at the bottom of the dashboard clears them.
+
+## Architecture
+
+The plan for the build phase:
+
 ```mermaid
 flowchart LR
-  A[বিক্রেতার ফোন<br/>ছবি + বাংলা কথা] --> B[ছবি বিশ্লেষণ মডেল<br/>কাপড়ের ধরন, রঙ, মান]
-  A --> C[বাংলা স্পিচ-টু-টেক্সট]
-  C --> D[তথ্য বের করা<br/>পরিমাণ, দাম, জায়গা]
-  B --> E[দাম সুপারিশ<br/>বাজারদর টেবিল]
-  D --> F[(লিস্টিং ডাটাবেস)]
+  A["Seller's phone<br/>photo and Bangla speech"] --> B["Image model<br/>fabric type, colour, grade"]
+  A --> C["Bangla speech to text"]
+  C --> D["Field extraction<br/>quantity, price, location"]
+  B --> E["Price suggestion"]
+  D --> F[("Listings database")]
   E --> F
-  G[ক্রেতা<br/>“কী বানাতে চান”] --> H[LLM দিয়ে চাহিদা বোঝা] --> F
-  F --> I[অর্ডার + বিকাশ/নগদ এসক্রো বা ক্যাশ অন ডেলিভারি]
-  I --> J[কুরিয়ার]
-  I --> K[কারখানার রিসাইক্লিং রিপোর্ট]
+  G["Buyer<br/>what they want to make"] --> H["LLM intent matching"] --> F
+  F --> I["Order<br/>held payment or cash on delivery"]
+  I --> J["Courier"]
+  I --> K["Factory recycling report"]
 ```
 
-| স্তর | প্রযুক্তি |
-|---|---|
-| ফ্রন্টএন্ড | HTML/CSS/JS (প্রোটোটাইপ), বিল্ডে React বা Flutter, অফলাইনে চলার মতো PWA |
-| কাপড় চেনা | MobileNet/EfficientNet ধাঁচের ইমেজ মডেল, মিরপুর ও গাজীপুরের ঝুটের ছবিতে ফাইন-টিউন |
-| বাংলা ভয়েস | Web Speech API, পরে বাংলা স্পিচ মডেল |
-| চাহিদা বোঝা | LLM API |
-| ব্যাকএন্ড ও ডাটাবেস | Node.js বা Firebase |
-| পেমেন্ট | বিকাশ/নগদ মার্চেন্ট API ও এসক্রো, কুরিয়ারের ক্যাশ অন ডেলিভারি |
-| ডেলিভারি | Pathao/RedX কুরিয়ার API |
+| Layer | Technology |
+| :--- | :--- |
+| Frontend | HTML, CSS and JavaScript in the prototype; React or Flutter as an offline-capable PWA in the build |
+| Fabric recognition | MobileNet or EfficientNet image model, fine-tuned on jhut photos from Mirpur and Gazipur |
+| Bangla voice | Web Speech API, later a dedicated Bangla speech model |
+| Buyer intent | LLM API |
+| Backend and database | Node.js or Firebase |
+| Payments | bKash and Nagad merchant APIs with held payment; courier cash on delivery |
+| Delivery | Pathao and RedX courier APIs |
 
-## চালানো
-কোনো ইনস্টল লাগে না। `index.html` ব্রাউজারে খুললেই চলে।
+## Business model
 
-## বিল্ড পর্বের পরিকল্পনা (১১–২০ ডিসেম্বর)
-1. ঝুটের ছবি সংগ্রহ ও লেবেল করে কাপড় চেনার মডেল প্রশিক্ষণ
-2. ব্যাকএন্ড, ডাটাবেস ও লগইন
-3. LLM দিয়ে “কী বানাতে চান” বোঝা
-4. বিকাশ/নগদ পেমেন্ট, এসক্রো ও ক্যাশ অন ডেলিভারি
-5. কারখানার রিসাইক্লিং রিপোর্ট ডাউনলোড
+- A 3 to 5 percent commission on every sale
+- A monthly subscription for jhut traders who list often
+- A fee for recycling reports for larger factories
 
-## বিজনেস মডেল
-প্রতিটি বিক্রিতে ৩–৫% কমিশন, ঝুট ব্যবসায়ীদের জন্য মাসিক সাবস্ক্রিপশন, আর বড় কারখানার জন্য রিসাইক্লিং রিপোর্টের ফি।
+## Competition
 
-## English summary
-Tukro is an AI-powered marketplace that automates how garment-factory fabric scraps (jhut) are sorted, priced and traded in Bangladesh. Sellers list scraps with one photo and one spoken Bangla sentence, with no typing needed. Buyers such as tailors, small manufacturers and Facebook-commerce entrepreneurs search by what they want to make. Every trade is recorded, giving factories a recycling trail. This repository holds the Round 1 frontend prototype; press "ডেমো চালান" on the live page for a guided walkthrough of about one minute.
+Reverse Resources, an Estonian software platform, already works in Bangladesh. It traces waste from large export factories to global brands and fibre-to-fibre recyclers.
 
-## টিম
-- নাম (ভূমিকা), বিশ্ববিদ্যালয়
-- নাম (ভূমিকা), বিশ্ববিদ্যালয়
+Tukro serves the part of the market they don’t: usable fabric pieces that can be reused directly, sold in small quantities to local small entrepreneurs, through a Bangla, voice-first app that works for traders who don’t type.
 
-## লাইসেন্স
-MIT, দেখুন [LICENSE](LICENSE)।
+## Build-phase plan
+
+From December 11 to December 20:
+
+1. Collect and label jhut photos, then train the fabric-recognition model
+2. Build the backend, database and login
+3. Add LLM-based matching for buyer requests
+4. Connect bKash and Nagad payments, held payment and cash on delivery
+5. Add the downloadable recycling report for factories
+
+## Run locally
+
+No installation is needed. Download the repository and open `index.html` in a browser.
+
+## Team
+
+| Name | University |
+| :--- | :--- |
+| [Md. Rakibul Hasan Sumon](https://github.com/Sumon-AE) | Bangladesh University of Engineering and Technology (BUET) |
+| Mst. Ariba Khanam Ety | American International University-Bangladesh (AIUB) |
+
+## License
+
+Released under the [MIT License](LICENSE).
