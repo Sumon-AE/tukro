@@ -26,7 +26,7 @@ Built by **Team SA** for Aethermind 2026
 2. Press the blue button **“ধাপে ধাপে ডেমো দেখুন”** (step-by-step demo).
 3. The full journey plays by itself in about a minute and a half. A yellow caption explains each step, and you can pause, resume or stop at any time.
 4. Use the **বিক্রেতা / ক্রেতা** (seller / buyer) switch at the top to see the app from either side whenever you like. A red dot shows which side has something waiting.
-5. On a large screen, the panel on the left highlights which of the six steps of the core user flow is playing.
+5. On a large screen, the panel on the left shows the six steps of the core user flow and highlights the one playing. Click any step to jump there; the demo waits until you press ▶, and the yellow bar has buttons for the previous and next step.
 
 The interface is in Bangla because our users, jhut traders, tailors and small entrepreneurs, are Bangla speakers. All AI results in this prototype are sample data; see [Round 1 scope](#round-1-scope).
 
@@ -129,7 +129,7 @@ This repository follows rules 3.2 and 5.3 of the Aethermind 2026 rulebook. Befor
 | Bangla voice listing | Sample sentence | Bangla speech-to-text |
 | Quantity, price and location from speech | Sample values | Extracted from real speech |
 | Manual correction of a listing | Working | Working |
-| Search by what the buyer wants to make | Sample matching | LLM intent matching with our own fabric data |
+| Search by what the buyer wants to make, in Bangla, Banglish or English | Fixed word list | LLM intent matching with our own fabric data |
 | Seller and buyer views with order steps | Working | Working |
 | Held payment or cash on delivery | Demo flow | bKash, Nagad and courier APIs |
 | Seller dashboard and scrap traceability | Sample data | Live data |
@@ -194,8 +194,8 @@ As required by rule 7.2 of the rulebook:
 
 | Tool | How it was used |
 | :--- | :--- |
-| Claude  | Helped in coding, this README and the sample data shown in the app. |
-| Google Fonts: Hind Siliguri and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
+| Claude (AI assistant by Anthropic) | Helped with coding, this README and the sample data shown in the app. |
+| Google Fonts: Noto Sans Bengali and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
 | GitHub Pages | Hosts the live prototype |
 | Shields.io | Badges at the top of this README |
 
