@@ -221,7 +221,7 @@ No installation is needed. Download the repository and open `index.html` in a br
 | Name | Department | University |
 | :--- | :--- | :--- |
 | [Md. Rakibul Hasan Sumon](https://github.com/Sumon-AE) | Computer Science and Engineering | Bangladesh University of Engineering and Technology (BUET) |
-| Mst. Ariba Khanam Ety | Computer Science and Engineering | American International University-Bangladesh (AIUB) |
+| [Mst. Ariba Khanam Ety](https://github.com/ariba-ety) | Computer Science and Engineering | American International University-Bangladesh (AIUB) |
 
 ## AI and outside tool disclosure
 
