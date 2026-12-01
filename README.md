@@ -67,6 +67,28 @@ Tukro automates three jobs that are done by hand today.
 
 Bangladesh has around 500,000 Facebook pages that sell products, and about 55 percent of the active ones are run by women entrepreneurs. Many of them sell clothing and handmade goods and need fabric as raw material.
 
+## Field research
+
+On December 1, 2026 we visited the jhut market at Mirpur 10 and spoke with seven traders and two small entrepreneurs who buy fabric there.
+
+| What we asked | What we found |
+| :--- | :--- |
+| Biggest problem for traders | 6 of 7 said finding buyers; stock piles up, especially outside peak season |
+| Monthly volume | 5 of 7 shops sell 2,000 to 3,000 kg a month; the other two sell 200 to 300 kg |
+| Prices | Than and large usable pieces sell for Tk 200 to 320 per kg; small pieces for Tk 100 to 150 per kg |
+| Phone and WhatsApp | All 7 traders use WhatsApp |
+| Interest in an app like Tukro | 6 of 7 traders interested, 1 undecided; both buyers interested |
+
+The two buyers described the problems Tukro is built to solve: travelling to Mirpur every day, not being able to identify fabric and being given the wrong one, having to check stock again and again, and being unsure whether the price is fair.
+
+> “We buy a lot of fabric at once, but we can’t sell it.”
+> Md. Nibesh Sheikh, Bhai Bhai Enterprise, Mirpur 10 (recorded with his permission)
+
+> “Since this is the digital age and everything happens online, an app like this would be better for them.”
+> Md. Nibesh Sheikh, Bhai Bhai Enterprise, on whether Tukro would help
+
+We also photographed stock, sorting work and close-ups of different fabric types, which will be the start of our labelled training data in the build phase.
+
 ## Market
 
 | Level | Estimate |
@@ -75,7 +97,7 @@ Bangladesh has around 500,000 Facebook pages that sell products, and about 55 pe
 | Reachable first market | Dhaka-area jhut hubs; Mirpur’s Jhutpatti alone trades around Tk 40 lakh a day |
 | First-year target | 1 percent of Mirpur’s trade moved through Tukro |
 
-These are working estimates from published reports, listed under [Sources](#sources). We are validating prices and volumes with traders in Mirpur before the build phase.
+These are working estimates from published reports, listed under [Sources](#sources), checked against our own field research above. Published reports average about Tk 25 per kg because they include low-value scraps; the reusable fabric Tukro focuses on sells for much more.
 
 ## Business model
 
@@ -85,7 +107,7 @@ These are working estimates from published reports, listed under [Sources](#sour
 | Trader subscription | Monthly plan for traders who list often, with more listings and better visibility |
 | Factory recycling report | Paid report for larger factories that must show buyers what happened to their waste |
 
-**Example unit economics:** a typical small order of 20 kg at Tk 40 per kg is Tk 800. A 5 percent commission earns Tk 40 per order, with no inventory or warehouse, because fabric moves directly from seller to buyer through existing couriers.
+**Example unit economics:** our two buyers buy 15 to 20 kg at a time. At the Tk 200 per kg we found in Mirpur, a 15 kg order is Tk 3,000, and a 5 percent commission earns Tk 150 per order, with no inventory or warehouse, because fabric moves directly from seller to buyer through existing couriers. At these prices, courier charges are a small share of the order.
 
 **Path to scale:** start with 10 to 20 traders in Mirpur, add buyers from Facebook sewing and handicraft groups, then expand to Gazipur, Savar, Ashulia and Narayanganj, where most garment factories are.
 
@@ -194,7 +216,7 @@ As required by rule 7.2 of the rulebook:
 
 | Tool | How it was used |
 | :--- | :--- |
-| Claude  | Helped with coding, this README and the sample data shown in the app. |
+| Claude (AI assistant by Anthropic) | Helped with coding, this README and the sample listings shown in the app. The prices in those listings come from the team’s own field research in Mirpur. |
 | Google Fonts: Noto Sans Bengali and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
 | GitHub Pages | Hosts the live prototype |
 | Shields.io | Badges at the top of this README |

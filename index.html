@@ -338,7 +338,7 @@ h2{font-size:18px;margin:0 0 10px}
 
     <div class="step locked" id="s2">
       <div class="step-head"><span class="step-num">২</span><h2>মুখে বলুন</h2></div>
-      <p class="note">যেমন: “দুইশো কেজির মতো আছে, কেজি চল্লিশ টাকা, মিরপুর দশে”</p>
+      <p class="note">যেমন: “দুইশো কেজির মতো আছে, কেজি দুইশো টাকা, মিরপুর দশে”</p>
       <div class="center">
         <button class="mic" id="mic" type="button" aria-label="বলা শুরু করুন">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
@@ -374,7 +374,7 @@ h2{font-size:18px;margin:0 0 10px}
     <div id="s-orders-wrap" hidden><h2>অর্ডার</h2><div id="s-orders"></div></div>
     <div class="gain">
       <b id="gain-amt"></b>
-      <span>মিশ্র বস্তায় একদামে বেচার তুলনায় বাছাই করে বেশি আয় হয়েছে</span>
+      <span>বাছাই না করে ছোট টুকরোর দরে বেচার তুলনায় বাছাই করে বেশি আয় হয়েছে</span>
     </div>
     <div class="stat-row">
       <div class="stat"><b id="d-listed"></b><span>কেজি তালিকাভুক্ত</span></div>
@@ -451,7 +451,7 @@ h2{font-size:18px;margin:0 0 10px}
       <div class="stat-row">
         <div class="stat"><b id="rp-kg"></b><span>কেজি ঝুট আবার ব্যবহারে গেছে</span></div>
         <div class="stat"><b id="rp-sorted"></b><span>লিস্টিং কাপড়ের ধরন ধরে বাছাই করা</span></div>
-        <div class="stat"><b id="rp-gain"></b><span>মিশ্র বস্তার দরের চেয়ে বেশি আয়</span></div>
+        <div class="stat"><b id="rp-gain"></b><span>বাছাই না করে বেচার চেয়ে বেশি আয়</span></div>
         <div class="stat"><b id="rp-buyers"></b><span>ছোট উদ্যোক্তা কিনেছেন</span></div>
       </div>
       <h2>ঝুট কোথায় গেল</h2>
@@ -479,22 +479,23 @@ const money = n => "৳" + bn(Math.round(n).toLocaleString("en-IN"));
    No backend, database, AI model or external API is used.
    ========================================================= */
 
+// Prices follow our Mirpur field visit (Dec 1, 2026): than and large pieces Tk 200-320/kg, small pieces Tk 100-150/kg
 const baseListings = [
-  {fabric:"সুতি জার্সি", color:"সাদা", sw:"sw-white", size:"মাঝারি টুকরো", grade:"A", kg:200, price:45, area:"মিরপুর ১০", seller:"রহিম ট্রেডার্স", rating:4.6, tags:["kids","cushion"]},
-  {fabric:"ডেনিম", color:"নীল", sw:"sw-denim", size:"বড় টুকরো", grade:"A", kg:350, price:38, area:"আশুলিয়া", seller:"সাভার কাটা কাপড় ঘর", rating:4.4, tags:["bag","cushion"]},
-  {fabric:"চেক পপলিন", color:"লাল-সাদা", sw:"sw-check", size:"মাঝারি টুকরো", grade:"A", kg:120, price:40, area:"গাজীপুর", seller:"বোর্ডবাজার ঝুট স্টোর", rating:4.7, tags:["cushion","kids"]},
-  {fabric:"ফুলছাপা ভিসকস", color:"গোলাপি", sw:"sw-floral", size:"মাঝারি টুকরো", grade:"A", kg:90, price:52, area:"মিরপুর ১১", seller:"নিউ মডেল ট্রেডার্স", rating:4.8, tags:["kids","cushion"]},
-  {fabric:"সুতি টুইল", color:"হলুদ", sw:"sw-yellow", size:"বড় টুকরো", grade:"A", kg:150, price:44, area:"সাভার", seller:"হক এন্টারপ্রাইজ", rating:4.3, tags:["bag","cushion"]},
-  {fabric:"ফ্লিস", color:"মেরুন", sw:"sw-maroon", size:"মাঝারি টুকরো", grade:"B", kg:210, price:35, area:"গাজীপুর", seller:"বোর্ডবাজার ঝুট স্টোর", rating:4.7, tags:["cushion","mat"]},
-  {fabric:"জার্সি ছাঁট", color:"কালো", sw:"sw-black", size:"ছোট টুকরো", grade:"B", kg:500, price:18, area:"টঙ্গী", seller:"টঙ্গী টেক্সটাইল রিসাইকেল", rating:4.2, tags:["rope","mat"]},
-  {fabric:"মিশ্র ছাঁট", color:"নানা রঙ", sw:"sw-mixed", size:"ছোট টুকরো", grade:"C", kg:800, price:10, area:"নারায়ণগঞ্জ", seller:"শীতলক্ষ্যা ঝুট", rating:4.0, tags:["mat","rope"]}
+  {fabric:"সুতি জার্সি", color:"সাদা", sw:"sw-white", size:"থান ও বড় টুকরো", grade:"A", kg:200, price:250, area:"মিরপুর ১০", seller:"রহিম ট্রেডার্স", rating:4.6, tags:["kids","cushion"]},
+  {fabric:"ডেনিম", color:"নীল", sw:"sw-denim", size:"বড় টুকরো", grade:"A", kg:350, price:300, area:"আশুলিয়া", seller:"সাভার কাটা কাপড় ঘর", rating:4.4, tags:["bag","cushion"]},
+  {fabric:"চেক পপলিন", color:"লাল-সাদা", sw:"sw-check", size:"ছোট টুকরো", grade:"A", kg:120, price:140, area:"গাজীপুর", seller:"বোর্ডবাজার ঝুট স্টোর", rating:4.7, tags:["cushion","kids"]},
+  {fabric:"ফুলছাপা ভিসকস", color:"গোলাপি", sw:"sw-floral", size:"থান ও বড় টুকরো", grade:"A", kg:90, price:320, area:"মিরপুর ১১", seller:"নিউ মডেল ট্রেডার্স", rating:4.8, tags:["kids","cushion"]},
+  {fabric:"সুতি টুইল", color:"হলুদ", sw:"sw-yellow", size:"বড় টুকরো", grade:"A", kg:150, price:240, area:"সাভার", seller:"হক এন্টারপ্রাইজ", rating:4.3, tags:["bag","cushion"]},
+  {fabric:"ফ্লিস", color:"মেরুন", sw:"sw-maroon", size:"ছোট টুকরো", grade:"B", kg:210, price:150, area:"গাজীপুর", seller:"বোর্ডবাজার ঝুট স্টোর", rating:4.7, tags:["cushion","mat"]},
+  {fabric:"জার্সি ছাঁট", color:"কালো", sw:"sw-black", size:"ছোট টুকরো", grade:"B", kg:500, price:110, area:"টঙ্গী", seller:"টঙ্গী টেক্সটাইল রিসাইকেল", rating:4.2, tags:["rope","mat"]},
+  {fabric:"মিশ্র ছাঁট", color:"নানা রঙ", sw:"sw-mixed", size:"ছোট টুকরো", grade:"C", kg:800, price:100, area:"নারায়ণগঞ্জ", seller:"শীতলক্ষ্যা ঝুট", rating:4.0, tags:["mat","rope"]}
 ];
 let listings = baseListings.slice();
 let orders = [];
 
 const intents = {
-  kids:{label:"বাচ্চাদের জামা", words:["বাচ্চা","শিশু","জামা","ফ্রক","টি-শার্ট","টিশার্ট","গেঞ্জি","baccha","bachcha","bacca","bacha","shishu","sishu","jama","frock","tshirt","t-shirt","genji","kids","child","baby"], why:"বাচ্চাদের জামার জন্য নরম, ঘাম শোষে এমন সুতি বা ভিসকস আর মাঝারি থেকে বড় টুকরো লাগে।"},
-  cushion:{label:"কুশন কভার", words:["কুশন","বালিশ","কভার","বেডশিট","cushion","kushon","kusion","balish","balis","cover","pillow","bedsheet"], why:"কুশন কভারে চেক, ছাপা বা মোটা কাপড় ভালো দেখায়; মাঝারি টুকরো জোড়া দিয়েই হয়।"},
+  kids:{label:"বাচ্চাদের জামা", words:["বাচ্চা","শিশু","জামা","ফ্রক","টি-শার্ট","টিশার্ট","গেঞ্জি","baccha","bachcha","bacca","bacha","shishu","sishu","jama","frock","tshirt","t-shirt","genji","kids","child","baby"], why:"বাচ্চাদের জামার জন্য নরম, ঘাম শোষে এমন সুতি বা ভিসকস আর থান বা বড় টুকরো লাগে।"},
+  cushion:{label:"কুশন কভার", words:["কুশন","বালিশ","কভার","বেডশিট","cushion","kushon","kusion","balish","balis","cover","pillow","bedsheet"], why:"কুশন কভারে চেক, ছাপা বা মোটা কাপড় ভালো দেখায়; ছোট টুকরো জোড়া দিয়েই হয়।"},
   bag:{label:"টোট ব্যাগ", words:["ব্যাগ","থলে","টোট","ঝোলা","bag","beg","tote","thole","jhola","jhula"], why:"ব্যাগের জন্য মোটা আর টেকসই কাপড় লাগে, যেমন ডেনিম বা টুইল, আর বড় টুকরো।"},
   mat:{label:"পাপোশ", words:["পাপোশ","ম্যাট","কার্পেট","তোষক","paposh","papos","mat","carpet","karpet","toshok","doormat"], why:"পাপোশে ছোট টুকরো আর মিশ্র রঙও চলে, তাই কম দামের ঝুটই সবচেয়ে লাভজনক।"},
   rope:{label:"দড়ি", words:["দড়ি","রশি","বেণী","dori","doori","roshi","rope","beni"], why:"দড়ি বানাতে জার্সির লম্বা ফালি সবচেয়ে ভালো, টুকরো ছোট হলেও সমস্যা নেই।"}
@@ -512,15 +513,15 @@ const usesOf = fabric => { const k = Object.keys(usesFor).find(k => fabric.inclu
 
 /* sample photo results, shown in rotation */
 const sampleResults = [
-  {fabric:"সুতি", color:"সাদা", grade:"A", size:"মাঝারি টুকরো", sw:"sw-white", price:50, tags:["kids","cushion"]},
-  {fabric:"ডেনিম", color:"নীল", grade:"A", size:"বড় টুকরো", sw:"sw-denim", price:38, tags:["bag","cushion"]},
-  {fabric:"চেক কাপড়", color:"লাল-সাদা", grade:"B", size:"মাঝারি টুকরো", sw:"sw-check", price:34, tags:["cushion","kids"]},
-  {fabric:"মিশ্র ছাঁট", color:"নানা রঙ", grade:"C", size:"ছোট টুকরো", sw:"sw-mixed", price:12, tags:["mat","rope"]}
+  {fabric:"সুতি", color:"সাদা", grade:"A", size:"থান ও বড় টুকরো", sw:"sw-white", price:250, tags:["kids","cushion"]},
+  {fabric:"ডেনিম", color:"নীল", grade:"A", size:"বড় টুকরো", sw:"sw-denim", price:300, tags:["bag","cushion"]},
+  {fabric:"চেক কাপড়", color:"লাল-সাদা", grade:"B", size:"ছোট টুকরো", sw:"sw-check", price:130, tags:["cushion","kids"]},
+  {fabric:"মিশ্র ছাঁট", color:"নানা রঙ", grade:"C", size:"ছোট টুকরো", sw:"sw-mixed", price:100, tags:["mat","rope"]}
 ];
 let sampleIdx = 0;
 
 /* sample voice result */
-const sampleSpeech = {text:"এইখানে দুইশো কেজির মতো আছে, কেজি চল্লিশ টাকা, মিরপুর দশে", kg:200, price:40, area:"মিরপুর ১০"};
+const sampleSpeech = {text:"এইখানে দুইশো কেজির মতো আছে, কেজি দুইশো টাকা, মিরপুর দশে", kg:200, price:200, area:"মিরপুর ১০"};
 
 /* ---------- roles and navigation ---------- */
 const icons = {
@@ -580,7 +581,8 @@ function showResult(swHtml, swClass, res){
   $("#r-color").textContent = res.color;
   $("#r-size").textContent = res.size;
   $("#r-grade").textContent = res.grade + (res.grade === "A" ? " (ভালো)" : res.grade === "B" ? " (চলনসই)" : " (কম দামি)");
-  $("#r-price").textContent = money(res.price - 3) + "–" + bn(res.price + 3);
+  const lo = Math.round(res.price * 0.9 / 10) * 10, hi = Math.round(res.price * 1.1 / 10) * 10;
+  $("#r-price").textContent = money(lo) + "–" + bn(hi);
   $("#r-uses").textContent = usesOf(res.fabric);
   $("#s1").classList.add("done"); $("#s2").classList.remove("locked");
 }
@@ -629,8 +631,8 @@ function renderConfirm(){
   let html = confirmSentence();
   if(draft.askPrice && draft.price){
     const diff = draft.askPrice - draft.price;
-    if(diff < -6) html += "<small>আপনার দাম বাজারদরের চেয়ে কম। চাইলে " + money(draft.price) + " রাখতে পারেন।</small>";
-    else if(diff > 8) html += "<small>আপনার দাম বাজারদরের চেয়ে বেশি, বিক্রিতে সময় লাগতে পারে।</small>";
+    if(diff < -draft.price * 0.1) html += "<small>আপনার দাম বাজারদরের চেয়ে কম। চাইলে " + money(draft.price) + " রাখতে পারেন।</small>";
+    else if(diff > draft.price * 0.15) html += "<small>আপনার দাম বাজারদরের চেয়ে বেশি, বিক্রিতে সময় লাগতে পারে।</small>";
   }
   if(miss.length) html += '<small class="missing">' + miss.join(", ") + " দেওয়া হয়নি। নিচে ঠিক করুন।</small>";
   $("#confirm-text").innerHTML = html;
@@ -817,12 +819,13 @@ $("#rp-download").addEventListener("click", () => toast("PDF ডাউনলো�
 
 /* ---------- seller dashboard (sample data) ---------- */
 const sold = [
-  {name:"সাদা সুতি", kg:420, price:46, color:"#9BB0D9"},
-  {name:"ডেনিম", kg:180, price:38, color:"#3A5A98"},
-  {name:"চেক ও ছাপা", kg:140, price:41, color:"#C4283A"},
-  {name:"মিশ্র ছাঁট", kg:120, price:11, color:"#E9A800"}
+  {name:"সাদা সুতি (থান)", kg:420, price:250, color:"#9BB0D9"},
+  {name:"ডেনিম", kg:180, price:300, color:"#3A5A98"},
+  {name:"চেক ও ছাপা", kg:140, price:200, color:"#C4283A"},
+  {name:"ছোট টুকরো ও ছাঁট", kg:120, price:120, color:"#E9A800"}
 ];
-const mixedRate = 20;
+// sample assumption: unsorted cloth would go at the small-piece rate we heard in Mirpur
+const mixedRate = 120;
 const totalKg = sold.reduce((a,s) => a + s.kg, 0);
 const income = sold.reduce((a,s) => a + s.kg * s.price, 0);
 $("#d-listed").textContent = bn("1,240");
@@ -836,7 +839,7 @@ const trace = [
   {sw:"sw-white", who:"নারায়ণগঞ্জের একটি স্পিনিং মিল", what:"৪০০ কেজি সাদা সুতি, সুতা তৈরিতে"},
   {sw:"sw-denim", who:"সাভারের একটি ব্যাগ কারখানা", what:"১৮০ কেজি ডেনিম, টোট ব্যাগ"},
   {sw:"sw-check", who:"রুমানার হাতের কাজ (ফেসবুক পেজ)", what:"২০ কেজি চেক, কুশন কভার"},
-  {sw:"sw-mixed", who:"নওগাঁর দড়ি কারিগর দল", what:"১২০ কেজি মিশ্র ছাঁট, দড়ি"}
+  {sw:"sw-mixed", who:"নওগাঁর দড়ি কারিগর দল", what:"১২০ কেজি ছোট টুকরো ও ছাঁট, দড়ি"}
 ];
 $("#rp-kg").textContent = bn(totalKg);
 $("#rp-sorted").textContent = bn(90) + "%";
