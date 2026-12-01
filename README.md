@@ -69,17 +69,30 @@ Bangladesh has around 500,000 Facebook pages that sell products, and about 55 pe
 
 ## Field research
 
-On December 1, 2026 we visited the jhut market at Mirpur 10 and spoke with seven traders and two small entrepreneurs who buy fabric there.
+On December 1, 2026 we visited the jhut market at Mirpur 10 and spoke with seven traders and five buyers who come there for fabric.
+
+**Traders (7)**
 
 | What we asked | What we found |
 | :--- | :--- |
-| Biggest problem for traders | 6 of 7 said finding buyers; stock piles up, especially outside peak season |
+| Biggest problem | 6 of 7 said finding buyers; stock piles up, especially outside peak season |
 | Monthly volume | 5 of 7 shops sell 2,000 to 3,000 kg a month; the other two sell 200 to 300 kg |
 | Prices | Than and large usable pieces sell for Tk 200 to 320 per kg; small pieces for Tk 100 to 150 per kg |
-| Phone and WhatsApp | All 7 traders use WhatsApp |
-| Interest in an app like Tukro | 6 of 7 traders interested, 1 undecided; both buyers interested |
+| Phone and WhatsApp | All 7 use WhatsApp |
+| Interest in Tukro | 6 of 7 interested, 1 undecided |
+| Commission | Every trader said they would pay a 3 to 5 percent commission if Tukro brings them more sales |
 
-The two buyers described the problems Tukro is built to solve: travelling to Mirpur every day, not being able to identify fabric and being given the wrong one, having to check stock again and again, and being unsure whether the price is fair.
+**Buyers (5)**
+
+| Buyer | Buys | Main problem |
+| :--- | :--- | :--- |
+| Small entrepreneur, children’s clothes and socks | 15 to 20 kg a month | Travels to Mirpur every day; costs time, money and effort to go from shop to shop |
+| Small entrepreneur, jacket sleeves and collars | About 20 kg a month | Has to come and check again and again; unsure whether prices are fair |
+| Home-based woman entrepreneur with her own sewing machine | 3 to 4 kg a month | As a woman, she cannot safely come to the market regularly to check fabric |
+| Home-based woman entrepreneur | 4 to 5 kg a week | Cannot search the whole market herself, so often cannot make what she wants |
+| Owner of a small garment factory with 40 to 50 workers | Several hundred kg a month, in two trips | High transport cost, lost time, and a hassle to find the exact fabric he needs |
+
+All five buyers said they would use an app like Tukro. Their problems are exactly what Tukro is built to solve: AI identifies the fabric so they get the right one, the suggested price shows whether a deal is fair, and ordering from home saves the daily trip. For the two women entrepreneurs, not having to visit the market in person also matters for their safety.
 
 > “We buy a lot of fabric at once, but we can’t sell it.”
 > Md. Nibesh Sheikh, Bhai Bhai Enterprise, Mirpur 10 (recorded with his permission)
@@ -107,7 +120,7 @@ These are working estimates from published reports, listed under [Sources](#sour
 | Trader subscription | Monthly plan for traders who list often, with more listings and better visibility |
 | Factory recycling report | Paid report for larger factories that must show buyers what happened to their waste |
 
-**Example unit economics:** our two buyers buy 15 to 20 kg at a time. At the Tk 200 per kg we found in Mirpur, a 15 kg order is Tk 3,000, and a 5 percent commission earns Tk 150 per order, with no inventory or warehouse, because fabric moves directly from seller to buyer through existing couriers. At these prices, courier charges are a small share of the order.
+**Example unit economics:** most small buyers we met buy 15 to 20 kg a month. At the Tk 200 per kg we found in Mirpur, a 15 kg order is Tk 3,000, and a 5 percent commission earns Tk 150 per order, with no inventory or warehouse, because fabric moves directly from seller to buyer through existing couriers. At these prices, courier charges are a small share of the order. Every trader we met said they would pay this commission if Tukro brings them more sales.
 
 **Path to scale:** start with 10 to 20 traders in Mirpur, add buyers from Facebook sewing and handicraft groups, then expand to Gazipur, Savar, Ashulia and Narayanganj, where most garment factories are.
 
