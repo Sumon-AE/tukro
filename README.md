@@ -69,9 +69,9 @@ Bangladesh has around 500,000 Facebook pages that sell products, and about 55 pe
 
 ## Field research
 
-On December 1, 2026 we visited the jhut market at Mirpur 10 and spoke with seven traders and five buyers who come there for fabric.
+Over two visits, on November 30 and December 1, 2026, we went to the jhut market at Mirpur 10 and spoke with 15 to 20 traders and 10 to 15 buyers. The tables below come from the 7 traders and 5 buyers we took detailed notes from. The traders who agreed to be named include Shaheen Traders, Mim Export, Bhai Bhai Enterprise, Bismillah Enterprise and Bismillahir Rahmanir Rahim Export.
 
-**Traders (7)**
+**Traders (7)**, including Shaheen Traders, Mim Export, Bhai Bhai Enterprise, Bismillah Enterprise and Bismillahir Rahmanir Rahim Export. All agreed to be named.
 
 | What we asked | What we found |
 | :--- | :--- |
@@ -86,9 +86,9 @@ On December 1, 2026 we visited the jhut market at Mirpur 10 and spoke with seven
 
 | Buyer | Buys | Main problem |
 | :--- | :--- | :--- |
-| Small entrepreneur, children’s clothes and socks | 15 to 20 kg a month | Travels to Mirpur every day; costs time, money and effort to go from shop to shop |
-| Small entrepreneur, jacket sleeves and collars | About 20 kg a month | Has to come and check again and again; unsure whether prices are fair |
-| Home-based woman entrepreneur with her own sewing machine | 3 to 4 kg a month | As a woman, she cannot safely come to the market regularly to check fabric |
+| Rabbi Hasan, small entrepreneur, children’s clothes and socks | 15 to 20 kg a month | Travels to Mirpur every day; costs time, money and effort to go from shop to shop |
+| Iqbal, small entrepreneur, jacket sleeves and collars | About 20 kg a month | Has to come and check again and again; unsure whether prices are fair |
+| Nilufar Yasmin, home-based woman entrepreneur with her own sewing machine | 3 to 4 kg a month | As a woman, she cannot safely come to the market regularly to check fabric |
 | Home-based woman entrepreneur | 4 to 5 kg a week | Cannot search the whole market herself, so often cannot make what she wants |
 | Owner of a small garment factory with 40 to 50 workers | Several hundred kg a month, in two trips | High transport cost, lost time, and a hassle to find the exact fabric he needs |
 
@@ -120,7 +120,7 @@ These are working estimates from published reports, listed under [Sources](#sour
 | Trader subscription | Monthly plan for traders who list often, with more listings and better visibility |
 | Factory recycling report | Paid report for larger factories that must show buyers what happened to their waste |
 
-**Example unit economics:** most small buyers we met buy 15 to 20 kg a month. At the Tk 200 per kg we found in Mirpur, a 15 kg order is Tk 3,000, and a 5 percent commission earns Tk 150 per order, with no inventory or warehouse, because fabric moves directly from seller to buyer through existing couriers. At these prices, courier charges are a small share of the order. Every trader we met said they would pay this commission if Tukro brings them more sales.
+**Example unit economics:** most small buyers we met buy 15 to 20 kg a month. At the Tk 200 per kg we found in Mirpur, a 15 kg order is Tk 3,000, and a 5 percent commission earns Tk 150 per order, with no inventory or warehouse, because fabric moves directly from seller to buyer through existing couriers. At these prices, courier charges are a small share of the order. Every trader we took notes from said they would pay this commission if Tukro brings them more sales.
 
 **Path to scale:** start with 10 to 20 traders in Mirpur, add buyers from Facebook sewing and handicraft groups, then expand to Gazipur, Savar, Ashulia and Narayanganj, where most garment factories are.
 
@@ -229,7 +229,7 @@ As required by rule 7.2 of the rulebook:
 
 | Tool | How it was used |
 | :--- | :--- |
-| Claude (AI assistant by Anthropic) | Helped with coding, this README and the sample listings shown in the app. The prices in those listings come from the team’s own field research in Mirpur. |
+| Claude (AI assistant by Anthropic) | Helped with coding, this README, the pitch deck and the sample listings shown in the app. The prices in those listings and all field research come from the team’s own visit to Mirpur. |
 | Google Fonts: Noto Sans Bengali and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
 | GitHub Pages | Hosts the live prototype |
 | Shields.io | Badges at the top of this README |
