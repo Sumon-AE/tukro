@@ -27,6 +27,7 @@ Built by **Team SA** for Aethermind 2026
 3. The full journey plays by itself in about a minute and a half. A yellow caption explains each step, and you can pause, resume or stop at any time.
 4. Use the **বিক্রেতা / ক্রেতা** (seller / buyer) switch at the top to see the app from either side whenever you like. A red dot shows which side has something waiting.
 5. On a large screen, the panel on the left shows the six steps of the core user flow and highlights the one playing. Click any step to jump there; the demo waits until you press ▶, and the yellow bar has buttons for the previous and next step.
+6. To use the app yourself instead, press **“নিজে চেষ্টা করুন”** (try it yourself), at the start or when the demo ends. As a buyer you can search by what you want to make (e.g. “baccader jama”) or directly by fabric name (e.g. “ডেনিম”, “denim”, “cotton”).
 
 The interface is in Bangla because our users, jhut traders, tailors and small entrepreneurs, are Bangla speakers. All AI results in this prototype are sample data; see [Round 1 scope](#round-1-scope).
 
@@ -63,7 +64,7 @@ Tukro automates three jobs that are done by hand today.
 | Role | Who they are | What they do in Tukro |
 | :--- | :--- | :--- |
 | Seller | Jhut traders in Mirpur, Gazipur, Tongi, Savar and Narayanganj; small and mid-sized garment factories | List scraps with a photo and a spoken sentence, accept orders, track payment |
-| Buyer | Tailors, home-based women entrepreneurs, Facebook-commerce pages, small workshops making bags, cushions, mats or rope | Search by what they want to make, order from 5 kg, confirm delivery |
+| Buyer | Tailors, home-based women entrepreneurs, Facebook-commerce pages, small workshops making bags, cushions, mats or rope | Search by what they want to make or by fabric name, order from 5 kg, confirm delivery |
 
 Bangladesh has around 500,000 Facebook pages that sell products, and about 55 percent of the active ones are run by women entrepreneurs. Many of them sell clothing and handmade goods and need fabric as raw material.
 
@@ -164,7 +165,7 @@ This repository follows rules 3.2 and 5.3 of the Aethermind 2026 rulebook. Befor
 | Bangla voice listing | Sample sentence | Bangla speech-to-text |
 | Quantity, price and location from speech | Sample values | Extracted from real speech |
 | Manual correction of a listing | Working | Working |
-| Search by what the buyer wants to make, in Bangla, Banglish or English | Fixed word list | LLM intent matching with our own fabric data |
+| Search by what the buyer wants to make or by fabric name, in Bangla, Banglish or English | Fixed word list | LLM intent matching with our own fabric data |
 | Seller and buyer views with order steps | Working | Working |
 | Held payment or cash on delivery | Demo flow | bKash, Nagad and courier APIs |
 | Seller dashboard and scrap traceability | Sample data | Live data |
@@ -229,7 +230,7 @@ As required by rule 7.2 of the rulebook:
 
 | Tool | How it was used |
 | :--- | :--- |
-| Claude (AI assistant by Anthropic) | Helped with coding, this README, the pitch deck and the sample listings shown in the app. The prices in those listings and all field research come from the team’s own visit to Mirpur. |
+| Claude (AI assistant by Anthropic) | Helped with coding, this README, the pitch deck, editing the pitch video (layout, cuts, captions, background music) and the sample listings shown in the app. The prices in those listings and all field research come from the team’s own visit to Mirpur. |
 | Google Fonts: Noto Sans Bengali and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
 | GitHub Pages | Hosts the live prototype |
 | Shields.io | Badges at the top of this README |

@@ -123,6 +123,11 @@ h2{font-size:18px;margin:0 0 10px}
 .big:disabled{opacity:.6}
 .big.sm{font-size:16px;padding:12px;border-radius:14px}
 .ghost{background:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+.big.alt{background:none;color:var(--denim);border:2px solid var(--denim)}
+.choice{display:flex;flex-direction:column;gap:10px}
+.endbox{background:var(--surface-2);border-radius:16px;padding:16px;margin-top:18px;text-align:center}
+.endbox b{display:block;font-size:17px;margin-bottom:4px}
+.endbox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
 .linkish{background:none;border:0;color:var(--denim);padding:6px 0;font-size:15px;text-decoration:underline}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 
@@ -171,7 +176,8 @@ h2{font-size:18px;margin:0 0 10px}
 .search{display:flex;gap:8px;margin-bottom:10px}
 .search input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .search button{border:0;border-radius:14px;padding:0 16px;background:var(--denim);color:var(--denim-ink);font-weight:600}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;align-items:center}
+.chip-label{flex:none;font-size:13px;color:var(--muted);font-weight:600}
 .chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:15px}
 .chip[aria-pressed="true"]{background:var(--denim);color:var(--denim-ink);border-color:var(--denim)}
 .hint{font-size:15px;background:var(--surface-2);border-left:4px solid var(--thread);padding:10px 12px;border-radius:0 10px 10px 0;margin-bottom:14px}
@@ -259,8 +265,9 @@ h2{font-size:18px;margin:0 0 10px}
     <li data-n="5" role="button" tabindex="0" title="এই ধাপ থেকে ডেমো দেখুন"><span class="who-tag buyer">ক্রেতা</span>অর্ডার দেন বিকাশ, নগদ বা ক্যাশ অন ডেলিভারিতে</li>
     <li data-n="6" role="button" tabindex="0" title="এই ধাপ থেকে ডেমো দেখুন"><span class="who-tag both">দুজনে</span>ডেলিভারি, টাকা হাতবদল আর রিসাইক্লিং রেকর্ড</li>
   </ol>
-  <button class="big" id="demo2" type="button" style="margin:18px 0 10px;font-size:17px;padding:14px">ধাপে ধাপে ডেমো দেখুন</button>
-  <p class="small">যেকোনো ধাপে চাপ দিলে ডেমো সেই ধাপে গিয়ে থেমে থাকবে, ▶ চাপলে চলবে। হলুদ অংশের বোতাম দিয়ে আগের বা পরের ধাপে যাওয়া, বিরতি দেওয়া বা বন্ধ করা যায়। ওপরের “বিক্রেতা” আর “ক্রেতা” বোতাম দিয়ে নিজে যেকোনো সময় ভূমিকা বদলে দেখতে পারেন।</p>
+  <div class="choice" style="margin:18px 0 10px"><button class="big" id="demo2" type="button" style="font-size:17px;padding:14px">ধাপে ধাপে ডেমো দেখুন</button>
+  <button class="big alt try-btn" type="button" style="font-size:17px;padding:12px">নিজে চেষ্টা করুন</button></div>
+  <p class="small">ডেমো দেখলে অ্যাপ নিজে নিজে চলবে। “নিজে চেষ্টা করুন” চাপলে আপনি নিজেই ছবি তুলে, কাপড় খুঁজে অর্ডার দিয়ে দেখতে পারবেন। যেকোনো ধাপে চাপ দিলে ডেমো সেই ধাপে গিয়ে থেমে থাকবে, ▶ চাপলে চলবে। হলুদ অংশের বোতাম দিয়ে আগের বা পরের ধাপে যাওয়া, বিরতি দেওয়া বা বন্ধ করা যায়। ওপরের “বিক্রেতা” আর “ক্রেতা” বোতাম দিয়ে নিজে যেকোনো সময় ভূমিকা বদলে দেখতে পারেন।</p>
   <p class="meta">এটি রাউন্ড ১-এর জন্য শুধু ফ্রন্টএন্ড প্রোটোটাইপ। AI-এর সব ফলাফল আর তালিকা ও হিসাবের ডেটা নমুনা; আসল AI, ব্যাকএন্ড আর ডাটাবেস তৈরি হবে ১১ থেকে ২০ ডিসেম্বরের বিল্ড পর্বে।<br>Team SA, Aethermind 2026 রাউন্ড ১ প্রোটোটাইপ<br>ট্র্যাক: Industry and Enterprise Automation<br>লক্ষ্য: UN SDG Target 12.5</p>
 </aside>
 
@@ -295,7 +302,8 @@ h2{font-size:18px;margin:0 0 10px}
     <div class="welcome">
       <b>টুকরো কী?</b>
       <p>গার্মেন্টস কারখানার ঝুট কাপড় কেনাবেচার AI অ্যাপ। বিক্রেতা ছবি তুলে মুখে বলেন, ক্রেতা লেখেন কী বানাতে চান।</p>
-      <button class="big sm" id="demo3" type="button">ধাপে ধাপে ডেমো দেখুন</button>
+      <div class="choice"><button class="big sm" id="demo3" type="button">ধাপে ধাপে ডেমো দেখুন</button>
+      <button class="big sm alt try-btn" type="button">নিজে চেষ্টা করুন</button></div>
     </div>
     <h1>ঝুট বিক্রি করুন</h1>
     <p class="lead">কিছু লিখতে হবে না। ছবি তুলুন, মুখে বলুন।</p>
@@ -388,18 +396,21 @@ h2{font-size:18px;margin:0 0 10px}
     <ul class="trace" id="trace"></ul>
     <button class="ghost" id="report" type="button" style="width:100%">কারখানার রিসাইক্লিং রিপোর্ট নিন</button>
     <p class="proto">প্রোটোটাইপ: এই পাতার সংখ্যাগুলো নমুনা ডেটা।</p>
-    <div class="center"><button class="linkish" id="reset" type="button">ডেমো নতুন করে শুরু করুন</button></div>
+    <div class="endbox" id="endbox"><b>এবার আপনার পালা</b><p>নিজে ঝুট বিক্রি করে, কাপড় খুঁজে অর্ডার দিয়ে দেখুন।</p>
+      <div class="choice"><button class="big sm try-btn" type="button">নিজে চেষ্টা করুন</button>
+      <button class="big sm alt" id="reset" type="button">ডেমো আবার দেখুন</button></div></div>
   </section>
 
   <!-- ===== BUYER: SEARCH ===== -->
   <section class="screen" id="buy" aria-label="কাপড় খুঁজুন">
     <h1>কী বানাতে চান?</h1>
-    <p class="lead">কাপড়ের নাম না জানলেও চলবে। বাংলা, ইংরেজি বা Banglish-এ লিখুন কী বানাবেন, AI মানানসই কাপড় খুঁজে দেবে।</p>
+    <p class="lead">লিখুন কী বানাবেন, অথবা সরাসরি কাপড়ের নাম (যেমন ডেনিম, সুতি)। বাংলা, ইংরেজি বা Banglish, যেকোনোভাবে লেখা যাবে।</p>
     <form class="search" id="search-form">
-      <input id="q" type="text" placeholder="যেমন: বাচ্চাদের জামা বা baccader jama" aria-label="কী বানাতে চান">
+      <input id="q" type="text" placeholder="যেমন: বাচ্চাদের জামা, baccader jama বা ডেনিম" aria-label="কী বানাতে চান">
       <button type="submit">খুঁজুন</button>
     </form>
     <div class="chips" id="chips"></div>
+    <div class="chips" id="fchips"></div>
     <div class="hint" id="hint" hidden></div>
     <div class="list" id="list"></div>
   </section>
@@ -483,6 +494,7 @@ const money = n => "৳" + bn(Math.round(n).toLocaleString("en-IN"));
 const baseListings = [
   {fabric:"সুতি জার্সি", color:"সাদা", sw:"sw-white", size:"থান ও বড় টুকরো", grade:"A", kg:200, price:250, area:"মিরপুর ১০", seller:"রহিম ট্রেডার্স", rating:4.6, tags:["kids","cushion"]},
   {fabric:"ডেনিম", color:"নীল", sw:"sw-denim", size:"বড় টুকরো", grade:"A", kg:350, price:300, area:"আশুলিয়া", seller:"সাভার কাটা কাপড় ঘর", rating:4.4, tags:["bag","cushion"]},
+  {fabric:"ডেনিম", color:"কালো", sw:"sw-black", size:"থান ও বড় টুকরো", grade:"A", kg:180, price:280, area:"মিরপুর ১০", seller:"ভাই ভাই এন্টারপ্রাইজ", rating:4.5, tags:["bag"]},
   {fabric:"চেক পপলিন", color:"লাল-সাদা", sw:"sw-check", size:"ছোট টুকরো", grade:"A", kg:120, price:140, area:"গাজীপুর", seller:"বোর্ডবাজার ঝুট স্টোর", rating:4.7, tags:["cushion","kids"]},
   {fabric:"ফুলছাপা ভিসকস", color:"গোলাপি", sw:"sw-floral", size:"থান ও বড় টুকরো", grade:"A", kg:90, price:320, area:"মিরপুর ১১", seller:"নিউ মডেল ট্রেডার্স", rating:4.8, tags:["kids","cushion"]},
   {fabric:"সুতি টুইল", color:"হলুদ", sw:"sw-yellow", size:"বড় টুকরো", grade:"A", kg:150, price:240, area:"সাভার", seller:"হক এন্টারপ্রাইজ", rating:4.3, tags:["bag","cushion"]},
@@ -501,6 +513,17 @@ const intents = {
   rope:{label:"দড়ি", words:["দড়ি","রশি","বেণী","dori","doori","roshi","rope","beni"], why:"দড়ি বানাতে জার্সির লম্বা ফালি সবচেয়ে ভালো, টুকরো ছোট হলেও সমস্যা নেই।"}
 };
 
+// Buyers who already know the fabric can search by its name too (Bangla, Banglish or English)
+const fabrics = {
+  cotton:{label:"সুতি", match:["সুতি"], words:["সুতি","সুতা","cotton","koton","suti","shuti"]},
+  denim:{label:"ডেনিম", match:["ডেনিম"], words:["ডেনিম","জিন্স","denim","jeans","jins","denim"]},
+  check:{label:"চেক", match:["চেক"], words:["চেক","পপলিন","check","chek","poplin"]},
+  viscose:{label:"ভিসকস", match:["ভিসকস"], words:["ভিসকস","রেয়ন","viscose","viscos","rayon"]},
+  twill:{label:"টুইল", match:["টুইল"], words:["টুইল","twill","tuil"]},
+  fleece:{label:"ফ্লিস", match:["ফ্লিস"], words:["ফ্লিস","fleece","flis","fleec"]},
+  jersey:{label:"জার্সি", match:["জার্সি"], words:["জার্সি","jersey","jarsi","jersi"]},
+  mixed:{label:"মিশ্র ছাঁট", match:["মিশ্র"], words:["মিশ্র","ছাঁট","mixed","mishro","chhat","chat"]}
+};
 const usesFor = {
   "সুতি": "বানানো যায়: বাচ্চাদের জামা, কুশন কভার, রুমাল",
   "ডেনিম": "বানানো যায়: টোট ব্যাগ, পেন্সিল বক্স, কুশন কভার",
@@ -674,15 +697,27 @@ function publishDraft(silent){
 $("#publish").addEventListener("click", () => publishDraft(false));
 
 /* ---------- buyer: search ---------- */
-let activeIntent = null;
+let activeIntent = null, activeFabric = null;
 function renderChips(){
-  $("#chips").innerHTML = Object.entries(intents).map(([k,v]) =>
+  $("#chips").innerHTML = '<span class="chip-label">যা বানাবেন</span>' + Object.entries(intents).map(([k,v]) =>
     '<button type="button" class="chip" data-k="'+k+'" aria-pressed="'+(activeIntent===k)+'">'+v.label+'</button>').join("");
+  $("#fchips").innerHTML = '<span class="chip-label">কাপড়ের নাম</span>' + Object.entries(fabrics).map(([k,v]) =>
+    '<button type="button" class="chip" data-f="'+k+'" aria-pressed="'+(activeFabric===k)+'">'+v.label+'</button>').join("");
   $("#chips").querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => {
-    activeIntent = activeIntent === c.dataset.k ? null : c.dataset.k;
+    activeIntent = activeIntent === c.dataset.k ? null : c.dataset.k; activeFabric = null;
     $("#q").value = activeIntent ? intents[activeIntent].label : "";
     renderChips(); renderList();
   }));
+  $("#fchips").querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => {
+    activeFabric = activeFabric === c.dataset.f ? null : c.dataset.f; activeIntent = null;
+    $("#q").value = activeFabric ? fabrics[activeFabric].label : "";
+    renderChips(); renderList();
+  }));
+}
+function detectFabric(q){
+  q = q.toLowerCase();
+  for(const [k,v] of Object.entries(fabrics)) if(v.words.some(w => q.includes(w))) return k;
+  return null;
 }
 // Prototype: simple word list in Bangla, Banglish and English. Real understanding comes in the build phase.
 function detectIntent(q){
@@ -693,14 +728,20 @@ function detectIntent(q){
 $("#search-form").addEventListener("submit", e => {
   e.preventDefault();
   const q = $("#q").value.trim();
-  activeIntent = q ? detectIntent(q) : null;
-  renderChips(); renderList(Boolean(q) && !activeIntent);
+  activeFabric = q ? detectFabric(q) : null;
+  activeIntent = q && !activeFabric ? detectIntent(q) : null;
+  renderChips(); renderList(Boolean(q) && !activeIntent && !activeFabric);
 });
 function swatchHtml(l){ return '<div class="swatch '+(l.sw||"")+'">'+(l.img||"")+'</div>'; }
 function renderList(noMatch){
   const hint = $("#hint");
   let items = listings.map((l,i) => Object.assign({i}, l));
-  if(activeIntent){
+  if(activeFabric){
+    const f = fabrics[activeFabric];
+    items = items.filter(l => f.match.some(m => l.fabric.includes(m)))
+      .sort((a,b) => ((b.fresh?1:0) - (a.fresh?1:0)) || a.grade.localeCompare(b.grade) || (a.i - b.i));
+    hint.hidden = false; hint.textContent = "কাপড়ের নাম দিয়ে খোঁজা: সব " + f.label + " কাপড় দেখানো হচ্ছে।" + (usesOf(f.label) ? " " + usesOf(f.label) : "");
+  } else if(activeIntent){
     items = items.filter(l => l.tags && l.tags.includes(activeIntent))
       .sort((a,b) => ((b.fresh?1:0) - (a.fresh?1:0)) || (a.tags.indexOf(activeIntent) - b.tags.indexOf(activeIntent)) || a.grade.localeCompare(b.grade) || (a.i - b.i));
     hint.hidden = false; hint.textContent = "AI যা বুঝবে (নমুনা): " + intents[activeIntent].why;
@@ -809,7 +850,7 @@ function updateDots(){
     $("#dot-" + r).hidden = !(pending && r !== role);
   });
 }
-$("#reset").addEventListener("click", () => location.reload());
+
 function openReport(){ $("#report-sheet").classList.add("on"); $("#rp-close").focus(); }
 function closeReport(){ if(!$("#report-sheet").classList.contains("on")) return; $("#report-sheet").classList.remove("on"); $("#report").focus(); }
 $("#report").addEventListener("click", openReport);
@@ -887,6 +928,7 @@ function spot(sel, dim = true){
 function setDemoUI(running){
   $("#demo").hidden = running;
   if(running) $(".cap-ctrl").hidden = false;
+  document.querySelectorAll(".try-btn").forEach(b => b.disabled = running);
   ["#demo2","#demo3"].forEach(x => { $(x).disabled = running; $(x).textContent = running ? "ডেমো চালু আছে, ওপরের হলুদ অংশ থেকে নিয়ন্ত্রণ করুন" : "ধাপে ধাপে ডেমো দেখুন"; });
   $("#cap-pause").textContent = paused ? "▶ চালিয়ে যান" : "⏸ বিরতি";
   $("#demo-cap").classList.toggle("paused", paused);
@@ -910,7 +952,7 @@ async function clickOrderBtn(scope, note){
 /* instant set-up, so the demo can start from any step */
 function resetAll(){
   closeSheet(); closeReport();
-  listings = baseListings.slice(); orders = []; activeIntent = null; $("#q").value = "";
+  listings = baseListings.slice(); orders = []; activeIntent = null; activeFabric = null; $("#q").value = "";
   renderChips(); renderList(); renderOrders(); resetSell();
 }
 function prepTo(n){
@@ -918,7 +960,7 @@ function prepTo(n){
   if(n >= 2){ const r = sampleResults[0]; showResult("", r.sw, r); }
   if(n >= 3) applyVoice();
   if(n >= 4) publishDraft(true);
-  if(n >= 5){ go("buy"); activeIntent = "kids"; $("#q").value = "বাচ্চাদের গরমের জামা"; renderChips(); renderList(); }
+  if(n >= 5){ go("buy"); activeFabric = null; activeIntent = "kids"; $("#q").value = "বাচ্চাদের গরমের জামা"; renderChips(); renderList(); }
   if(n >= 6){
     const l = listings.find(x => x.fresh) || listings[0];
     orders.unshift({title:l.color+" "+l.fabric, sw:l.sw || "sw-white", qty:15, price:l.price, pay:"ক্যাশ অন ডেলিভারি", buyer:"রুমানার হাতের কাজ", seller:l.seller, status:0});
@@ -1023,7 +1065,8 @@ async function startDemo(from, startPaused){
       curScene = 0; setDemoUI(false); closeSheet(); closeReport();
       if(finished){
         flow(0);
-        cap("ডেমো শেষ। এবার ওপরের “বিক্রেতা” ও “ক্রেতা” বোতাম আর নিচের মেনু দিয়ে নিজে চেষ্টা করুন।");
+        cap("ডেমো শেষ। এবার নিচের “নিজে চেষ্টা করুন” বোতাম চেপে অ্যাপটা নিজে চালিয়ে দেখুন।");
+        spot("#endbox", false);
         $(".cap-ctrl").hidden = true;
         setTimeout(() => { if(!demoRunning){ cap(""); $(".cap-ctrl").hidden = false; } }, 6000);
       } else { cap(""); flow(0); }
@@ -1033,6 +1076,14 @@ async function startDemo(from, startPaused){
 $("#demo").addEventListener("click", () => startDemo(1));
 $("#demo2").addEventListener("click", () => startDemo(1));
 $("#demo3").addEventListener("click", () => startDemo(1));
+$("#reset").addEventListener("click", () => startDemo(1));
+function tryIt(){
+  if(demoRunning) return;
+  resetAll(); cap(""); flow(0); $(".cap-ctrl").hidden = false; go("sell");
+  spot("#s1", false); setTimeout(() => { if(!demoRunning) spot(null); }, 3500);
+  toast("নিজে চেষ্টা করুন: “ছবি তুলুন” বা “নমুনা কাপড় দিয়ে দেখুন” চাপুন। ওপরের “ক্রেতা” চেপে কাপড় খুঁজতে পারবেন।");
+}
+document.querySelectorAll(".try-btn").forEach(b => b.addEventListener("click", tryIt));
 document.querySelectorAll("#flow li").forEach(li => {
   const jump = () => startDemo(+li.dataset.n, true);
   li.addEventListener("click", jump);
