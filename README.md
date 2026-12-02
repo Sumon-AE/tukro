@@ -230,7 +230,7 @@ As required by rule 7.2 of the rulebook:
 
 | Tool | How it was used |
 | :--- | :--- |
-| Claude (AI assistant by Anthropic) | Helped with coding, this README, the pitch deck, editing the pitch video (layout, cuts, captions, background music) and the sample listings shown in the app. The prices in those listings and all field research come from the team’s own visit to Mirpur. |
+| Claude (AI assistant by Anthropic) | Helped with coding, this README and the sample listings shown in the app. The prices in those listings and all field research come from the team’s own visit to Mirpur. |
 | Google Fonts: Noto Sans Bengali and Galada | Bangla typefaces used in the prototype, under the SIL Open Font License |
 | GitHub Pages | Hosts the live prototype |
 | Shields.io | Badges at the top of this README |
