@@ -3,6 +3,7 @@ import { fabrics, suggestPrice } from "../data/fabrics";
 import { classifyPhoto, parseSpeech } from "../lib/ai";
 import { addListing } from "../lib/store";
 import { shrink } from "../lib/image";
+import { startWavRecording } from "../lib/wav";
 import { bn, money } from "../lib/bn";
 import { Swatch, icons, useToast } from "../ui";
 
@@ -37,27 +38,22 @@ export default function Sell({ profile, uid }) {
   async function startVoice() {
     if (rec) return stopVoice();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream); const chunks = [];
-      mr.ondataavailable = ev => chunks.push(ev.data);
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      let heard = "", sr = null;
-      if (SR) { sr = new SR(); sr.lang = "bn-BD"; sr.continuous = true; sr.onresult = ev => { heard = [...ev.results].map(r => r[0].transcript).join(" "); setSaid(heard); }; try { sr.start(); } catch {} }
-      mr.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop()); try { sr?.stop(); } catch {}
-        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-        const audio = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
-        setBusy(true);
-        const r = await parseSpeech({ audio, text: heard });
-        setBusy(false);
-        if (!r) return toast("কথা বোঝা যায়নি, আবার বলুন বা নিচে লিখে দিন।");
-        setSaid(r.transcript || heard);
-        setF(x => ({ ...x, kg: r.kg ?? x.kg, price: r.price ?? x.price, area: r.area || x.area }));
-      };
-      mr.start(); setRec(mr); setSaid("");
+      const stop = await startWavRecording();
+      setRec({ stop }); setSaid("");
     } catch { toast("মাইক্রোফোন চালু করা যায়নি। ব্রাউজারে অনুমতি দিন।"); }
   }
-  function stopVoice() { rec?.stop(); setRec(null); }
+  async function stopVoice() {
+    const r = rec; setRec(null); if (!r) return;
+    setBusy(true);
+    const { dataUrl, seconds } = await r.stop();
+    if (seconds < 1) { setBusy(false); return toast("খুব ছোট রেকর্ড হয়েছে। চাপ দিয়ে কথা বলুন, শেষ হলে আবার চাপুন।"); }
+    const res = await parseSpeech({ audio: dataUrl });
+    setBusy(false);
+    if (!res) return toast("কথা বোঝা যায়নি, আবার বলুন বা নিচে লিখে দিন।");
+    setSaid(res.transcript || "");
+    setF(x => ({ ...x, kg: res.kg ?? x.kg, price: res.price ?? x.price, area: res.area || x.area }));
+  }
+
 
   const ready = f.fabricId && Number(f.kg) > 0 && Number(f.price) > 0 && f.area;
   async function publish() {
