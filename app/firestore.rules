@@ -1,0 +1,34 @@
+rules_version = '2';
+// Tukro Firestore rules: everyone must be signed in; people can only change their own data,
+// and an order can only move one step forward, by the person whose turn it is.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && me() == uid;
+    }
+
+    match /listings/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.sellerId == me()
+        && request.resource.data.kg > 0 && request.resource.data.price > 0;
+      // the seller can edit; a buyer's order may only lower kgLeft
+      allow update: if signedIn() && (resource.data.sellerId == me()
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kgLeft'])
+            && request.resource.data.kgLeft < resource.data.kgLeft && request.resource.data.kgLeft >= 0));
+      allow delete: if signedIn() && resource.data.sellerId == me();
+    }
+
+    match /orders/{id} {
+      allow read: if signedIn() && (resource.data.buyerId == me() || resource.data.sellerId == me());
+      allow create: if signedIn() && request.resource.data.buyerId == me() && request.resource.data.status == 0;
+      allow update: if signedIn()
+        && request.resource.data.status == resource.data.status + 1
+        && ((resource.data.status in [0, 1, 3] && resource.data.sellerId == me())
+            || (resource.data.status == 2 && resource.data.buyerId == me()));
+    }
+  }
+}
