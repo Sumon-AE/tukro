@@ -1,5 +1,5 @@
 // Shared Gemini call for the serverless functions. The key stays on the server (Vercel env var GEMINI_API_KEY).
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 export async function gemini(parts, schema) {
   const key = process.env.GEMINI_API_KEY;
