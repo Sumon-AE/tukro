@@ -18,7 +18,8 @@ export async function gemini(parts, schema) {
 }
 
 export function inlineData(dataUrl) {
-  const m = /^data:([^;]+);base64,(.+)$/.exec(dataUrl || "");
+  // Phones send types like "audio/webm;codecs=opus", so keep only the part before the first ";"
+  const m = /^data:([^;,]+)[^,]*;base64,(.+)$/.exec(dataUrl || "");
   if (!m) throw new Error("bad data url");
   return { inlineData: { mimeType: m[1], data: m[2] } };
 }
