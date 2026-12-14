@@ -18,7 +18,7 @@ The photos themselves are **not** in this repository. The web photos belong to t
 3. **Fine-tuning** (`ft_torch.py`): the two best backbones were then fully fine-tuned for 12 epochs.
    - Augmentation: random zoom down to 20% of the photo, flips, 90° rotations, colour jitter and random erasing.
    - Training settings: class-balanced loss with label smoothing, AdamW and a one-cycle learning-rate schedule.
-4. Export (`export_ft.py`): each model becomes one ONNX file that takes raw RGB pixels and returns 12 probabilities.
+4. Export (`export_ft.py`, `to_fp16.py`): each model becomes one ONNX file that takes raw RGB pixels and returns 12 probabilities. Weights are stored as 16-bit floats to halve the download to 16 MB in total; this gives the same answer on 99.5% or more of photos.
 5. In the app (`src/lib/fabricModel.js`), each photo is cut into 5 views: the middle square plus four 65% zooms, because the weave is what tells fabrics apart. The probabilities of both models across all views are averaged.
 6. Decision rule (`src/lib/ai.js`):
    - If the model is at least 70% sure, the fabric is filled in.
@@ -85,5 +85,6 @@ python ft_torch.py mobilenetv3_large_100 mobilenetv3_large_100_ra-f55367f5.pth 2
 python ft_torch.py efficientnet_b0 efficientnet_b0_ra-3dd342df.pth 256 eval 12
 python ft_torch.py mobilenetv3_large_100 mobilenetv3_large_100_ra-f55367f5.pth 224 full 12   # final, all photos
 python ft_torch.py efficientnet_b0 efficientnet_b0_ra-3dd342df.pth 256 full 12
-python export_ft.py mobilenetv3_large_100 224 && python export_ft.py efficientnet_b0 256      # -> public/models
+python export_ft.py mobilenetv3_large_100 224 && python export_ft.py efficientnet_b0 256
+python to_fp16.py mobilenetv3_large_100.onnx efficientnet_b0.onnx   # 16 MB instead of 33 -> public/models
 ```

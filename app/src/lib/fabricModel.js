@@ -16,9 +16,11 @@ const MODELS = [
   { url: "/models/efficientnet_b0.onnx", size: 256 }
 ];
 
-let loading = null;
-export function loadFabricModel() { // safe to call many times; starts the download once
+let loading = null, ready = false;
+export const modelReady = () => ready;
+export function loadFabricModel() { // safe to call many times; starts the download once (about 8 MB each, half-size fp16 weights, then cached)
   if (!loading) loading = Promise.all(MODELS.map(async m => ({ ...m, session: await ort.InferenceSession.create(m.url) })))
+    .then(r => { ready = true; return r; })
     .catch(e => { loading = null; throw e; });
   return loading;
 }
