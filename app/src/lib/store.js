@@ -12,8 +12,9 @@ export const ORDER_STEPS = ["অনুরোধ পাঠানো", "বিক�
 const LS = "tukro-local-v1";
 const subs = new Set();
 function readLocal() {
-  try { return JSON.parse(localStorage.getItem(LS)) || { listings: [], orders: [], users: {} }; }
-  catch { return { listings: [], orders: [], users: {} }; }
+  const empty = { listings: [], orders: [], users: {}, wants: [], trades: [] };
+  try { return { ...empty, ...JSON.parse(localStorage.getItem(LS)) }; }
+  catch { return empty; }
 }
 function writeLocal(d) { try { localStorage.setItem(LS, JSON.stringify(d)); } catch {} subs.forEach(f => f()); }
 const lid = () => Math.random().toString(36).slice(2, 10);
@@ -53,24 +54,67 @@ export function watchOrders(uid, field, cb) {
 export async function placeOrder(listing, buyer, qty, pay) {
   const o = {
     listingId: listing.id, sellerId: listing.sellerId, sellerName: listing.shop || listing.sellerName,
+    sellerPhone: listing.phone || "", buyerPhone: buyer.phone || "", buyerArea: buyer.area || "",
     buyerId: buyer.uid, buyerName: buyer.shop || buyer.name, fabricId: listing.fabricId, fabricBn: listing.fabricBn,
-    color: listing.color, thumb: listing.thumb || null, qty, price: listing.price, total: qty * listing.price, pay, status: 0
+    color: listing.color, thumb: listing.thumb || null, qty, price: listing.price, total: qty * listing.price, pay, status: 0,
+    size: listing.size || null, grade: listing.grade || null, area: listing.area || "", unit: listing.unit || "kg"
   };
   if (!isLive) {
     const d = readLocal(); const l = d.listings.find(x => x.id === listing.id);
-    if (!l || l.kgLeft < qty) throw new Error("এত কেজি আর নেই");
+    if (!l || l.kgLeft < qty) throw new Error("এত পরিমাণ আর নেই");
     l.kgLeft -= qty; d.orders.unshift({ ...o, id: lid(), createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return;
   }
   await runTransaction(db, async t => {
     const ref = doc(db, "listings", listing.id);
     const s = await t.get(ref);
-    if (!s.exists() || s.data().kgLeft < qty) throw new Error("এত কেজি আর নেই");
+    if (!s.exists() || s.data().kgLeft < qty) throw new Error("এত পরিমাণ আর নেই");
     t.update(ref, { kgLeft: increment(-qty) });
     t.set(doc(collection(db, "orders")), { ...o, createdAt: serverTimestamp() });
   });
 }
+// The seller turns down a new order: the order closes and the stock goes back on the listing
+export async function declineOrder(order) {
+  if (!isLive) {
+    const d = readLocal(); const x = d.orders.find(y => y.id === order.id); const l = d.listings.find(y => y.id === order.listingId);
+    if (x) x.status = -1; if (l) l.kgLeft += order.qty; writeLocal(d); return;
+  }
+  await runTransaction(db, async t => {
+    const ref = doc(db, "listings", order.listingId);
+    const s = await t.get(ref);
+    if (s.exists()) t.update(ref, { kgLeft: increment(order.qty) });
+    t.update(doc(db, "orders", order.id), { status: -1 });
+  });
+}
 export async function advanceOrder(order) {
   const status = Math.min(order.status + 1, ORDER_STEPS.length - 1);
-  if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) x.status = status; writeLocal(d); return; }
-  await updateDoc(doc(db, "orders", order.id), { status, [`at${status}`]: serverTimestamp() });
+  if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) x.status = status; writeLocal(d); }
+  else await updateDoc(doc(db, "orders", order.id), { status, [`at${status}`]: serverTimestamp() });
+  if (status === ORDER_STEPS.length - 1) await addTrade(order).catch(() => {}); // a finished deal teaches the price engine
+}
+
+/* ---------- trades: finished deals, public and anonymous, the price engine's strongest signal ---------- */
+async function addTrade(o) {
+  const t = { sellerId: o.sellerId, fabricId: o.fabricId, price: o.price, qty: o.qty, size: o.size, grade: o.grade, area: o.area, unit: o.unit };
+  if (!isLive) { const d = readLocal(); d.trades.unshift({ ...t, id: lid(), createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return; }
+  await addDoc(collection(db, "trades"), { ...t, createdAt: serverTimestamp() });
+}
+export function watchTrades(cb) {
+  if (!isLive) { const f = () => cb(readLocal().trades); f(); subs.add(f); return () => subs.delete(f); }
+  return onSnapshot(collection(db, "trades"), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
+}
+
+/* ---------- wants: what buyers are looking for and could not find yet ---------- */
+export function watchWants(cb) {
+  if (!isLive) { const f = () => cb(readLocal().wants.filter(w => w.open)); f(); subs.add(f); return () => subs.delete(f); }
+  const q = query(collection(db, "wants"), where("open", "==", true));
+  return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
+}
+export async function addWant(w) {
+  const rec = { ...w, open: true };
+  if (!isLive) { const d = readLocal(); d.wants.unshift({ ...rec, id: lid(), createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return; }
+  await addDoc(collection(db, "wants"), { ...rec, createdAt: serverTimestamp() });
+}
+export async function closeWant(id) {
+  if (!isLive) { const d = readLocal(); const w = d.wants.find(x => x.id === id); if (w) w.open = false; writeLocal(d); return; }
+  await updateDoc(doc(db, "wants", id), { open: false });
 }
