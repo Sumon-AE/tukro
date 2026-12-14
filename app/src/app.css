@@ -8,3 +8,4 @@ select{font:inherit;color:inherit}
 .pick{margin-top:10px}
 .pick .chips{flex-wrap:wrap}
 .chip.on{background:var(--denim);color:var(--denim-ink);border-color:var(--denim)}
+.conf.warn{background:#FFF4D6;color:#7A5300}

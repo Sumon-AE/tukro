@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fabrics, suggestPrice } from "../data/fabrics";
-import { classifyPhoto, parseSpeech, loadFabricModel } from "../lib/ai";
+import { classifyPhoto, parseSpeech, loadFabricModel, modelReady } from "../lib/ai";
 import { addListing } from "../lib/store";
 import { shrink } from "../lib/image";
 import { startWavRecording } from "../lib/wav";
@@ -25,14 +25,18 @@ export default function Sell({ profile, uid }) {
   const sug = fabric ? suggestPrice(fabric.id, f.size, f.grade) : null;
   useEffect(() => { loadFabricModel().catch(() => {}); }, []); // start downloading our model while the seller gets ready
 
+  const picked = useRef(false); // true once the seller taps a fabric, so a late AI answer won't overwrite it
   async function onPhoto(e) {
     const file = e.target.files?.[0]; if (!file) return;
     const small = await shrink(file, 640); setThumb(await shrink(file, 240, 0.7));
-    setScanning(true); setAi(null);
-    const r = await classifyPhoto(small);
+    setScanning(modelReady() ? "look" : "load"); setAi(null); picked.current = false;
+    const r = await classifyPhoto(small, u => {       // first our model's answer, then Gemini's
+      setScanning(false); setAi(u);
+      setF(x => ({ ...x, fabricId: picked.current ? x.fabricId : u.fabricId, color: u.color || x.color, size: u.size, grade: u.grade,
+        price: x.price || u.price?.mid || "" }));
+    });
     setScanning(false);
-    if (r) { setAi(r); setF(x => ({ ...x, fabricId: r.fabricId || "", color: r.color, size: r.size, grade: r.grade, price: x.price || (r.fabricId && r.price?.mid) || "" })); }
-    else toast("ছবি থেকে কাপড় চেনা যায়নি। নিচে নিজে বেছে দিন।");
+    if (!r) toast("ছবি থেকে কাপড় চেনা যায়নি। নিচে নিজে বেছে দিন।");
     e.target.value = "";
   }
 
@@ -85,9 +89,10 @@ export default function Sell({ profile, uid }) {
           <div className="scan">
             <Swatch thumb={thumb} />
             <div style={{ flex: 1 }}>
-              {scanning ? <div className="scan-text">AI কাপড় দেখছে…</div> :
+              {scanning ? <div className="scan-text">{scanning === "load" ? "AI মডেল নামছে (শুধু প্রথমবার)…" : "AI কাপড় দেখছে…"}</div> :
                 ai ? <dl className="facts">
-                  <dt>কাপড়</dt><dd>{fabric ? <>{fabric.bn} {ai.fabricId === f.fabricId && <span className="conf">{bn(Math.round(ai.confidence * 100))}% নিশ্চিত</span>}</> : "নিচে বেছে দিন"}</dd>
+                  <dt>কাপড়</dt><dd>{fabric ? <>{fabric.bn} {ai.fabricId === f.fabricId && !picked.current &&
+                    <span className={"conf" + (ai.how === "check" ? " warn" : "")}>{ai.how === "check" ? "সম্ভবত" : bn(Math.round(ai.confidence * 100)) + "% নিশ্চিত"}</span>}</> : "নিচে বেছে দিন"}</dd>
                   <dt>রঙ</dt><dd>{f.color}</dd>
                   <dt>টুকরো</dt><dd>{SIZE_BN[f.size]}</dd><dt>মান</dt><dd>{f.grade}</dd>
                 </dl> : <div className="note">কাপড়ের ধরন নিচে বেছে দিন।</div>}
@@ -96,13 +101,13 @@ export default function Sell({ profile, uid }) {
           </div>
         )}
         {ai && ai.how === "both" && f.fabricId === ai.fabricId && <p className="note" style={{ marginTop: 8 }}>আমাদের মডেল আর Gemini দুজনেই একই কাপড় বলেছে।</p>}
-        {ai && ai.how === "ask" && ai.choices.length > 0 && (
+        {ai && ai.choices.length > 1 && (
           <div className="pick">
-            <p className="note">AI নিশ্চিত না। কোনটা ঠিক? একটায় চাপ দিন:</p>
+            <p className="note">{ai.how === "check" ? "একটু মিলিয়ে নিন। অন্য কাপড় হলে চাপ দিন:" : "ভুল হলে ঠিকটায় চাপ দিন:"}</p>
             <div className="chips">
               {ai.choices.map(id => { const x = fabrics.find(y => y.id === id); return x && (
                 <button key={id} className={"chip" + (f.fabricId === id ? " on" : "")}
-                  onClick={() => setF(v => ({ ...v, fabricId: id, price: v.price || suggestPrice(id, v.size, v.grade)?.mid || "" }))}>{x.bn}</button>); })}
+                  onClick={() => { picked.current = true; setF(v => ({ ...v, fabricId: id, price: suggestPrice(id, v.size, v.grade)?.mid || v.price })); }}>{x.bn}</button>); })}
             </div>
           </div>
         )}

@@ -10,41 +10,47 @@ async function post(path, body) {
 }
 
 /* ---------- 1. fabric from a photo ----------
-   Two opinions, then a rule for when to trust them:
-   - our own model (runs in the phone, trained on the team's shop photos) names the fabric;
-   - Gemini, on the server, also names it and reads colour, piece size and grade.
-   If our model is very sure, or both agree, we fill the fabric in. Otherwise we show the top
-   choices and the seller taps one. A wrong fabric name should never be published unseen. */
-import { recogniseFabric, loadFabricModel } from "./fabricModel.js";
-export { loadFabricModel };
-export const SURE = 0.7;   // held-out shop photos: 99.3% correct at or above this (59% of photos)
-export const MAYBE = 0.5;  // below SURE: trust it only if Gemini names the same fabric
+   Two opinions:
+   - our own model (runs in the phone, trained on the team's shop photos) names the fabric in a
+     second or two, so the seller sees an answer at once;
+   - Gemini, on the server, answers a little later with its own guess plus colour, piece size and grade.
+   We always fill in the best guess. If our model is at least 70% sure, or Gemini says the same,
+   it is marked sure. Otherwise it is marked "please check", with the next choices one tap away. */
+import { recogniseFabric, loadFabricModel, modelReady } from "./fabricModel.js";
+export { loadFabricModel, modelReady };
+export const SURE = 0.7; // held-out shop photos: 99.3% correct at or above this (59% of photos)
 
 export function decide(own, server) {
   const top = own?.[0];
-  const choices = own ? own.filter((x, i) => i < 2 || x.p >= 0.05).slice(0, 3).map(x => x.id) : []; // always at least 2 to pick from
+  const choices = own ? own.filter((x, i) => i < 3 && (i < 2 || x.p >= 0.05)).map(x => x.id) : [];
   if (server?.fabricId && !choices.includes(server.fabricId)) choices.push(server.fabricId);
-  if (top && top.p >= SURE) return { fabricId: top.id, confidence: top.p, how: "own", choices };
-  if (top && server?.fabricId === top.id && top.p >= MAYBE / 2) return { fabricId: top.id, confidence: Math.max(top.p, 0.8), how: "both", choices };
-  return { fabricId: null, confidence: top ? top.p : (server?.confidence ?? 0), how: "ask", choices: choices.slice(0, 3) };
+  if (!top) return server?.fabricId ? { fabricId: server.fabricId, confidence: server.confidence ?? 0.5, how: "server", choices } : null;
+  if (top.p >= SURE) return { fabricId: top.id, confidence: top.p, how: "own", choices };
+  if (server?.fabricId === top.id) return { fabricId: top.id, confidence: Math.max(top.p, 0.8), how: "both", choices };
+  return { fabricId: top.id, confidence: top.p, how: "check", choices }; // best guess, seller should check
 }
 
-export async function classifyPhoto(dataUrl) {
-  const [own, server] = await Promise.all([
-    recogniseFabric(dataUrl).catch(() => null),
-    post("/api/classify", { image: dataUrl }).catch(() => null)
-  ]);
-  if (!own && !server) return null; // no guess at all: the seller picks by hand
+function build(own, server) {
   const d = decide(own, server);
-  const id = d.fabricId || d.choices[0];
-  const f = fabrics.find(x => x.id === id);
+  if (!d) return null;
+  const f = fabrics.find(x => x.id === d.fabricId);
   const size = server?.size || "large", grade = server?.grade || "B";
   return {
-    ...d, color: server?.color || "", size, grade,
-    fabricBn: f?.bn, price: f ? suggestPrice(f.id, size, grade) : null,
-    own: own ? own.slice(0, 3) : null, server: server ? { fabricId: server.fabricId, confidence: server.confidence } : null,
-    source: own && server ? "both" : own ? "own" : "server"
+    ...d, color: server?.color || "", size, grade, fabricBn: f?.bn,
+    price: f ? suggestPrice(f.id, size, grade) : null, serverDone: !!server,
+    own: own ? own.slice(0, 3) : null, server: server ? { fabricId: server.fabricId, confidence: server.confidence } : null
   };
+}
+
+// onUpdate is called as soon as our model answers, and again when Gemini's answer arrives.
+export async function classifyPhoto(dataUrl, onUpdate = () => {}) {
+  let own = null, server = null, last = null;
+  const push = () => { const r = build(own, server); if (r) { last = r; onUpdate(r); } };
+  await Promise.all([
+    recogniseFabric(dataUrl).then(r => { own = r; push(); }).catch(() => {}),
+    post("/api/classify", { image: dataUrl }).then(r => { server = r; push(); }).catch(() => {})
+  ]);
+  return last;
 }
 
 /* ---------- 2. quantity, price and place from Bangla speech ---------- */
