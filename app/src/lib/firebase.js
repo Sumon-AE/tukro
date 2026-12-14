@@ -2,7 +2,7 @@
 // security comes from firestore.rules. A .env.local value overrides the file, if present.
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore } from "firebase/firestore";
 import { firebaseConfig } from "./firebaseConfig";
 
 const env = import.meta.env;
@@ -17,4 +17,6 @@ const cfg = {
 export const isLive = Boolean(cfg.apiKey && cfg.projectId);
 export const app = isLive ? initializeApp(cfg) : null;
 export const auth = isLive ? getAuth(app) : null;
-export const db = isLive ? getFirestore(app) : null;
+// ignoreUndefinedProperties: an empty field (say, a listing saved by an older version without a colour)
+// is simply left out instead of making the whole order or deal fail to save
+export const db = isLive ? initializeFirestore(app, { ignoreUndefinedProperties: true }) : null;

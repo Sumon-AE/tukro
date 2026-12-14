@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { items, itemById, CATS, UNIT_BN, suggestPrice } from "../data/fabrics";
 import { classifyPhoto, parseSpeech, loadFabricModel, modelReady } from "../lib/ai";
-import { addListing } from "../lib/store";
+import { addListing, friendly } from "../lib/store";
 import { marketPrice, priceCheck } from "../lib/market";
 import { wantsFor } from "../lib/match";
 import { findItems } from "../lib/fuzzy";
@@ -39,6 +39,11 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
   const picked = useRef(false); // true once the seller taps a fabric, so a late AI answer won't overwrite it
   async function onPhoto(e) {
     const file = e.target.files?.[0]; if (!file) return;
+    try { await readPhoto(file); }
+    catch { setScanning(false); toast("ছবিটা খোলা যায়নি। আবার তুলুন, বা নিচে নিজে বেছে দিন।"); }
+    e.target.value = "";
+  }
+  async function readPhoto(file) {
     const small = await shrink(file, 640); setThumb(await shrink(file, 240, 0.7));
     setScanning("look"); setAi(null); picked.current = false; setConfirmed(false); setEditing(false); setQuery("");
     const r = await classifyPhoto(small, u => {       // first our model's answer, then Gemini's
@@ -50,7 +55,6 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
     });
     setScanning(false);
     if (!r) toast("ছবি থেকে কাপড় চেনা যায়নি। নিচে নিজে বেছে দিন।");
-    e.target.value = "";
   }
 
   function choose(id) {
@@ -61,6 +65,9 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
     setQuery("");
   }
 
+  // leaving the screen while recording turns the microphone off
+  const recRef = useRef(null); recRef.current = rec;
+  useEffect(() => () => { recRef.current?.stop().catch(() => {}); }, []);
   async function startVoice() {
     if (rec) return stopVoice();
     try {
@@ -71,9 +78,12 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
   async function stopVoice() {
     const r = rec; setRec(null); if (!r) return;
     setBusy(true);
-    const { dataUrl, seconds } = await r.stop();
-    if (seconds < 1) { setBusy(false); return toast("খুব ছোট রেকর্ড হয়েছে। চাপ দিয়ে কথা বলুন, শেষ হলে আবার চাপুন।"); }
-    const res = await parseSpeech({ audio: dataUrl });
+    let res = null;
+    try {
+      const { dataUrl, seconds } = await r.stop();
+      if (seconds < 1) { setBusy(false); return toast("খুব ছোট রেকর্ড হয়েছে। চাপ দিয়ে কথা বলুন, শেষ হলে আবার চাপুন।"); }
+      res = await parseSpeech({ audio: dataUrl });
+    } catch { res = null; }
     setBusy(false);
     if (!res) return toast("কথা বোঝা যায়নি, আবার বলুন বা নিচে লিখে দিন।");
     setSaid(res.transcript || "");
@@ -92,9 +102,10 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
         market: sug ? { mid: sug.mid, n: sug.n } : null,
         ai: ai ? { fabricId: ai.fabricId, confidence: ai.confidence, how: ai.how, own: ai.own, server: ai.server, finalId: f.fabricId, corrected: ai.fabricId !== f.fabricId } : null
       });
-      toast("লিস্টিং প্রকাশ হয়েছে। ক্রেতারা এখন দেখতে পাবেন।");
-      setF({ ...blank, area: profile.area || "" }); setThumb(null); setAi(null); setSaid(""); setConfirmed(false); setEditing(false);
-    } catch (e) { toast("প্রকাশ করা যায়নি: " + e.message); }
+      toast("বাজারে তোলা হয়েছে। ক্রেতারা এখন দেখতে পাবেন, “আমার মাল”-এ দেখুন।");
+      onBack(); // back home, where the new listing shows under "আমার মাল"
+      return;
+    } catch (e) { toast("প্রকাশ করা যায়নি। " + friendly(e)); }
     setBusy(false);
   }
 
@@ -182,11 +193,11 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
       <div className={"step" + (f.kg && f.price && f.area ? " done" : "")}>
         <div className="step-head"><span className="step-num">২</span><h2>মুখে বলুন, ৩টা কথা</h2></div>
         <div className="say3">
-          <div className={f.kg ? "ok" : ""}><Pic name="scale" size={30} /><b>কত {unit}</b><span>{f.kg ? bn(f.kg) + " " + unit : "যেমন: দুইশো কেজি"}</span></div>
+          <div className={f.kg ? "ok" : ""}><Pic name="scale" size={30} /><b>কত {unit}</b><span>{f.kg ? bn(f.kg) + " " + unit : "যেমন: দুইশো " + unit}</span></div>
           <div className={f.price ? "ok" : ""}><Pic name="money" size={30} /><b>দাম প্রতি {unit}</b><span>{f.price ? "৳" + bn(f.price) : "যেমন: আড়াইশো টাকা"}</span></div>
           <div className={f.area ? "ok" : ""}><Pic name="pin" size={30} /><b>কোথায়</b><span>{f.area || "যেমন: মিরপুর দশ"}</span></div>
         </div>
-        <p className="say-eg">একবারে বলুন: <q>দুইশো কেজি আছে, কেজি আড়াইশো টাকা, মিরপুর দশ</q></p>
+        <p className="say-eg">একবারে বলুন: <q>{unit === "গজ" ? "পাঁচশো গজ আছে, গজ বিশ টাকা, মিরপুর দশ" : "দুইশো কেজি আছে, কেজি আড়াইশো টাকা, মিরপুর দশ"}</q></p>
         <button className={"mic" + (rec ? " listening" : "")} onClick={startVoice} aria-label={rec ? "থামান" : "বলা শুরু করুন"}>{icons.mic}</button>
         <div className="note center">{rec ? "শুনছি… বলা শেষ হলে আবার চাপ দিন" : busy ? "বুঝে নিচ্ছি…" : "চাপ দিন, তারপর বলুন"}</div>
         {said && <div className="said"><b>আপনি বললেন</b>{said}</div>}

@@ -33,8 +33,8 @@ export function TagCard({ l, mine, deal, onClick }) {
       <span className="tag" aria-hidden="false">
         <span className="tag-price">{money(l.price)}<small>/{unitOf(l)}</small></span>
       </span>
-      {deal && <span className="deal">কম দাম</span>}
       <span className="tc-body">
+        {deal && <span className="deal">কম দাম</span>}
         <b>{l.fabricBn}{mine && <span className="badge mine">আপনার</span>}</b>
         <span>{bn(l.kgLeft)} {unitOf(l)} আছে</span>
         <span className="tc-area">{icons.pin}{l.area}</span>

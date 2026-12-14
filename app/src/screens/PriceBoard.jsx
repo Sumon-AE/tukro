@@ -13,6 +13,7 @@ export default function PriceBoard({ listings = [], trades = [], area = "", onPi
       const base = i.kg[0] + (i.kg[1] - i.kg[0]) * (i.cat === "fabric" ? 0.35 : 0.4);
       return { i, m, move: m ? Math.round((m.mid - base) / base * 100) : 0, live: active.has(i.id) };
     })
+    .filter(r => r.m)
     .sort((a, b) => b.live - a.live || b.m.n - a.m.n)
     .slice(0, limit);
   return (

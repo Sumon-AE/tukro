@@ -8,6 +8,15 @@ import {
 
 export const ORDER_STEPS = ["অনুরোধ পাঠানো", "বিক্রেতা গ্রহণ করেছেন", "কুরিয়ারে পাঠানো", "ক্রেতা বুঝে পেয়েছেন", "টাকা পৌঁছেছে, সম্পন্ন"];
 
+// Firestore errors in plain Bangla (our own messages, like "এত পরিমাণ আর নেই", pass through)
+export function friendly(e) {
+  const c = e?.code || "";
+  if (c === "permission-denied") return "অনুমতি নেই। লগআউট করে আবার লগইন করে দেখুন।";
+  if (c === "unavailable" || c === "deadline-exceeded") return "ইন্টারনেট সংযোগ দেখুন, তারপর আবার চেষ্টা করুন।";
+  if (c) return "কাজটা হয়নি। আবার চেষ্টা করুন।";
+  return e?.message || "কাজটা হয়নি। আবার চেষ্টা করুন।";
+}
+
 /* ---------- local mode ---------- */
 const LS = "tukro-local-v1";
 const subs = new Set();
@@ -94,7 +103,7 @@ export async function advanceOrder(order) {
 
 /* ---------- trades: finished deals, public and anonymous, the price engine's strongest signal ---------- */
 async function addTrade(o) {
-  const t = { sellerId: o.sellerId, fabricId: o.fabricId, price: o.price, qty: o.qty, size: o.size, grade: o.grade, area: o.area, unit: o.unit };
+  const t = { sellerId: o.sellerId, fabricId: o.fabricId, price: o.price, qty: o.qty, size: o.size || null, grade: o.grade || null, area: o.area || "", unit: o.unit || "kg" };
   if (!isLive) { const d = readLocal(); d.trades.unshift({ ...t, id: lid(), createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return; }
   await addDoc(collection(db, "trades"), { ...t, createdAt: serverTimestamp() });
 }

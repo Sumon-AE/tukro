@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { advanceOrder, declineOrder } from "../lib/store";
+import { advanceOrder, declineOrder, friendly } from "../lib/store";
 import { bn, money } from "../lib/bn";
 import { Pic, useToast } from "../ui";
 import { itemById, unitOf } from "../data/fabrics";
@@ -37,7 +37,7 @@ function Order({ o, view }) {
   const other = view === "buyer" ? o.sellerName : o.buyerName;
   const phone = view === "buyer" ? o.sellerPhone : o.buyerPhone;
   const it = itemById(o.fabricId);
-  const act = async f => { setBusy(true); try { await f(o); } catch (e) { toast(e.message); } setBusy(false); };
+  const act = async f => { setBusy(true); try { await f(o); } catch (e) { toast(friendly(e)); } setBusy(false); };
   return (
     <article className={"ord tone-" + say.tone}>
       <div className="ord-head">

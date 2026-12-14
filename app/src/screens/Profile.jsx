@@ -2,6 +2,8 @@ import { useState } from "react";
 import { saveProfile } from "../lib/store";
 import { signInGoogle, signInEmail, signUpEmail, resetPassword, authError } from "../lib/auth";
 import { isLive } from "../lib/firebase";
+import { icons } from "../ui";
+const BACK = icons.back;
 
 const G = <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 5.1c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 7.1 9 5.1 12 5.1z"/></svg>;
 
@@ -52,10 +54,19 @@ export function ProfileForm({ user, initial, onDone, onCancel, onLogout, roleHin
   const [p, setP] = useState(initial || { name: user.name || "", role: roleHint, shop: "", area: "", phone: "" });
   const set = k => e => setP({ ...p, [k]: e.target.value });
   const ok = p.name.trim() && p.area.trim();
-  const save = async e => { e.preventDefault(); await saveProfile(user.uid, p); onDone(p); };
+  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const save = async e => {
+    e.preventDefault(); setBusy(true); setErr("");
+    try { await saveProfile(user.uid, p); onDone(p); }
+    catch { setErr("সংরক্ষণ হয়নি। ইন্টারনেট দেখে আবার চাপুন।"); }
+    setBusy(false);
+  };
   return (
     <section className="profile">
-      <h1>{initial ? "আপনার পরিচয়" : "একটু পরিচয় দিন"}</h1>
+      <div className="pagebar">
+        {onCancel && <button type="button" className="iconbtn" onClick={onCancel} aria-label="ফিরে যান">{BACK}</button>}
+        <h1>{initial ? "আপনার পরিচয়" : "একটু পরিচয় দিন"}</h1>
+      </div>
       <p className="lead">একবার দিলেই হবে। ক্রেতা আর বিক্রেতা এটা দেখে যোগাযোগ করবেন।</p>
       <form className="edit" onSubmit={save}>
         <div className="seg big-seg" role="group" aria-label="আপনি মূলত">
@@ -66,7 +77,8 @@ export function ProfileForm({ user, initial, onDone, onCancel, onLogout, roleHin
         <label>{p.role === "seller" ? "দোকানের নাম" : "ব্যবসা বা পেজের নাম (না থাকলে খালি রাখুন)"}<input value={p.shop} onChange={set("shop")} /></label>
         <label>এলাকা<input value={p.area} onChange={set("area")} placeholder="যেমন: মিরপুর ১০" required /></label>
         <label>মোবাইল নম্বর<input value={p.phone} onChange={set("phone")} inputMode="tel" placeholder="০১৭XXXXXXXX" autoComplete="tel" /></label>
-        <button className="big sm" disabled={!ok} style={{ marginTop: 8 }}>সংরক্ষণ করুন</button>
+        {err && <p className="err">{err}</p>}
+        <button className="big sm" disabled={!ok || busy} style={{ marginTop: 8 }}>{busy ? "…" : "সংরক্ষণ করুন"}</button>
         {onCancel && <button type="button" className="linkish" onClick={onCancel}>{initial ? "ফিরে যান" : "পরে করব"}</button>}
       </form>
       {onLogout && <div className="logout"><span>{user.email}</span><button className="linkish" onClick={onLogout}>লগআউট</button></div>}

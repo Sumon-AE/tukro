@@ -3,7 +3,7 @@
 // A guest who then signs in keeps what they did as a guest (the guest session is upgraded, not replaced).
 import { auth, isLive } from "./firebase";
 import {
-  GoogleAuthProvider, EmailAuthProvider, signInWithPopup, signInAnonymously, onAuthStateChanged, signOut as fbSignOut,
+  GoogleAuthProvider, EmailAuthProvider, signInWithPopup, signInAnonymously, signOut as fbSignOut, onIdTokenChanged, signInWithCredential,
   linkWithPopup, linkWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile
 } from "firebase/auth";
 
@@ -21,9 +21,12 @@ export function watchUser(cb) {
     };
     f(); localSubs.add(f); return () => localSubs.delete(f);
   }
-  return onAuthStateChanged(auth, u => {
+  // onIdTokenChanged, not onAuthStateChanged: when a guest links Google or email the uid stays the same,
+  // so only the token change tells us the guest has become a real account
+  return onIdTokenChanged(auth, u => {
     if (!u) { signInAnonymously(auth).catch(() => cb(null)); return; } // every visitor gets a quiet guest session
-    cb({ uid: u.uid, anon: u.isAnonymous, name: u.displayName || "", email: u.email || "" });
+    const photo = u.photoURL || u.providerData.find(p => p.photoURL)?.photoURL || "";
+    cb({ uid: u.uid, anon: u.isAnonymous, name: u.displayName || u.providerData.find(p => p.displayName)?.displayName || "", email: u.email || "", photo });
   });
 }
 
@@ -38,7 +41,13 @@ const BN = {
   "auth/too-many-requests": "অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
   "auth/popup-closed-by-user": "লগইন বন্ধ করা হয়েছে।",
   "auth/network-request-failed": "ইন্টারনেট সংযোগ দেখুন।",
-  "auth/operation-not-allowed": "এই লগইন পদ্ধতি এখনো চালু করা হয়নি।"
+  "auth/operation-not-allowed": "এই লগইন পদ্ধতি এখনো চালু করা হয়নি।",
+  "auth/credential-already-in-use": "এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে। “লগইন” থেকে ঢুকুন।",
+  "auth/popup-blocked": "লগইনের জানালা খুলতে দেয়নি। আবার চাপুন।",
+  "auth/cancelled-popup-request": "লগইন বন্ধ করা হয়েছে।",
+  "auth/unauthorized-domain": "এই ঠিকানা থেকে Google লগইন এখনো চালু করা হয়নি। ইমেইল দিয়ে লগইন করুন।",
+  "auth/web-storage-unsupported": "এই ব্রাউজারে লগইন হয় না। Chrome-এ খুলুন।",
+  "auth/operation-not-supported-in-this-environment": "এই অ্যাপের ভেতরের ব্রাউজারে Google লগইন হয় না। Chrome-এ খুলুন, বা ইমেইল দিয়ে লগইন করুন।"
 };
 export const authError = e => BN[e?.code] || "লগইন করা যায়নি। আবার চেষ্টা করুন।";
 
@@ -47,8 +56,14 @@ export async function signInGoogle() {
   const p = new GoogleAuthProvider();
   const u = auth.currentUser;
   if (u?.isAnonymous) {
-    try { return await linkWithPopup(u, p); }                    // keep the guest's data
-    catch (e) { if (e.code !== "auth/credential-already-in-use") throw e; } // already has an account: just sign in
+    try { const r = await linkWithPopup(u, p); await r.user.getIdToken(true); return r; } // keep the guest's data; fresh token
+    catch (e) {
+      if (e.code !== "auth/credential-already-in-use") throw e;
+      // this Google account already has a Tukro account: sign in to it with the same credential,
+      // without opening a second popup (phones block a popup that the user did not tap for)
+      const cred = GoogleAuthProvider.credentialFromError(e);
+      if (cred) return signInWithCredential(auth, cred);
+    }
   }
   return signInWithPopup(auth, p);
 }
@@ -57,6 +72,7 @@ export async function signUpEmail(email, password, name) {
   if (!isLive) { try { localStorage.setItem(LOCAL_ACC, JSON.stringify({ email, name })); } catch {} emitLocal(); return; }
   const u = auth.currentUser, cred = EmailAuthProvider.credential(email, password);
   const r = u?.isAnonymous ? await linkWithCredential(u, cred) : await createUserWithEmailAndPassword(auth, email, password);
+  await r.user.getIdToken(true); // fresh token, so the database sees the new account at once
   if (name) await updateProfile(r.user, { displayName: name }).catch(() => {});
   return r;
 }

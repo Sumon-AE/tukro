@@ -6,7 +6,12 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
-    function account() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    // a real account: signed in with Google or email. A guest who just linked Google or email may still carry
+    // a token that says "anonymous", but it already has the email in it, so either test is enough.
+    function account() {
+      return signedIn() && (request.auth.token.firebase.sign_in_provider != 'anonymous'
+        || request.auth.token.get('email', null) != null);
+    }
 
     match /users/{uid} {
       allow read: if signedIn();

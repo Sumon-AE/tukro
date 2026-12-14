@@ -284,3 +284,29 @@
 .app .sdg-tag{font-style:normal;font-weight:700;font-size:10px;color:#fff;background:#BF8B2E;border-radius:999px;padding:1px 6px}
 .app .hero-night .hero-sdg{background:rgba(20,26,60,.55);color:#E6F2EA}
 .app .hero-night .hero-sdg b{color:#8EE0B4}
+/* brand doubles as a home button; header holds only brand, roles, profile */
+.app button.brand{background:none;border:0;padding:0;font-family:"Galada","Noto Sans Bengali",serif;line-height:1;cursor:pointer;margin-right:auto}
+.app .hero{border-radius:0}
+.app .hero-pill.searchbar input{font-size:16px} /* 16px: iPhones zoom in on smaller inputs */
+.app .hero-pill.searchbar input::placeholder{font-size:14px}
+.app .hero-pill.searchbar button{padding:10px 14px}
+.app .profile .pagebar{display:flex;align-items:center;gap:8px}
+.app .profile .pagebar h1{margin:0}
+/* on narrow phones the greeting wraps to two lines instead of being cut off */
+.app .hero-greet b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* the "cheap" badge sits under the photo, so it never covers the kraft price tag */
+.app .tc-body .deal{position:static;display:inline-block;align-self:flex-start;width:fit-content;margin:0 0 4px;font-size:11.5px;padding:1px 8px;border-radius:999px}
+.app .step .linkish{display:inline-block;margin:8px 18px 0 0}
+@media (max-width:360px){
+  .app .feature-price{position:static;align-self:flex-start;margin-top:6px;font-size:16px}
+  .app .feature-txt b{font-size:17px}
+}
+@media (max-width:340px){
+  .app .hero-pill.searchbar input::placeholder{font-size:12.5px}
+  .app .hero-pill.searchbar{padding-left:12px;gap:6px}
+  .app .hero-pill.searchbar button{padding:9px 12px}
+}
+/* profile button: a person icon, or the Google photo when signed in with Google */
+.app .me-btn{flex:none;width:40px;height:40px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;overflow:hidden;background:var(--denim-soft);color:var(--denim)}
+.app .me-btn svg{width:24px;height:24px}
+.app .me-btn img{width:100%;height:100%;object-fit:cover}

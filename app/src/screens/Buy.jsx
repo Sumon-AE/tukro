@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { fabrics, itemById, CATS, unitOf } from "../data/fabrics";
 import { searchFabrics } from "../lib/ai";
-import { placeOrder, addWant, closeWant } from "../lib/store";
+import { placeOrder, addWant, closeWant, friendly } from "../lib/store";
 import { marketPrice, isDeal } from "../lib/market";
 import { rankListings, matchesForWant } from "../lib/match";
 import { bn, money } from "../lib/bn";
+import { useBack } from "../lib/back";
 import { Hero, Swatch, TagCard, icons, Pic, useToast } from "../ui";
 import PriceBoard from "./PriceBoard";
 
@@ -21,11 +22,16 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
   const [open, setOpen] = useState(null);
   const [cat, setCat] = useState("all");
   const [wantQty, setWantQty] = useState("50");
+  useBack(!!open, () => setOpen(null));                      // back closes the item sheet
+  useBack(!!res, () => { setQ(""); setRes(null); });         // then clears the search
 
   async function run(text) {
     setQ(text);
     if (!text.trim()) return setRes(null);
-    setBusy(true); setRes(await searchFabrics(text)); setBusy(false);
+    setBusy(true);
+    try { const r = await searchFabrics(text); setRes({ ...r, fabricIds: Array.isArray(r?.fabricIds) ? r.fabricIds : [] }); }
+    catch { setRes({ fabricIds: [], mode: "none" }); }
+    setBusy(false);
   }
   // Our matching engine ranks what fits: item, area, price against the going rate, grade, enough stock
   const ranked = useMemo(() => {
@@ -49,7 +55,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
     try {
       await addWant({ buyerId: uid, buyerName: profile.shop || profile.name, query: q, fabricIds: res.fabricIds.slice(0, 4), qty: Number(wantQty) || 0, area: profile.area || "" });
       toast("চাহিদা রাখা হলো। মানানসই মাল এলেই এখানে দেখাবে, আর বিক্রেতারাও জানবেন।");
-    } catch (e) { toast("রাখা যায়নি: " + e.message); }
+    } catch (e) { toast("রাখা যায়নি। " + friendly(e)); }
   }
 
   return (
@@ -58,7 +64,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         <div className="hero-greet"><small>{t.hi}</small><b>আজ কী খুঁজছেন?</b></div>
         <form className="searchbar hero-pill" onSubmit={e => { e.preventDefault(); run(q); }}>
           {icons.buy}
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="কাপড়, এক্সেসরিজ, বা কী বানাবেন" aria-label="কী বানাতে চান" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="কাপড়, এক্সেসরিজ বা কী বানাবেন" aria-label="কী বানাতে চান" />
           <button type="submit" disabled={busy}>{busy ? "…" : "খুঁজুন"}</button>
         </form>
       </>}</Hero>
@@ -153,7 +159,7 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
   async function order() {
     if (!needAccount("অর্ডার দিতে লগইন করুন। বিক্রেতা জানবেন কে কিনছেন।")) return;
     setBusy(true);
-    try { await placeOrder(l, buyer, qty, pay); onDone(); } catch (e) { toast(e.message); }
+    try { await placeOrder(l, buyer, qty, pay); onDone(); } catch (e) { toast(friendly(e)); }
     setBusy(false);
   }
   return (

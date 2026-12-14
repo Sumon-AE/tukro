@@ -3,10 +3,14 @@
 import { fabrics, items, itemById, suggestPrice } from "../data/fabrics.js";
 import { parseBnNumber, toLatin } from "./bn.js";
 
-async function post(path, body) {
-  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(path + " " + r.status);
-  return r.json();
+// Every AI call gives up after 25 seconds, so a slow network never leaves the screen spinning
+async function post(path, body, ms = 25000) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    if (!r.ok) throw new Error(path + " " + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
 }
 
 /* ---------- 1. fabric from a photo ----------
