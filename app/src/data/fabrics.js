@@ -64,20 +64,51 @@ export const fabrics = [
     why: "ফোলানো ও জমকালো ডিজাইন" }
 ];
 
+// Garment accessories and scraps. Prices from our second field visit (Mirpur 1 and 10, 8 accessory
+// shops + 31 jhut shops, Dec 14, 2026). Buttons and zippers from garment stock lots sell by the kg;
+// lace sells by the gaz (yard). Thread and labels: no price data yet, so no market rate is shown.
+export const extras = [
+  { id: "acc_button", cat: "acc", unit: "kg", bn: "বোতাম", en: "Buttons", kg: [150, 400], weight: "heavy",
+    uses: ["শার্ট", "পাঞ্জাবি", "প্যান্ট", "বাচ্চাদের পোশাক", "জ্যাকেট"], why: "পোশাক বানাতে সবসময় লাগে" },
+  { id: "acc_zipper", cat: "acc", unit: "kg", bn: "চেইন (জিপার)", en: "Zippers", kg: [150, 400], weight: "heavy",
+    uses: ["প্যান্ট", "জ্যাকেট", "ব্যাগ", "হুডি", "স্কার্ট"], why: "পোশাক ও ব্যাগে লাগে" },
+  { id: "acc_lace", cat: "acc", unit: "gaz", bn: "লেস", en: "Lace", kg: [8, 70], weight: "light",
+    uses: ["কামিজ", "ওড়না", "বাচ্চাদের ফ্রক", "ব্লাউজ", "শাড়ির পাড়"], why: "নকশা ও সাজসজ্জায় লাগে" },
+  { id: "acc_thread", cat: "acc", unit: "kg", bn: "সুতা", en: "Thread", kg: null, weight: "medium",
+    uses: ["সেলাই", "এমব্রয়ডারি", "নকশি কাঁথা"], why: "সব সেলাইয়ে লাগে" },
+  { id: "acc_label", cat: "acc", unit: "kg", bn: "লেবেল/ট্যাগ", en: "Labels", kg: null, weight: "light",
+    uses: ["ব্র্যান্ড লেবেল", "সাইজ ট্যাগ"], why: "রেডিমেড পোশাকে লাগে" },
+  { id: "scrap_small", cat: "scrap", unit: "kg", bn: "ছোট চিন্দি (গুড়া ঝুট)", en: "Small scraps", kg: [15, 40], weight: "medium",
+    uses: ["বালিশ-তোশকের ভরাট", "পুতুল ও সফট টয়", "প্যাকিং"], why: "একদম ছোট টুকরো, তুলার বদলে ভরাটে লাগে" },
+  { id: "scrap_mid", cat: "scrap", unit: "kg", bn: "মাঝারি চিন্দি", en: "Medium scraps", kg: [45, 90], weight: "medium",
+    uses: ["মেশিন মোছা", "পাপোশ", "ঝাড়ন", "গ্যারেজ-ওয়ার্কশপ"], why: "হাতের তালুর মাপের টুকরো" },
+  { id: "scrap_big", cat: "scrap", unit: "kg", bn: "বড় প্যানেল চিন্দি", en: "Large panel scraps", kg: [100, 180], weight: "medium",
+    uses: ["জোড়াতালি দিয়ে বাচ্চাদের জামা", "নকশিকাঁথা", "কুশন কভার", "পকেট ও পাইপিং"], why: "বড় ও চওড়া কাটিং পিস" }
+];
+export const UNIT_BN = { kg: "কেজি", gaz: "গজ" };
+export const CATS = [
+  { id: "fabric", bn: "কাপড়" }, { id: "acc", bn: "এক্সেসরিজ" }, { id: "scrap", bn: "চিন্দি/ছাঁট" }
+];
+// Everything a listing can be: fabrics (cat "fabric") plus accessories and scraps
+export const items = [...fabrics.map(f => ({ ...f, cat: "fabric", unit: "kg" })), ...extras];
+export const unitOf = l => UNIT_BN[l.unit || itemById(l.fabricId)?.unit || "kg"];
+export const itemById = id => items.find(x => x.id === id);
+
 // Yards per kg, from the shops: light fabrics (georgette, net, voile) 4-6, heavy (denim, fleece, gabardine) 1.5-2.5
 export const yardsPerKg = { light: [4, 6], medium: [2.5, 4], heavy: [1.5, 2.5] };
 export const bulkDiscount = { minKg: 10, perKg: [40, 80] };
 
 // Suggested price for a listing: cut pieces sit near the low end, than/large pieces higher, grade moves it within the range
 export function suggestPrice(fabricId, size, grade) {
-  const f = fabrics.find(x => x.id === fabricId);
-  if (!f) return null;
+  const f = items.find(x => x.id === fabricId);
+  if (!f || !f.kg) return null;
   const [lo, hi] = f.kg;
-  const pos = { than: 0.6, large: 0.35, small: 0.1 }[size] ?? 0.3;
+  const pos = f.cat !== "fabric" ? 0.4 : { than: 0.6, large: 0.35, small: 0.1 }[size] ?? 0.3;
   const adj = { A: 0.15, B: 0, C: -0.1 }[grade] ?? 0;
   const t = Math.min(1, Math.max(0, pos + adj));
-  const mid = Math.round((lo + (hi - lo) * t) / 10) * 10;
-  return { low: Math.max(lo, mid - 30), high: Math.min(hi, mid + 30), mid };
+  const step = hi - lo < 100 ? 5 : 10, band = Math.max(step, Math.round((hi - lo) * 0.15 / step) * step);
+  const mid = Math.round((lo + (hi - lo) * t) / step) * step;
+  return { low: Math.max(lo, mid - band), high: Math.min(hi, mid + band), mid };
 }
 
 export const shopsVisited = [
