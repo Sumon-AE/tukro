@@ -42,15 +42,15 @@ function build(own, server) {
   };
 }
 
-// onUpdate is called as soon as our model answers, and again when Gemini's answer arrives.
+// Gemini answers first. Our own in-browser model is only a backup for when Gemini can't be reached
+// (no internet, server error), because on real phone photos Gemini has been more reliable so far.
 export async function classifyPhoto(dataUrl, onUpdate = () => {}) {
-  let own = null, server = null, last = null;
-  const push = () => { const r = build(own, server); if (r) { last = r; onUpdate(r); } };
-  await Promise.all([
-    recogniseFabric(dataUrl).then(r => { own = r; push(); }).catch(() => {}),
-    post("/api/classify", { image: dataUrl }).then(r => { server = r; push(); }).catch(() => {})
-  ]);
-  return last;
+  const server = await post("/api/classify", { image: dataUrl }).catch(() => null);
+  if (server?.fabricId) { const r = build(null, server); onUpdate(r); return r; }
+  const own = await recogniseFabric(dataUrl).catch(() => null);
+  const r = own ? build(own, null) : null;
+  if (r) onUpdate(r);
+  return r;
 }
 
 /* ---------- 2. quantity, price and place from Bangla speech ---------- */

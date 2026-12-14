@@ -23,13 +23,12 @@ export default function Sell({ profile, uid }) {
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
   const fabric = fabrics.find(x => x.id === f.fabricId);
   const sug = fabric ? suggestPrice(fabric.id, f.size, f.grade) : null;
-  useEffect(() => { loadFabricModel().catch(() => {}); }, []); // start downloading our model while the seller gets ready
 
   const picked = useRef(false); // true once the seller taps a fabric, so a late AI answer won't overwrite it
   async function onPhoto(e) {
     const file = e.target.files?.[0]; if (!file) return;
     const small = await shrink(file, 640); setThumb(await shrink(file, 240, 0.7));
-    setScanning(modelReady() ? "look" : "load"); setAi(null); picked.current = false;
+    setScanning("look"); setAi(null); picked.current = false;
     const r = await classifyPhoto(small, u => {       // first our model's answer, then Gemini's
       setScanning(false); setAi(u);
       setF(x => ({ ...x, fabricId: picked.current ? x.fabricId : u.fabricId, color: u.color || x.color, size: u.size, grade: u.grade,
