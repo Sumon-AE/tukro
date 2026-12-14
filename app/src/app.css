@@ -2,3 +2,9 @@
 .top .who-me{font-size:13px;color:var(--muted);background:none;border:0;text-align:right}
 .mode-bar{background:var(--surface-2);color:var(--muted);font-size:13px;text-align:center;padding:4px 12px;border-bottom:1px solid var(--line)}
 select{font:inherit;color:inherit}
+
+/* photo AI: confidence badge and "which one?" choices */
+.conf{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.pick{margin-top:10px}
+.pick .chips{flex-wrap:wrap}
+.chip.on{background:var(--denim);color:var(--denim-ink);border-color:var(--denim)}

@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fabrics, suggestPrice } from "../data/fabrics";
-import { classifyPhoto, parseSpeech } from "../lib/ai";
+import { classifyPhoto, parseSpeech, loadFabricModel } from "../lib/ai";
 import { addListing } from "../lib/store";
 import { shrink } from "../lib/image";
 import { startWavRecording } from "../lib/wav";
@@ -23,6 +23,7 @@ export default function Sell({ profile, uid }) {
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
   const fabric = fabrics.find(x => x.id === f.fabricId);
   const sug = fabric ? suggestPrice(fabric.id, f.size, f.grade) : null;
+  useEffect(() => { loadFabricModel().catch(() => {}); }, []); // start downloading our model while the seller gets ready
 
   async function onPhoto(e) {
     const file = e.target.files?.[0]; if (!file) return;
@@ -30,7 +31,7 @@ export default function Sell({ profile, uid }) {
     setScanning(true); setAi(null);
     const r = await classifyPhoto(small);
     setScanning(false);
-    if (r) { setAi(r); setF(x => ({ ...x, fabricId: r.fabricId, color: r.color, size: r.size, grade: r.grade, price: x.price || r.price?.mid || "" })); }
+    if (r) { setAi(r); setF(x => ({ ...x, fabricId: r.fabricId || "", color: r.color, size: r.size, grade: r.grade, price: x.price || (r.fabricId && r.price?.mid) || "" })); }
     else toast("ছবি থেকে কাপড় চেনা যায়নি। নিচে নিজে বেছে দিন।");
     e.target.value = "";
   }
@@ -63,7 +64,7 @@ export default function Sell({ profile, uid }) {
         sellerId: uid, sellerName: profile.name, shop: profile.shop || profile.name, phone: profile.phone || "",
         fabricId: f.fabricId, fabricBn: fabric.bn, color: f.color || "", size: f.size, grade: f.grade,
         kg: Number(f.kg), price: Number(f.price), area: f.area, thumb, tags: fabric.uses,
-        ai: ai ? { fabricId: ai.fabricId, confidence: ai.confidence, source: ai.source } : null
+        ai: ai ? { fabricId: ai.fabricId, confidence: ai.confidence, how: ai.how, own: ai.own, server: ai.server, finalId: f.fabricId } : null
       });
       toast("লিস্টিং প্রকাশ হয়েছে। ক্রেতারা এখন দেখতে পাবেন।");
       setF({ ...blank, area: profile.area || "" }); setThumb(null); setAi(null); setSaid("");
@@ -86,14 +87,25 @@ export default function Sell({ profile, uid }) {
             <div style={{ flex: 1 }}>
               {scanning ? <div className="scan-text">AI কাপড় দেখছে…</div> :
                 ai ? <dl className="facts">
-                  <dt>কাপড়</dt><dd>{fabric?.bn}</dd><dt>রঙ</dt><dd>{f.color}</dd>
+                  <dt>কাপড়</dt><dd>{fabric ? <>{fabric.bn} {ai.fabricId === f.fabricId && <span className="conf">{bn(Math.round(ai.confidence * 100))}% নিশ্চিত</span>}</> : "নিচে বেছে দিন"}</dd>
+                  <dt>রঙ</dt><dd>{f.color}</dd>
                   <dt>টুকরো</dt><dd>{SIZE_BN[f.size]}</dd><dt>মান</dt><dd>{f.grade}</dd>
                 </dl> : <div className="note">কাপড়ের ধরন নিচে বেছে দিন।</div>}
               <button className="linkish" onClick={() => fileRef.current.click()}>অন্য ছবি দিন</button>
             </div>
           </div>
         )}
-        {ai && ai.confidence < 0.6 && <p className="note" style={{ marginTop: 8 }}>AI পুরোপুরি নিশ্চিত না, কাপড়টা মিলিয়ে নিন।</p>}
+        {ai && ai.how === "both" && f.fabricId === ai.fabricId && <p className="note" style={{ marginTop: 8 }}>আমাদের মডেল আর Gemini দুজনেই একই কাপড় বলেছে।</p>}
+        {ai && ai.how === "ask" && ai.choices.length > 0 && (
+          <div className="pick">
+            <p className="note">AI নিশ্চিত না। কোনটা ঠিক? একটায় চাপ দিন:</p>
+            <div className="chips">
+              {ai.choices.map(id => { const x = fabrics.find(y => y.id === id); return x && (
+                <button key={id} className={"chip" + (f.fabricId === id ? " on" : "")}
+                  onClick={() => setF(v => ({ ...v, fabricId: id, price: v.price || suggestPrice(id, v.size, v.grade)?.mid || "" }))}>{x.bn}</button>); })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className={"step" + (f.kg && f.price ? " done" : "")}>
