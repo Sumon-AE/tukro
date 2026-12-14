@@ -1,77 +1,157 @@
 import { useMemo, useState } from "react";
-import { fabrics } from "../data/fabrics";
+import { fabrics, itemById, CATS, unitOf } from "../data/fabrics";
 import { searchFabrics } from "../lib/ai";
-import { placeOrder } from "../lib/store";
+import { placeOrder, addWant, closeWant } from "../lib/store";
+import { marketPrice, isDeal } from "../lib/market";
+import { rankListings, matchesForWant } from "../lib/match";
 import { bn, money } from "../lib/bn";
-import { Swatch, useToast } from "../ui";
+import { Hero, Swatch, TagCard, icons, Pic, useToast } from "../ui";
+import PriceBoard from "./PriceBoard";
 
 const SIZE_BN = { than: "থান", large: "বড় টুকরো", small: "ছোট টুকরো" };
-const PRODUCTS = ["বাচ্চাদের জামা", "পাঞ্জাবি", "শাড়ি", "টি-শার্ট", "ব্যাগ", "হুডি"];
-const QUICK_FABRICS = ["cotton", "denim", "jersey", "check", "georgette", "fleece", "linen", "silk"];
+const PRODUCTS = [["বাচ্চাদের জামা", "frock"], ["শার্ট-পাঞ্জাবি", "shirt"], ["শাড়ি", "sari"], ["টি-শার্ট", "tshirt"],
+  ["ব্যাগ", "bag"], ["জ্যাকেট-হুডি", "hoodie"], ["বোতাম, চেইন", "acc"], ["বালিশের ভরাট", "bed"]];
+const catOf = l => l.cat || itemById(l.fabricId)?.cat || "fabric";
 
-export default function Buy({ listings, profile, uid }) {
+export default function Buy({ listings, profile, uid, trades = [], wants = [], needAccount = () => true }) {
   const toast = useToast();
   const [q, setQ] = useState("");
   const [res, setRes] = useState(null);   // {fabricIds, mode, why_bn}
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(null);
+  const [cat, setCat] = useState("all");
+  const [wantQty, setWantQty] = useState("50");
 
   async function run(text) {
     setQ(text);
     if (!text.trim()) return setRes(null);
     setBusy(true); setRes(await searchFabrics(text)); setBusy(false);
   }
-  const shown = useMemo(() => {
-    const mine = listings;
-    if (!res || !res.fabricIds.length) return mine;
-    return mine.filter(l => res.fabricIds.includes(l.fabricId))
-      .sort((a, b) => res.fabricIds.indexOf(a.fabricId) - res.fabricIds.indexOf(b.fabricId) || a.grade.localeCompare(b.grade));
-  }, [listings, res, uid]);
-  const names = res?.fabricIds.map(id => fabrics.find(f => f.id === id)?.bn).filter(Boolean);
+  // Our matching engine ranks what fits: item, area, price against the going rate, grade, enough stock
+  const ranked = useMemo(() => {
+    let pool = cat === "all" ? listings : listings.filter(l => catOf(l) === cat);
+    const ids = res?.fabricIds || [];
+    if (ids.length) pool = pool.filter(l => ids.includes(l.fabricId));
+    if (!ids.length) return pool.map(l => ({ l, why: [], deal: isDeal(l, marketPrice(l.fabricId, { listings, trades, size: l.size, grade: l.grade, area: l.area, excludeId: l.id })) }));
+    const r = rankListings(pool, { fabricIds: ids, area: profile.area, qty: Number(wantQty) || 10, listings, trades });
+    // the buyer's own stock is never a "best match" for them: keep it at the end
+    return [...r.filter(x => x.l.sellerId !== uid), ...r.filter(x => x.l.sellerId === uid).map(x => ({ ...x, best: false, why: [] }))];
+  }, [listings, trades, res, cat, profile.area, wantQty, uid]);
+  const names = res?.fabricIds.map(id => itemById(id)?.bn).filter(Boolean);
+  const myCity = (profile.area || "").replace(/[\s\-–,।০-৯0-9]+$/g, "").replace(/\s/g, "");
+  const featured = [...listings].filter(l => l.thumb && l.sellerId !== uid).sort((a, b) => b.kgLeft * b.price - a.kgLeft * a.price).slice(0, 5);
+  const near = myCity ? listings.filter(l => (l.area || "").replace(/\s/g, "").startsWith(myCity) && l.sellerId !== uid).slice(0, 8) : [];
+  const myWants = wants.filter(w => w.buyerId === uid && w.open).map(w => ({ w, found: matchesForWant(w, listings) }));
+  const canWant = res && res.fabricIds.length > 0 && ranked.length < 3 && !myWants.some(x => x.w.query === q);
+
+  async function saveWant() {
+    if (!needAccount("চাহিদা রাখতে লগইন করুন। মাল এলে আপনাকে জানাব।")) return;
+    try {
+      await addWant({ buyerId: uid, buyerName: profile.shop || profile.name, query: q, fabricIds: res.fabricIds.slice(0, 4), qty: Number(wantQty) || 0, area: profile.area || "" });
+      toast("চাহিদা রাখা হলো। মানানসই মাল এলেই এখানে দেখাবে, আর বিক্রেতারাও জানবেন।");
+    } catch (e) { toast("রাখা যায়নি: " + e.message); }
+  }
 
   return (
     <>
-      <h1>কী বানাতে চান?</h1>
-      <p className="lead">লিখুন কী বানাবেন, অথবা সরাসরি কাপড়ের নাম। বাংলা, ইংরেজি বা Banglish, যেকোনোভাবে।</p>
-      <form className="search" onSubmit={e => { e.preventDefault(); run(q); }}>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="যেমন: বাচ্চাদের জামা, baccader jama বা ডেনিম" aria-label="কী বানাতে চান" />
-        <button type="submit" disabled={busy}>{busy ? "…" : "খুঁজুন"}</button>
-      </form>
-      <div className="chips"><span className="chip-label">যা বানাবেন</span>{PRODUCTS.map(p => <button key={p} className="chip" aria-pressed={q === p} onClick={() => run(p)}>{p}</button>)}</div>
-      <div className="chips"><span className="chip-label">কাপড়ের নাম</span>{QUICK_FABRICS.map(id => { const f = fabrics.find(x => x.id === id); return <button key={id} className="chip" aria-pressed={q === f.bn} onClick={() => run(f.bn)}>{f.bn}</button>; })}</div>
-      {res && (
-        <div className="hint">
-          {res.mode === "none" ? "এটা চিনতে পারিনি। অন্যভাবে লিখুন, আপাতত সব কাপড় দেখানো হচ্ছে।" :
-            <>{res.why_bn ? res.why_bn + " " : ""}মানানসই কাপড়: {names.join(", ")}।</>}
+      <Hero kind="buyer" trades={trades}>{t => <>
+        <div className="hero-greet"><small>{t.hi}</small><b>আজ কী খুঁজছেন?</b></div>
+        <form className="searchbar hero-pill" onSubmit={e => { e.preventDefault(); run(q); }}>
+          {icons.buy}
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="কাপড়, এক্সেসরিজ, বা কী বানাবেন" aria-label="কী বানাতে চান" />
+          <button type="submit" disabled={busy}>{busy ? "…" : "খুঁজুন"}</button>
+        </form>
+      </>}</Hero>
+
+      {myWants.length > 0 && (
+        <div className="wants">
+          {myWants.map(({ w, found }) => (
+            <div key={w.id} className={"want" + (found.length ? " hit" : "")}>
+              <div>
+                <b>{w.query}{w.qty ? `, ${bn(w.qty)} কেজি` : ""}</b>
+                <small>{found.length ? `${bn(found.length)}টা নতুন মাল মিলেছে` : "মানানসই মাল এলে এখানে জানাব"}</small>
+              </div>
+              {found.length > 0 && <button className="chip on" onClick={() => run(w.query)}>দেখুন</button>}
+              <button className="iconbtn sm" aria-label="চাহিদা মুছুন" onClick={() => closeWant(w.id)}>✕</button>
+            </div>
+          ))}
         </div>
       )}
-      <div className="list">
-        {shown.length === 0 && <div className="empty">এই মুহূর্তে মানানসই কাপড় নেই। একটু পরে আবার দেখুন বা অন্য কিছু খুঁজুন।</div>}
-        {shown.map(l => (
-          <button key={l.id} className="card" onClick={() => setOpen(l)}>
-            <Swatch fabricId={l.fabricId} thumb={l.thumb} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <h3>{l.color} {l.fabricBn}{l.sellerId === uid && <> <span className="badge">আপনার</span></>}</h3>
-              <div className="sub">{SIZE_BN[l.size]}, মান {l.grade}</div>
-              <div className="sub">{l.area}, {l.shop}</div>
-              <div className="bottom"><span><b>{money(l.price)}</b>/কেজি</span><span className="badge">{bn(l.kgLeft)} কেজি আছে</span></div>
-            </div>
-          </button>
-        ))}
+
+      {!res && featured.length > 0 && (
+        <div className="feature-rail">{featured.map(l => (
+          <button key={l.id} className="feature" onClick={() => setOpen(l)}>
+            {l.thumb ? <img src={l.thumb} alt="" /> : <span className="feature-fill" />}
+            <span className="feature-txt">
+              <small>{l.area}</small>
+              <b>{l.fabricBn}, {bn(l.kgLeft)} {unitOf(l)}</b>
+              <span className="feature-price">{money(l.price)}<small>/{unitOf(l)}</small></span>
+            </span>
+          </button>))}
+        </div>
+      )}
+
+      {busy && <div className="hint searching">AI মানানসই মাল খুঁজছে…</div>}
+      {res && !busy && (
+        <div className="hint result-head">
+          <div>
+            <b>“{q}”</b>
+            <span>{res.mode === "none" ? "এটা চিনতে পারিনি। অন্যভাবে লিখুন, আপাতত সব মাল দেখানো হচ্ছে।" :
+              <>{res.why_bn ? res.why_bn + " " : ""}মানানসই: {names.join(", ")}। {bn(ranked.filter(x => x.l.sellerId !== uid).length)}টা মাল পাওয়া গেছে।</>}</span>
+          </div>
+          <button className="iconbtn sm" aria-label="খোঁজা মুছুন" onClick={() => { setQ(""); setRes(null); }}>✕</button>
+        </div>
+      )}
+
+      {!res && !busy && <>
+        <div className="sec"><h2>কী বানাবেন?</h2><span className="sec-note">AI মানানসই মাল খুঁজে দেবে</span></div>
+        <div className="products">
+          {PRODUCTS.map(([p, ic]) => <button key={p} className="prod" onClick={() => run(p)}><span className="prod-ic"><Pic name={ic} size={34} /></span>{p}</button>)}
+        </div>
+      </>}
+
+      {canWant && (
+        <div className="wantbox">
+          <b>মনমতো মাল কম? চাহিদা রেখে যান</b>
+          <small>বিক্রেতারা দেখবেন কী খুঁজছেন। মানানসই মাল এলেই আপনাকে দেখাব।</small>
+          <div className="row">
+            <label className="qty">কত কেজি<input inputMode="numeric" value={wantQty} onChange={e => setWantQty(e.target.value.replace(/[^\d]/g, ""))} /></label>
+            <button className="big sm" onClick={saveWant}>চাহিদা রাখুন</button>
+          </div>
+        </div>
+      )}
+
+      {!res && <PriceBoard listings={listings} trades={trades} area={profile.area} onPick={i => run(i.bn)} />}
+
+      {!res && cat === "all" && near.length > 0 && <>
+        <div className="sec"><h2>আপনার এলাকায় নতুন</h2><span className="sec-note">{profile.area}</span></div>
+        <div className="rail">{near.map(l => <TagCard key={l.id} l={l} mine={l.sellerId === uid} onClick={() => setOpen(l)} />)}</div>
+      </>}
+
+      <div className="tabs" role="group" aria-label="কী ধরনের মাল">
+        {[{ id: "all", bn: "সব" }, ...CATS].map(c => <button key={c.id} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.bn}</button>)}
       </div>
-      {open && <OrderSheet l={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} />}
+      {ranked.length === 0 ? <div className="empty">এই মুহূর্তে মানানসই মাল নেই। উপরে চাহিদা রেখে যান, বা অন্য কিছু খুঁজুন।</div> :
+        <div className="grid">{ranked.map(({ l, why, best, deal }) => (
+          <div key={l.id} className={"slot" + (best ? " best" : "")}>
+            {best && <span className="best-tag">সেরা মিল</span>}
+            <TagCard l={l} mine={l.sellerId === uid} deal={deal || why.includes("বাজারদরের চেয়ে কম")} onClick={() => setOpen(l)} />
+            {why.length > 0 && <small className="why">{why.join(" · ")}</small>}
+          </div>))}</div>}
+      {open && <OrderSheet l={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} needAccount={needAccount} />}
     </>
   );
 }
 
-function OrderSheet({ l, onClose, onDone, buyer }) {
+function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
   const toast = useToast();
-  const f = fabrics.find(x => x.id === l.fabricId);
+  const f = itemById(l.fabricId);
   const [qty, setQty] = useState(Math.min(10, l.kgLeft));
   const [pay, setPay] = useState("cod");
   const [busy, setBusy] = useState(false);
   const step = n => setQty(q => Math.max(5 > l.kgLeft ? 1 : 5, Math.min(l.kgLeft, q + n)));
   async function order() {
+    if (!needAccount("অর্ডার দিতে লগইন করুন। বিক্রেতা জানবেন কে কিনছেন।")) return;
     setBusy(true);
     try { await placeOrder(l, buyer, qty, pay); onDone(); } catch (e) { toast(e.message); }
     setBusy(false);
@@ -80,16 +160,16 @@ function OrderSheet({ l, onClose, onDone, buyer }) {
     <div className="sheet on" role="dialog" aria-modal="true" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet-body">
         <button className="close" onClick={onClose} aria-label="বন্ধ করুন">✕</button>
+        <Swatch fabricId={l.fabricId} thumb={l.thumb} style={{ height: 200, marginBottom: 14 }} />
         <h2>{l.color} {l.fabricBn}</h2>
-        <Swatch fabricId={l.fabricId} thumb={l.thumb} style={{ height: 150, marginBottom: 14 }} />
+        <p className="bigprice">{money(l.price)}<small> প্রতি {unitOf(l)}</small> <span className="badge">{bn(l.kgLeft)} {unitOf(l)} আছে</span></p>
         <dl className="facts">
-          <dt>টুকরো</dt><dd>{SIZE_BN[l.size]}, মান {l.grade}</dd>
-          <dt>দাম</dt><dd>{money(l.price)} প্রতি কেজি</dd>
+          {catOf(l) === "fabric" && <><dt>টুকরো</dt><dd>{SIZE_BN[l.size]}, মান {l.grade}</dd></>}
           <dt>বিক্রেতা</dt><dd>{l.shop}, {l.area}</dd>
         </dl>
         {f && <p className="uses">বানানো যায়: {f.uses.join(", ")}</p>}
-        <h2 style={{ marginTop: 14 }}>কত কেজি?</h2>
-        <div className="stepper"><button onClick={() => step(-5)} aria-label="কমান">−</button><output>{bn(qty)} কেজি</output><button onClick={() => step(5)} aria-label="বাড়ান">+</button></div>
+        <h2 style={{ marginTop: 14 }}>কত {unitOf(l)}?</h2>
+        <div className="stepper"><button onClick={() => step(-5)} aria-label="কমান">−</button><output>{bn(qty)} {unitOf(l)}</output><button onClick={() => step(5)} aria-label="বাড়ান">+</button></div>
         <h2>পেমেন্ট</h2>
         <div className="pay">
           {[["bkash", "বিকাশ"], ["nagad", "নগদ"], ["cod", "ক্যাশ অন ডেলিভারি"]].map(([k, v]) => <button key={k} className="chip" aria-pressed={pay === k} onClick={() => setPay(k)}>{v}</button>)}

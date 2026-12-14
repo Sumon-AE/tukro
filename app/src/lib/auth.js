@@ -1,20 +1,74 @@
+// Sign-in. Like the big shopping apps, anyone can look around first: the app quietly gives every visitor a
+// guest session. An account (Google, or email and password) is only asked for when they sell or order.
+// A guest who then signs in keeps what they did as a guest (the guest session is upgraded, not replaced).
 import { auth, isLive } from "./firebase";
-import { GoogleAuthProvider, signInWithPopup, signInAnonymously, onAuthStateChanged, signOut as fbSignOut } from "firebase/auth";
+import {
+  GoogleAuthProvider, EmailAuthProvider, signInWithPopup, signInAnonymously, onAuthStateChanged, signOut as fbSignOut,
+  linkWithPopup, linkWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile
+} from "firebase/auth";
 
-const LOCAL_UID = "tukro-local-uid";
+const LOCAL_UID = "tukro-local-uid", LOCAL_ACC = "tukro-local-account";
+const local = () => { try { return { uid: localStorage.getItem(LOCAL_UID), acc: JSON.parse(localStorage.getItem(LOCAL_ACC) || "null") }; } catch { return {}; } };
+const localSubs = new Set();
+const emitLocal = () => localSubs.forEach(f => f());
+
 export function watchUser(cb) {
   if (!isLive) {
-    let uid = null; try { uid = localStorage.getItem(LOCAL_UID); } catch {}
-    cb(uid ? { uid, local: true } : null); return () => {};
+    const f = () => {
+      let { uid, acc } = local();
+      if (!uid) { uid = "local-" + Math.random().toString(36).slice(2, 10); try { localStorage.setItem(LOCAL_UID, uid); } catch {} }
+      cb({ uid, local: true, anon: !acc, name: acc?.name || "", email: acc?.email || "" });
+    };
+    f(); localSubs.add(f); return () => localSubs.delete(f);
   }
-  return onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, name: u.displayName, email: u.email } : null));
+  return onAuthStateChanged(auth, u => {
+    if (!u) { signInAnonymously(auth).catch(() => cb(null)); return; } // every visitor gets a quiet guest session
+    cb({ uid: u.uid, anon: u.isAnonymous, name: u.displayName || "", email: u.email || "" });
+  });
 }
-export async function signInGoogle() { return signInWithPopup(auth, new GoogleAuthProvider()); }
-export async function signInGuest() {
-  if (!isLive) { const uid = "local-" + Math.random().toString(36).slice(2, 10); try { localStorage.setItem(LOCAL_UID, uid); } catch {} location.reload(); return; }
-  return signInAnonymously(auth);
+
+const BN = {
+  "auth/invalid-email": "ইমেইল ঠিক নেই।",
+  "auth/missing-password": "পাসওয়ার্ড দিন।",
+  "auth/weak-password": "পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।",
+  "auth/email-already-in-use": "এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে। “লগইন” থেকে ঢুকুন।",
+  "auth/invalid-credential": "ইমেইল বা পাসওয়ার্ড মেলেনি।",
+  "auth/wrong-password": "পাসওয়ার্ড মেলেনি।",
+  "auth/user-not-found": "এই ইমেইলে কোনো অ্যাকাউন্ট নেই।",
+  "auth/too-many-requests": "অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
+  "auth/popup-closed-by-user": "লগইন বন্ধ করা হয়েছে।",
+  "auth/network-request-failed": "ইন্টারনেট সংযোগ দেখুন।",
+  "auth/operation-not-allowed": "এই লগইন পদ্ধতি এখনো চালু করা হয়নি।"
+};
+export const authError = e => BN[e?.code] || "লগইন করা যায়নি। আবার চেষ্টা করুন।";
+
+export async function signInGoogle() {
+  if (!isLive) throw { code: "auth/operation-not-allowed" };
+  const p = new GoogleAuthProvider();
+  const u = auth.currentUser;
+  if (u?.isAnonymous) {
+    try { return await linkWithPopup(u, p); }                    // keep the guest's data
+    catch (e) { if (e.code !== "auth/credential-already-in-use") throw e; } // already has an account: just sign in
+  }
+  return signInWithPopup(auth, p);
+}
+
+export async function signUpEmail(email, password, name) {
+  if (!isLive) { try { localStorage.setItem(LOCAL_ACC, JSON.stringify({ email, name })); } catch {} emitLocal(); return; }
+  const u = auth.currentUser, cred = EmailAuthProvider.credential(email, password);
+  const r = u?.isAnonymous ? await linkWithCredential(u, cred) : await createUserWithEmailAndPassword(auth, email, password);
+  if (name) await updateProfile(r.user, { displayName: name }).catch(() => {});
+  return r;
+}
+export async function signInEmail(email, password) {
+  if (!isLive) { try { localStorage.setItem(LOCAL_ACC, JSON.stringify({ email, name: "" })); } catch {} emitLocal(); return; }
+  return signInWithEmailAndPassword(auth, email, password);
+}
+export async function resetPassword(email) {
+  if (!isLive) return;
+  return sendPasswordResetEmail(auth, email);
 }
 export async function signOut() {
-  if (!isLive) { try { localStorage.removeItem(LOCAL_UID); } catch {} location.reload(); return; }
-  return fbSignOut(auth);
+  if (!isLive) { try { localStorage.removeItem(LOCAL_ACC); localStorage.removeItem(LOCAL_UID); } catch {} location.reload(); return; }
+  return fbSignOut(auth); // a new guest session starts by itself
 }

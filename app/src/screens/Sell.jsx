@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { fabrics, suggestPrice } from "../data/fabrics";
+import { items, itemById, CATS, UNIT_BN, suggestPrice } from "../data/fabrics";
 import { classifyPhoto, parseSpeech, loadFabricModel, modelReady } from "../lib/ai";
 import { addListing } from "../lib/store";
+import { marketPrice, priceCheck } from "../lib/market";
+import { wantsFor } from "../lib/match";
+import { findItems } from "../lib/fuzzy";
 import { shrink } from "../lib/image";
 import { startWavRecording } from "../lib/wav";
 import { bn, money } from "../lib/bn";
-import { Swatch, icons, useToast } from "../ui";
+import { Swatch, icons, Pic, useToast } from "../ui";
 
 const SIZE_BN = { than: "থান", large: "বড় টুকরো", small: "ছোট টুকরো" };
 const blank = { fabricId: "", color: "", size: "large", grade: "B", kg: "", price: "", area: "" };
 
-export default function Sell({ profile, uid }) {
+export default function Sell({ profile, uid, cat, setCat, onBack, listings = [], trades = [], wants = [] }) {
   const toast = useToast();
   const fileRef = useRef();
   const [thumb, setThumb] = useState(null);
@@ -21,22 +24,41 @@ export default function Sell({ profile, uid }) {
   const [rec, setRec] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
-  const fabric = fabrics.find(x => x.id === f.fabricId);
-  const sug = fabric ? suggestPrice(fabric.id, f.size, f.grade) : null;
+  const fabric = itemById(f.fabricId);
+  const catItems = items.filter(x => x.cat === cat);
+  const unit = UNIT_BN[fabric?.unit || "kg"];
+  useEffect(() => { setF(x => ({ ...x, fabricId: itemById(x.fabricId)?.cat === cat ? x.fabricId : "" })); }, [cat]);
+  // Our own price engine: field survey + live listings, adjusted to this piece's size, grade and area
+  const sug = fabric ? marketPrice(fabric.id, { listings, trades, size: f.size, grade: f.grade, area: f.area }) : null;
+  const demand = fabric ? wantsFor(fabric.id, wants, uid) : null;  // buyers already waiting for this
+  const check = priceCheck(Number(f.price), sug);
 
+  const [confirmed, setConfirmed] = useState(false); // the seller said the AI was right (or fixed it)
+  const [editing, setEditing] = useState(false);     // the seller is correcting the AI
+  const [query, setQuery] = useState("");
   const picked = useRef(false); // true once the seller taps a fabric, so a late AI answer won't overwrite it
   async function onPhoto(e) {
     const file = e.target.files?.[0]; if (!file) return;
     const small = await shrink(file, 640); setThumb(await shrink(file, 240, 0.7));
-    setScanning("look"); setAi(null); picked.current = false;
+    setScanning("look"); setAi(null); picked.current = false; setConfirmed(false); setEditing(false); setQuery("");
     const r = await classifyPhoto(small, u => {       // first our model's answer, then Gemini's
       setScanning(false); setAi(u);
+      const c = itemById(u.fabricId)?.cat;
+      if (c && c !== cat && !picked.current) setCat(c); // the photo shows a button, not fabric: switch kind
       setF(x => ({ ...x, fabricId: picked.current ? x.fabricId : u.fabricId, color: u.color || x.color, size: u.size, grade: u.grade,
-        price: x.price || u.price?.mid || "" }));
+        price: x.price || marketPrice(u.fabricId, { listings, trades, size: u.size, grade: u.grade, area: x.area })?.mid || "" }));
     });
     setScanning(false);
     if (!r) toast("ছবি থেকে কাপড় চেনা যায়নি। নিচে নিজে বেছে দিন।");
     e.target.value = "";
+  }
+
+  function choose(id) {
+    picked.current = true;
+    const it = itemById(id);
+    if (it && it.cat !== cat) setCat(it.cat);
+    setF(v => ({ ...v, fabricId: id, price: marketPrice(id, { listings, trades, size: v.size, grade: v.grade, area: v.area })?.mid || v.price }));
+    setQuery("");
   }
 
   async function startVoice() {
@@ -59,89 +81,133 @@ export default function Sell({ profile, uid }) {
   }
 
 
-  const ready = f.fabricId && Number(f.kg) > 0 && Number(f.price) > 0 && f.area;
+  const ready = f.fabricId && (confirmed || !ai) && Number(f.kg) > 0 && Number(f.price) > 0 && f.area;
   async function publish() {
     setBusy(true);
     try {
       await addListing({
         sellerId: uid, sellerName: profile.name, shop: profile.shop || profile.name, phone: profile.phone || "",
         fabricId: f.fabricId, fabricBn: fabric.bn, color: f.color || "", size: f.size, grade: f.grade,
-        kg: Number(f.kg), price: Number(f.price), area: f.area, thumb, tags: fabric.uses,
-        ai: ai ? { fabricId: ai.fabricId, confidence: ai.confidence, how: ai.how, own: ai.own, server: ai.server, finalId: f.fabricId } : null
+        kg: Number(f.kg), price: Number(f.price), area: f.area, thumb, tags: fabric.uses, cat: fabric.cat, unit: fabric.unit,
+        market: sug ? { mid: sug.mid, n: sug.n } : null,
+        ai: ai ? { fabricId: ai.fabricId, confidence: ai.confidence, how: ai.how, own: ai.own, server: ai.server, finalId: f.fabricId, corrected: ai.fabricId !== f.fabricId } : null
       });
       toast("লিস্টিং প্রকাশ হয়েছে। ক্রেতারা এখন দেখতে পাবেন।");
-      setF({ ...blank, area: profile.area || "" }); setThumb(null); setAi(null); setSaid("");
+      setF({ ...blank, area: profile.area || "" }); setThumb(null); setAi(null); setSaid(""); setConfirmed(false); setEditing(false);
     } catch (e) { toast("প্রকাশ করা যায়নি: " + e.message); }
     setBusy(false);
   }
 
   return (
     <>
-      <h1>ঝুট বিক্রি করুন</h1>
+      <div className="pagebar">
+        <button className="iconbtn" onClick={onBack} aria-label="ফিরে যান">{icons.back}</button>
+        <h1>বিক্রি করুন</h1>
+      </div>
+      <div className="seg3" role="group" aria-label="কী বিক্রি করবেন">
+        {CATS.map(c => <button key={c.id} aria-pressed={cat === c.id} onClick={() => { picked.current = true; setCat(c.id); }}>{c.bn}</button>)}
+      </div>
       <p className="lead">কিছু লিখতে হবে না। ছবি তুলুন, মুখে বলুন।</p>
 
-      <div className={"step" + (f.fabricId ? " done" : "")}>
-        <div className="step-head"><span className="step-num">১</span><h2>কাপড়ের ছবি তুলুন</h2></div>
+      <div className={"step" + (confirmed ? " done" : "")}>
+        <div className="step-head"><span className="step-num">১</span><h2>{cat === "fabric" ? "কাপড়ের ছবি তুলুন" : cat === "acc" ? "জিনিসের ছবি তুলুন" : "চিন্দির ছবি তুলুন"}</h2></div>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
-        {!thumb && <button className="big" onClick={() => fileRef.current.click()}>{icons.camera} ছবি তুলুন</button>}
+        {!thumb && <>
+          <button className="big" onClick={() => fileRef.current.click()}>{icons.camera} ছবি তুলুন</button>
+          <button className="linkish" onClick={() => { setEditing(true); setConfirmed(false); }}>ছবি ছাড়া নিজে লিখে দিন</button>
+        </>}
         {thumb && (
           <div className="scan">
             <Swatch thumb={thumb} />
-            <div style={{ flex: 1 }}>
-              {scanning ? <div className="scan-text">{scanning === "load" ? "AI মডেল নামছে (শুধু প্রথমবার)…" : "AI কাপড় দেখছে…"}</div> :
-                ai ? <dl className="facts">
-                  <dt>কাপড়</dt><dd>{fabric ? <>{fabric.bn} {ai.fabricId === f.fabricId && !picked.current &&
-                    <span className={"conf" + (ai.how === "check" ? " warn" : "")}>{ai.how === "check" ? "সম্ভবত" : bn(Math.round(ai.confidence * 100)) + "% নিশ্চিত"}</span>}</> : "নিচে বেছে দিন"}</dd>
-                  <dt>রঙ</dt><dd>{f.color}</dd>
-                  <dt>টুকরো</dt><dd>{SIZE_BN[f.size]}</dd><dt>মান</dt><dd>{f.grade}</dd>
-                </dl> : <div className="note">কাপড়ের ধরন নিচে বেছে দিন।</div>}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {scanning ? <div className="scan-text">AI দেখছে…</div> :
+                fabric ? <>
+                  <div className="ai-says">{confirmed ? "আপনি নিশ্চিত করেছেন" : ai && !picked.current ? "AI বলছে" : "আপনি বেছেছেন"}</div>
+                  <div className="ai-item">{fabric.bn}
+                    {ai && ai.fabricId === f.fabricId && !picked.current && !confirmed &&
+                      <span className={"conf" + (ai.how === "check" ? " warn" : "")}>{ai.how === "check" ? "সম্ভবত" : bn(Math.round(ai.confidence * 100)) + "% নিশ্চিত"}</span>}
+                    {confirmed && <span className="conf okc">✓</span>}
+                  </div>
+                  <div className="ai-meta">{[f.color, cat === "fabric" && SIZE_BN[f.size], "মান " + f.grade].filter(Boolean).join(" · ")}</div>
+                </> : <div className="note">কী মাল, নিচে লিখে বেছে দিন।</div>}
               <button className="linkish" onClick={() => fileRef.current.click()}>অন্য ছবি দিন</button>
             </div>
           </div>
         )}
-        {ai && ai.how === "both" && f.fabricId === ai.fabricId && <p className="note" style={{ marginTop: 8 }}>আমাদের মডেল আর Gemini দুজনেই একই কাপড় বলেছে।</p>}
-        {ai && ai.choices.length > 1 && (
-          <div className="pick">
-            <p className="note">{ai.how === "check" ? "একটু মিলিয়ে নিন। অন্য কাপড় হলে চাপ দিন:" : "ভুল হলে ঠিকটায় চাপ দিন:"}</p>
-            <div className="chips">
-              {ai.choices.map(id => { const x = fabrics.find(y => y.id === id); return x && (
-                <button key={id} className={"chip" + (f.fabricId === id ? " on" : "")}
-                  onClick={() => { picked.current = true; setF(v => ({ ...v, fabricId: id, price: suggestPrice(id, v.size, v.grade)?.mid || v.price })); }}>{x.bn}</button>); })}
-            </div>
+
+        {ai && ai.how === "both" && f.fabricId === ai.fabricId && !editing && <p className="agree">✓ দুই AI একমত: Gemini আর আমাদের নিজের মডেল দুটোই একই কথা বলছে।</p>}
+
+        {thumb && !scanning && fabric && !editing && !confirmed && (
+          <div className="confirm-row">
+            <p>ঠিক আছে?</p>
+            <button className="yes" onClick={() => setConfirmed(true)}>{icons.check || "✓"} হ্যাঁ, ঠিক আছে</button>
+            <button className="no" onClick={() => setEditing(true)}>✎ বদলাব</button>
           </div>
         )}
+        {confirmed && !editing && <button className="linkish" onClick={() => { setEditing(true); setConfirmed(false); }}>✎ বদলাতে চাই</button>}
+
+        {(editing || (thumb && !scanning && !fabric)) && (
+          <div className="fix">
+            {ai && ai.choices.length > 1 && <>
+              <p className="note">AI-এর অন্য অনুমান:</p>
+              <div className="chips">
+                {ai.choices.map(id => { const x = itemById(id); return x && (
+                  <button key={id} className={"chip" + (f.fabricId === id ? " on" : "")} onClick={() => choose(id)}>{x.bn}</button>); })}
+              </div>
+            </>}
+            <label className="finder">নিজে লিখুন (বানান ভুল হলেও চলবে)
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="যেমন: জর্জেট, ডেনিম, বোতাম, চিন্দি" autoComplete="off" />
+            </label>
+            {query && <ul className="found">
+              {findItems(query).map(({ item }) => (
+                <li key={item.id}><button onClick={() => choose(item.id)}>
+                  <b>{item.bn}</b><small>{item.en}</small>
+                </button></li>))}
+              {findItems(query).length === 0 && <li className="none">মেলেনি। অন্যভাবে লিখুন।</li>}
+            </ul>}
+            {!query && <div className="chips wrap">{catItems.slice(0, 12).map(x => (
+              <button key={x.id} className={"chip" + (f.fabricId === x.id ? " on" : "")} onClick={() => choose(x.id)}>{x.bn}</button>))}</div>}
+            {cat === "fabric" && <div className="fix-row"><span>টুকরো</span>
+              <div className="pay">{Object.entries(SIZE_BN).map(([k, v]) => <button type="button" key={k} className="chip" aria-pressed={f.size === k} onClick={() => set("size", k)}>{v}</button>)}</div></div>}
+            <div className="fix-row"><span>মান</span>
+              <div className="pay">{["A", "B", "C"].map(g => <button type="button" key={g} className="chip" aria-pressed={f.grade === g} onClick={() => set("grade", g)}>{g}</button>)}</div></div>
+            <label className="finder">রঙ<input value={f.color} onChange={e => set("color", e.target.value)} placeholder="যেমন: নীল, সাদা, নানা রঙ" /></label>
+            <button className="big sm" disabled={!f.fabricId} onClick={() => { setEditing(false); setConfirmed(true); }}>ঠিক আছে</button>
+          </div>
+        )}
+
+        {demand?.count > 0 && <p className="demand">{bn(demand.count)} জন ক্রেতা এই মাল খুঁজছেন{demand.qty ? `, মোট ${bn(demand.qty)} ${unit}` : ""}। প্রকাশ করলেই তাঁরা দেখতে পাবেন।</p>}
       </div>
 
-      <div className={"step" + (f.kg && f.price ? " done" : "")}>
-        <div className="step-head"><span className="step-num">২</span><h2>মুখে বলুন</h2></div>
-        <p className="note">যেমন: “দুইশো কেজির মতো আছে, কেজি দুইশো আশি টাকা, মিরপুর দশে”</p>
+      <div className={"step" + (f.kg && f.price && f.area ? " done" : "")}>
+        <div className="step-head"><span className="step-num">২</span><h2>মুখে বলুন, ৩টা কথা</h2></div>
+        <div className="say3">
+          <div className={f.kg ? "ok" : ""}><Pic name="scale" size={30} /><b>কত {unit}</b><span>{f.kg ? bn(f.kg) + " " + unit : "যেমন: দুইশো কেজি"}</span></div>
+          <div className={f.price ? "ok" : ""}><Pic name="money" size={30} /><b>দাম প্রতি {unit}</b><span>{f.price ? "৳" + bn(f.price) : "যেমন: আড়াইশো টাকা"}</span></div>
+          <div className={f.area ? "ok" : ""}><Pic name="pin" size={30} /><b>কোথায়</b><span>{f.area || "যেমন: মিরপুর দশ"}</span></div>
+        </div>
+        <p className="say-eg">একবারে বলুন: <q>দুইশো কেজি আছে, কেজি আড়াইশো টাকা, মিরপুর দশ</q></p>
         <button className={"mic" + (rec ? " listening" : "")} onClick={startVoice} aria-label={rec ? "থামান" : "বলা শুরু করুন"}>{icons.mic}</button>
-        <div className="note center">{rec ? "শুনছি… শেষ হলে আবার চাপ দিন" : busy ? "বুঝে নিচ্ছি…" : "চাপ দিয়ে বলুন"}</div>
+        <div className="note center">{rec ? "শুনছি… বলা শেষ হলে আবার চাপ দিন" : busy ? "বুঝে নিচ্ছি…" : "চাপ দিন, তারপর বলুন"}</div>
         {said && <div className="said"><b>আপনি বললেন</b>{said}</div>}
+        <p className="note center" style={{ margin: "6px 0 0" }}>বলতে না চাইলে নিচে লিখে দিন</p>
       </div>
 
       <div className="step">
         <div className="step-head"><span className="step-num">৩</span><h2>মিলিয়ে নিন</h2></div>
         <div className="edit">
-          <label>কাপড়
-            <select value={f.fabricId} onChange={e => set("fabricId", e.target.value)} style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--line)", background: "var(--surface)", marginTop: 2 }}>
-              <option value="">বেছে নিন</option>
-              {fabrics.map(x => <option key={x.id} value={x.id}>{x.bn} ({x.en})</option>)}
-            </select>
-          </label>
-          <label>টুকরো
-            <div className="pay">{Object.entries(SIZE_BN).map(([k, v]) => <button type="button" key={k} className="chip" aria-pressed={f.size === k} onClick={() => set("size", k)}>{v}</button>)}</div>
-          </label>
-          <label>মান
-            <div className="pay">{["A", "B", "C"].map(g => <button type="button" key={g} className="chip" aria-pressed={f.grade === g} onClick={() => set("grade", g)}>{g}</button>)}</div>
-          </label>
-          <label>রঙ<input value={f.color} onChange={e => set("color", e.target.value)} /></label>
-          <label>পরিমাণ (কেজি)<input value={f.kg} inputMode="numeric" onChange={e => set("kg", e.target.value.replace(/[^\d.]/g, ""))} /></label>
-          <label>দাম (প্রতি কেজি, টাকা)<input value={f.price} inputMode="numeric" onChange={e => set("price", e.target.value.replace(/[^\d.]/g, ""))} /></label>
-          {sug && <p className="note" style={{ margin: 0 }}>মিরপুরের বাজারদর অনুযায়ী এই কাপড়ের দাম <span className="price">{money(sug.low)}–{bn(sug.high)}</span> প্রতি কেজি।</p>}
+          <label>পরিমাণ ({unit})<input value={f.kg} inputMode="numeric" onChange={e => set("kg", e.target.value.replace(/[^\d.]/g, ""))} /></label>
+          <label>দাম (প্রতি {unit}, টাকা)<input value={f.price} inputMode="numeric" onChange={e => set("price", e.target.value.replace(/[^\d.]/g, ""))} /></label>
+          {sug && <div className={"fair" + (check ? " " + check.level : "")}>
+            <b>ন্যায্য দাম {money(sug.low)}–{bn(sug.high)} / {unit}</b>
+            <small>{sug.why}</small>
+            {check && check.level !== "fair" && <p>{check.text}</p>}
+            {check?.level === "low" && <button type="button" className="linkish" onClick={() => set("price", String(sug.mid))}>ন্যায্য দাম ৳{bn(sug.mid)} বসান</button>}
+          </div>}
           <label>জায়গা<input value={f.area} onChange={e => set("area", e.target.value)} /></label>
         </div>
-        <button className="big sm" style={{ marginTop: 14 }} disabled={!ready || busy} onClick={publish}>ঠিক আছে, লিস্টিং প্রকাশ করুন</button>
+        <button className="big sm" style={{ marginTop: 14 }} disabled={!ready || busy} onClick={publish}>বাজারে তুলুন</button>
+        {!ready && <p className="note center" style={{ marginTop: 8 }}>{!f.fabricId ? "আগে মাল বেছে দিন" : ai && !confirmed ? "উপরে “ঠিক আছে” চাপুন" : "এখনো বাকি: " + [!(Number(f.kg) > 0) && "পরিমাণ", !(Number(f.price) > 0) && "দাম", !f.area && "জায়গা"].filter(Boolean).join(", ")}</p>}
       </div>
     </>
   );

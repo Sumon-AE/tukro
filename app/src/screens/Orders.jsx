@@ -1,29 +1,84 @@
-import { ORDER_STEPS, advanceOrder } from "../lib/store";
+import { useState } from "react";
+import { advanceOrder, declineOrder } from "../lib/store";
 import { bn, money } from "../lib/bn";
-import { Swatch, useToast } from "../ui";
+import { Pic, useToast } from "../ui";
+import { itemById, unitOf } from "../data/fabrics";
 
 const PAY_BN = { bkash: "বিকাশ", nagad: "নগদ", cod: "ক্যাশ অন ডেলিভারি" };
 // Who acts at each step: seller accepts (0->1) and ships (1->2), buyer confirms receipt (2->3), seller confirms money (3->4)
 const actor = ["seller", "seller", "buyer", "seller"];
-const actionBn = ["অর্ডার গ্রহণ করুন", "কুরিয়ারে পাঠিয়েছি", "কাপড় বুঝে পেয়েছি", "টাকা পেয়েছি"];
+const STEPS = ["অর্ডার", "গ্রহণ", "কুরিয়ার", "হাতে পেল", "টাকা"];
+// What each side sees at each status: a short label, what to do, and the button
+const SAY = {
+  seller: [
+    { chip: "নতুন অর্ডার", tone: "act", line: "মাল আছে? থাকলে গ্রহণ করুন।", btn: "অর্ডার গ্রহণ করুন" },
+    { chip: "পাঠাতে হবে", tone: "act", line: "কুরিয়ারে দেওয়ার পর নিচের বোতাম চাপুন।", btn: "কুরিয়ারে পাঠিয়েছি" },
+    { chip: "কুরিয়ারে আছে", tone: "wait", line: "ক্রেতা মাল বুঝে পেলে নিশ্চিত করবেন।" },
+    { chip: "টাকা নিশ্চিত করুন", tone: "act", line: "টাকা হাতে এলে চাপুন। তাহলেই লেনদেন শেষ।", btn: "টাকা পেয়েছি" },
+    { chip: "সম্পন্ন", tone: "ok", line: "লেনদেন শেষ। ঝুট আবার কাজে লাগল।" }
+  ],
+  buyer: [
+    { chip: "অপেক্ষায়", tone: "wait", line: "বিক্রেতা এখনো দেখেননি। দেরি হলে কল করুন।" },
+    { chip: "গ্রহণ হয়েছে", tone: "wait", line: "বিক্রেতা মাল প্যাক করছেন, শিগগির কুরিয়ারে দেবেন।" },
+    { chip: "পথে আছে", tone: "act", line: "মাল হাতে পেয়ে মিলিয়ে দেখুন, তারপর চাপুন।", btn: "মাল বুঝে পেয়েছি" },
+    { chip: "পেয়েছেন", tone: "wait", line: "বিক্রেতা টাকা পেলে লেনদেন শেষ হবে।" },
+    { chip: "সম্পন্ন", tone: "ok", line: "লেনদেন শেষ। ধন্যবাদ।" }
+  ]
+};
+const enDigits = s => (s || "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[^\d+]/g, "");
+const waNumber = s => { const d = enDigits(s).replace(/^\+/, ""); return d.startsWith("880") ? d : d.startsWith("0") ? "88" + d : d; };
+
+function Order({ o, view }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const off = o.status < 0;
+  const say = off ? { chip: "বাতিল", tone: "off", line: view === "seller" ? "আপনি অর্ডারটা নেননি। মাল আবার বাজারে আছে।" : "বিক্রেতা এই অর্ডার নিতে পারেননি। অন্য দোকান থেকে দেখুন।" } : SAY[view][o.status];
+  const myTurn = !off && o.status < 4 && actor[o.status] === view;
+  const other = view === "buyer" ? o.sellerName : o.buyerName;
+  const phone = view === "buyer" ? o.sellerPhone : o.buyerPhone;
+  const it = itemById(o.fabricId);
+  const act = async f => { setBusy(true); try { await f(o); } catch (e) { toast(e.message); } setBusy(false); };
+  return (
+    <article className={"ord tone-" + say.tone}>
+      <div className="ord-head">
+        <span className="ord-pic">{o.thumb ? <img src={o.thumb} alt="" /> : <Pic name={it?.cat || "fabric"} size={30} />}</span>
+        <div className="ord-what">
+          <b>{o.color} {o.fabricBn}, {bn(o.qty)} {unitOf(o)}</b>
+          <small>{view === "buyer" ? "বিক্রেতা" : "ক্রেতা"}: {other}{view === "seller" && o.buyerArea ? ", " + o.buyerArea : ""}</small>
+        </div>
+        <div className="ord-money"><b>{money(o.total)}</b><small>{PAY_BN[o.pay]}</small></div>
+      </div>
+      <div className="ord-state">
+        <span className="chip-state">{say.chip}</span>
+        <span className="ord-line">{say.line}</span>
+      </div>
+      {!off && <ol className="steps" aria-label={"ধাপ " + bn(o.status + 1) + " / ৫"}>
+        {STEPS.map((s, i) => <li key={s} className={i <= o.status ? "done" : i === o.status + 1 ? "now" : ""}><i />{s}</li>)}
+      </ol>}
+      {myTurn && <button className="big sm" disabled={busy} onClick={() => act(advanceOrder)}>{say.btn}</button>}
+      {myTurn && view === "seller" && o.status === 0 && <button className="linkish ord-no" disabled={busy} onClick={() => act(declineOrder)}>মাল নেই, অর্ডার নেব না</button>}
+      {phone && !off && o.status < 4 && <div className="ord-contact">
+        <a className="contact" href={"tel:" + enDigits(phone)}><Pic name="phone" size={20} />কল করুন</a>
+        <a className="contact wa" href={"https://wa.me/" + waNumber(phone)} target="_blank" rel="noreferrer"><Pic name="chat" size={20} />WhatsApp</a>
+      </div>}
+    </article>
+  );
+}
 
 export default function Orders({ orders, view }) {
-  const toast = useToast();
-  if (!orders.length) return <div className="empty">{view === "buyer" ? "এখনো কোনো অর্ডার দেননি।" : "এখনো কোনো অর্ডার আসেনি।"}</div>;
-  return orders.map(o => {
-    const myTurn = o.status < 4 && actor[o.status] === view;
-    return (
-      <div className="ord" key={o.id}>
-        <div className="ord-head">
-          <Swatch fabricId={o.fabricId} thumb={o.thumb} />
-          <div style={{ flex: 1 }}><b>{o.color} {o.fabricBn}, {bn(o.qty)} কেজি</b>
-            <small>{view === "buyer" ? "বিক্রেতা: " + o.sellerName : "ক্রেতা: " + o.buyerName} · {PAY_BN[o.pay]} · {money(o.total)}</small></div>
-        </div>
-        <ul className="tl">{ORDER_STEPS.map((s, i) => <li key={i} className={i <= o.status ? "done" : i === o.status + 1 ? "next" : ""}>{s}</li>)}</ul>
-        {o.status >= 4 ? <p className="paid">লেনদেন সম্পন্ন ✓</p> :
-          myTurn ? <button className="big sm" onClick={async () => { try { await advanceOrder(o); } catch (e) { toast(e.message); } }}>{actionBn[o.status]}</button> :
-          <p className="wait">{actor[o.status] === "seller" ? "বিক্রেতার উত্তরের অপেক্ষায়" : "ক্রেতার নিশ্চিত করার অপেক্ষায়"}</p>}
-      </div>
-    );
-  });
+  const [showDone, setShowDone] = useState(false);
+  if (!orders.length) return <div className="empty">{view === "buyer" ? "এখনো কোনো অর্ডার দেননি। “বাজার” থেকে পছন্দের মাল বেছে অর্ডার দিন।" : "এখনো কোনো অর্ডার আসেনি। মাল বাজারে তুললে ক্রেতারা এখানে অর্ডার দেবেন।"}</div>;
+  const t = o => o.createdAt?.seconds || 0;
+  const mine = o => o.status >= 0 && o.status < 4 && actor[o.status] === view;
+  const todo = orders.filter(mine).sort((a, b) => t(b) - t(a));
+  const going = orders.filter(o => o.status >= 0 && o.status < 4 && !mine(o)).sort((a, b) => t(b) - t(a));
+  const closed = orders.filter(o => o.status >= 4 || o.status < 0).sort((a, b) => t(b) - t(a));
+  return <>
+    {todo.length > 0 && <><div className="sec"><h2>আপনার কাজ বাকি</h2><span className="sec-note">{bn(todo.length)}টা</span></div>{todo.map(o => <Order key={o.id} o={o} view={view} />)}</>}
+    {going.length > 0 && <><div className="sec"><h2>চলছে</h2><span className="sec-note">{bn(going.length)}টা</span></div>{going.map(o => <Order key={o.id} o={o} view={view} />)}</>}
+    {closed.length > 0 && <>
+      <button className="sec sec-btn" onClick={() => setShowDone(s => !s)} aria-expanded={showDone}><h2>শেষ হয়েছে</h2><span className="sec-note">{bn(closed.length)}টা {showDone ? "▲" : "▼"}</span></button>
+      {showDone && closed.map(o => <Order key={o.id} o={o} view={view} />)}
+    </>}
+  </>;
 }
