@@ -638,3 +638,12 @@
 .app .hero-sdg > img{width:11px;height:11px;flex:none}
 .app .hero-sdg b{font-weight:700}
 .app .hero-sdg .sdg-tag{font-size:9.5px;padding:1px 5px;margin:0}
+/* the shop name: always one line over open sky; long names get smaller type, then an ellipsis */
+.app .hero-greet b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;font-size:17px;line-height:1.45}
+/* top of the picture: greeting and the SDG tag share the first row, the name gets its own row below,
+   so a long shop name has room and still ends before the birds */
+.app .hero-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px}
+.app .hero-top > .hero-greet{display:contents}
+.app .hero-top > .hero-greet small{grid-row:1;grid-column:1;align-self:center}
+.app .hero-top > .hero-sdg{grid-row:1;grid-column:2}
+.app .hero-top > .hero-greet b{grid-row:2;grid-column:1 / -1;max-width:42%;margin-top:2px}

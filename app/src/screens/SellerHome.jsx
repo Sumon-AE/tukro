@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { itemById, unitOf } from "../data/fabrics";
 import { bn, num } from "../lib/bn";
 import { Hero, icons, Pic, TagCard } from "../ui";
@@ -27,10 +27,11 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
     { ic: <Pic name="buyers" />, t: "চাহিদা", go: () => jump("demand"), c: "t-teal", n: board.length },
     { ic: <Pic name="scale" />, t: "বাজারদর", go: () => jump("rates"), c: "t-amber" }
   ];
+  const hello = guest ? "টুকরো-তে স্বাগতম" : profile.shop || profile.name || "";
   return (
     <div className="home">
       <Hero trades={trades}>{t => <>
-        <div className="hero-greet"><small>{t.hi}</small><b>{guest ? "টুকরো-তে স্বাগতম" : profile.shop || profile.name}</b></div>
+        <div className="hero-greet"><small>{t.hi}</small><FitName text={hello} /></div>
         {guest ? <div className="hero-pill quiet"><span className="reveal-coin"><Pic name="recycle" size={20} /></span><span>ঝুট ফেলবেন না, ছবি তুলে বিক্রি করুন</span></div>
           : <button className={"hero-pill reveal" + (show ? " on" : "")} onClick={() => setShow(s => !s)} aria-label="আয় দেখুন">
             <span className="reveal-coin">৳</span>
@@ -79,4 +80,18 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
       <div id="rates" className="rates-wrap"><PriceBoard listings={listings} trades={trades} area={profile.area} /></div>
     </div>
   );
+}
+
+
+// The shop name stays on one line over open sky: it steps down from 17px to 12px until it fits,
+// and only a really long name ends with "…". Re-checked when the name or the screen width changes.
+function FitName({ text }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const fit = () => { let size = 17; el.style.fontSize = size + "px"; while (el.scrollWidth > el.clientWidth + 1 && size > 12) { size -= 0.5; el.style.fontSize = size + "px"; } };
+    fit(); document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit); ro.observe(el.parentElement); return () => ro.disconnect();
+  }, [text]);
+  return <b ref={ref} title={text}>{text}</b>;
 }
