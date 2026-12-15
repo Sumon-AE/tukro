@@ -31,6 +31,9 @@ const TABS = {
   buyer: [{ id: "buy", label: "হোম", icon: icons.home }, { id: "market", label: "বাজার", icon: icons.buy }, { id: "myorders", label: "আমার অর্ডার", icon: icons.orders }]
 };
 
+// How deep each screen sits: home and the main tabs first, then inner screens, then the profile
+const DEPTH = { home: 0, buy: 0, market: 1, orders: 1, myorders: 1, dash: 1, inbox: 2, sell: 2, profile: 3 };
+
 export default function App() {
   const [user, setUser] = useState(undefined);       // undefined = loading; every visitor gets at least a guest session
   const [profile, setProfile] = useState(undefined);
@@ -77,6 +80,14 @@ export default function App() {
 
   const scroller = useRef(null);
   useEffect(() => { scroller.current?.scrollTo(0, 0); }, [screen, role, editing]); // every new screen starts at the top
+  // Screen changes slide like a phone app: deeper screens come in from the right, going back comes in from the left
+  const viewKey = editing ? "profile" : screen;
+  const lastView = useRef(viewKey), dir = useRef("fade");
+  if (lastView.current !== viewKey) {
+    const a = DEPTH[lastView.current] ?? 1, b = DEPTH[viewKey] ?? 1;
+    dir.current = b > a ? "fwd" : b < a ? "back" : "fade";
+    lastView.current = viewKey;
+  }
   function pickRole(r) {
     setRole(r); setScreen(r === "seller" ? "home" : "buy");
     roleKnown.current = true; store.set("tukro-role", r);
@@ -186,6 +197,7 @@ export default function App() {
 
       <div className="stage">
         <section className="screen on" ref={scroller}>
+          <div key={viewKey} className={"view view-" + dir.current}>
           {user === undefined ? <p className="note">লোড হচ্ছে…</p> : editing ? (
             <ProfileForm user={user} initial={profile} role={role} stats={profileStats}
               onLogout={signedIn ? () => { setEditing(false); leaveGuest(); signOut(); } : null}
@@ -204,6 +216,7 @@ export default function App() {
             {screen === "inbox" && <Inbox items={inbox} seenAt={seenShown} role={role} notify={profile?.notify || {}} onGo={goFrom} onNotify={setNotify} />}
             {screen === "myorders" && <><h1>আমার অর্ডার</h1><Orders orders={buyOrders} view="buyer" /></>}
           </>}
+          </div>
         </section>
       </div>
 
