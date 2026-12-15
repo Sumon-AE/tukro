@@ -611,3 +611,14 @@
 .app .hero-buyer{height:auto}
 .app .front-art{height:auto;aspect-ratio:1200/640;max-height:none}
 .app .front.step-login .front-art{height:auto;aspect-ratio:1200/400;background-position:center 85%}
+/* sign-in step: the picture stays whole too (same shape as everywhere), the name above the form gets smaller */
+.app .front.step-login .front-art{aspect-ratio:1200/640;background-position:center bottom}
+.app .front.step-login .front-brand{font-size:30px}
+.app .front.step-login .front-panel{margin-top:-24px;padding-top:12px}
+@media (max-height:720px){
+  .app .front.step-login .front-brand{display:none}   /* the shop sign in the picture already says টুকরো */
+  .app .front.step-login .front-panel{gap:8px}
+  .app .front.step-login .or{margin:8px 0 2px}
+  .app .front.step-login .login-panel .edit label{margin-top:4px}
+  .app .front.step-login .login-panel .big{margin-top:10px}
+}
