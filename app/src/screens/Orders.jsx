@@ -3,8 +3,10 @@ import { advanceOrder, declineOrder, friendly } from "../lib/store";
 import { bn, money, num } from "../lib/bn";
 import { Pic, useToast } from "../ui";
 import { itemById, unitOf } from "../data/fabrics";
+import { orderFee, payoutOf } from "../lib/fee";
+import { startPayment, ONLINE } from "../lib/pay";
 
-const PAY_BN = { bkash: "বিকাশ", nagad: "নগদ", cod: "ক্যাশ অন ডেলিভারি" };
+const PAY_BN = { bkash: "বিকাশ", nagad: "নগদ", card: "কার্ড", cod: "ক্যাশ অন ডেলিভারি" };
 // Who acts at each step: seller accepts (0->1) and ships (1->2), buyer confirms receipt (2->3), seller confirms money (3->4)
 const actor = ["seller", "seller", "buyer", "seller"];
 const STEPS = ["অর্ডার", "গ্রহণ", "কুরিয়ার", "হাতে পেল", "টাকা"];
@@ -32,7 +34,10 @@ function Order({ o, view }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const off = o.status < 0;
-  const say = off ? { chip: "বাতিল", tone: "off", line: view === "seller" ? "আপনি অর্ডারটা নেননি। মাল আবার বাজারে আছে।" : "বিক্রেতা এই অর্ডার নিতে পারেননি। অন্য দোকান থেকে দেখুন।" } : SAY[view][o.status];
+  const online = ONLINE.includes(o.pay), paid = !!o.paid;
+  let say = off ? { chip: "বাতিল", tone: "off", line: view === "seller" ? "আপনি অর্ডারটা নেননি। মাল আবার বাজারে আছে।" : "বিক্রেতা এই অর্ডার নিতে পারেননি। অন্য দোকান থেকে দেখুন।" + (paid ? " আপনার টাকা টুকরো ফেরত দেবে।" : "") } : SAY[view][o.status];
+  // paid online, the money is already with Tukro: the seller's last step is to close the deal, not to collect cash
+  if (!off && online && paid && view === "seller" && o.status === 3) say = { ...say, chip: "লেনদেন শেষ করুন", line: `টাকা টুকরো-তে জমা আছে। চাপলে টুকরো আপনাকে ${money(payoutOf(o))} পাঠাবে।`, btn: "লেনদেন শেষ করুন" };
   const myTurn = !off && o.status < 4 && actor[o.status] === view;
   const other = view === "buyer" ? o.sellerName : o.buyerName;
   const phone = view === "buyer" ? o.sellerPhone : o.buyerPhone;
@@ -46,8 +51,10 @@ function Order({ o, view }) {
           <b>{o.color} {o.fabricBn}, {num(o.qty)} {unitOf(o)}</b>
           <small>{view === "buyer" ? "বিক্রেতা" : "ক্রেতা"}: {other}{view === "seller" && o.buyerArea ? ", " + o.buyerArea : ""}</small>
         </div>
-        <div className="ord-money"><b>{money(o.total)}</b><small>{PAY_BN[o.pay]}</small></div>
+        <div className="ord-money"><b>{money(o.total)}</b><small>{PAY_BN[o.pay]}</small>
+          {online && !off && (paid || (o.fee != null && o.status < 4)) && <small className={paid ? "paid yes" : "paid no"}>{paid ? "✓ পরিশোধিত" : "টাকা বাকি"}</small>}</div>
       </div>
+      {view === "seller" && !off && <p className="ord-fee">আপনি পাবেন <b>{money(payoutOf(o))}</b> · টুকরো ফি ৩% {money(orderFee(o))}{o.pay === "cod" ? " (মাস শেষে দেবেন)" : ""}</p>}
       <div className="ord-state">
         <span className="chip-state">{say.chip}</span>
         <span className="ord-line">{say.line}</span>
@@ -60,6 +67,9 @@ function Order({ o, view }) {
         : <ol className="steps" aria-label={"ধাপ " + bn(o.status + 1) + " / ৫"}>
           {STEPS.map((s, i) => <li key={s} className={i <= o.status ? "done" : i === o.status + 1 ? "now" : ""}><i />{s}</li>)}
         </ol>}
+      {online && !paid && !off && o.status === 0 && o.fee != null && (view === "buyer"
+        ? <button className="big sm pay-now" disabled={busy} onClick={() => act(x => startPayment(x.id))}>{PAY_BN[o.pay]} দিয়ে {money(o.total)} পরিশোধ করুন</button>
+        : <p className="ord-fee">ক্রেতা এখনো টাকা দেননি। টাকা জমা হলে এখানে “পরিশোধিত” লেখা আসবে।</p>)}
       {myTurn && <button className="big sm" disabled={busy} onClick={() => act(advanceOrder)}>{say.btn}</button>}
       {myTurn && view === "seller" && o.status === 0 && <button className="linkish ord-no" disabled={busy} onClick={() => act(declineOrder)}>মাল নেই, অর্ডার নেব না</button>}
       {phone && !off && o.status < 4 && <div className="ord-contact">

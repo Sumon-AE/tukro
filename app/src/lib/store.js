@@ -5,6 +5,7 @@ import {
   collection, addDoc, doc, setDoc, getDoc, updateDoc, onSnapshot, query, orderBy, where,
   serverTimestamp, runTransaction, increment, getDocs, deleteDoc
 } from "firebase/firestore";
+import { feeOf } from "./fee.js";
 
 export const ORDER_STEPS = ["অনুরোধ পাঠানো", "বিক্রেতা গ্রহণ করেছেন", "কুরিয়ারে পাঠানো", "ক্রেতা বুঝে পেয়েছেন", "টাকা পৌঁছেছে, সম্পন্ন"];
 
@@ -35,7 +36,7 @@ export async function getProfile(uid) {
   return s.exists() ? s.data() : null;
 }
 export async function saveProfile(uid, p) {
-  if (!isLive) { const d = readLocal(); d.users[uid] = { ...p, uid }; writeLocal(d); return; }
+  if (!isLive) { const d = readLocal(); d.users[uid] = { ...d.users[uid], ...p, uid }; writeLocal(d); return; }
   await setDoc(doc(db, "users", uid), { ...p, uid, updatedAt: serverTimestamp() }, { merge: true });
 }
 
@@ -80,22 +81,26 @@ export async function placeOrder(listing, buyer, qty, pay) {
     listingId: listing.id, sellerId: listing.sellerId, sellerName: listing.shop || listing.sellerName,
     sellerPhone: listing.phone || "", buyerPhone: buyer.phone || "", buyerArea: buyer.area || "",
     buyerId: buyer.uid, buyerName: buyer.shop || buyer.name, fabricId: listing.fabricId, fabricBn: listing.fabricBn,
-    color: listing.color, thumb: listing.thumb || null, qty, price: listing.price, total: qty * listing.price, pay, status: 0,
+    color: listing.color, thumb: listing.thumb || null, qty, price: listing.price, total: qty * listing.price, fee: feeOf(qty * listing.price), pay, status: 0,
     size: listing.size || null, grade: listing.grade || null, area: listing.area || "", unit: listing.unit || "kg", kind: listing.kind || null
   };
   if (!isLive) {
     const d = readLocal(); const l = d.listings.find(x => x.id === listing.id);
     if (!l || l.kgLeft < qty) throw new Error("এত পরিমাণ আর নেই");
-    l.kgLeft -= qty; d.orders.unshift({ ...o, id: lid(), createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return;
+    const id = lid(); l.kgLeft -= qty; d.orders.unshift({ ...o, id, createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return id;
   }
+  const oref = doc(collection(db, "orders")); // the id is known now, so an online payment can follow
   await runTransaction(db, async t => {
     const ref = doc(db, "listings", listing.id);
     const s = await t.get(ref);
     if (!s.exists() || s.data().kgLeft < qty) throw new Error("এত পরিমাণ আর নেই");
     t.update(ref, { kgLeft: increment(-qty) });
-    t.set(doc(collection(db, "orders")), { ...o, createdAt: serverTimestamp() });
+    t.set(oref, { ...o, createdAt: serverTimestamp() });
   });
+  return oref.id;
 }
+// local mode only: the payment "went through"
+export function markPaidLocal(id) { const d = readLocal(); const x = d.orders.find(y => y.id === id); if (x) { x.paid = true; x.paidAt = { seconds: Date.now() / 1000 }; } writeLocal(d); }
 // The seller turns down a new order: the order closes and the stock goes back on the listing
 export async function declineOrder(order) {
   if (!isLive) {
@@ -111,7 +116,7 @@ export async function declineOrder(order) {
 }
 export async function advanceOrder(order) {
   const status = Math.min(order.status + 1, ORDER_STEPS.length - 1);
-  if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) x.status = status; writeLocal(d); }
+  if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) { x.status = status; x["at" + status] = { seconds: Date.now() / 1000 }; } writeLocal(d); }
   else await updateDoc(doc(db, "orders", order.id), { status, [`at${status}`]: serverTimestamp() });
   if (status === ORDER_STEPS.length - 1) await addTrade(order).catch(() => {}); // a finished deal teaches the price engine
 }

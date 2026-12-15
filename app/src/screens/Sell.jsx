@@ -4,6 +4,7 @@ import { classifyPhoto, parseSpeech, loadFabricModel, modelReady } from "../lib/
 import { addListing, friendly } from "../lib/store";
 import { marketPrice, priceCheck } from "../lib/market";
 import { wantsFor } from "../lib/match";
+import { qtyText } from "../lib/qty";
 import { findItems } from "../lib/fuzzy";
 import { shrink } from "../lib/image";
 import { startWavRecording } from "../lib/wav";
@@ -222,7 +223,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
           </div>
         )}
 
-        {demand?.count > 0 && <p className="demand">{bn(demand.count)} জন ক্রেতা এই মাল খুঁজছেন{demand.qty ? `, মোট ${num(demand.qty)} কেজি` : ""}। প্রকাশ করলেই তাঁরা দেখতে পাবেন।</p>}
+        {demand?.count > 0 && <p className="demand">{bn(demand.count)} জন ক্রেতা এই মাল খুঁজছেন{demand.qty ? `, মোট ${qtyText(demand.qtyBy, fabric.id)}` : ""}। প্রকাশ করলেই তাঁরা দেখতে পাবেন।</p>}
       </div>
 
       <div className={"step" + (f.kg && f.price && f.area ? " done" : "")}>

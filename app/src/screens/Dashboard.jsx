@@ -1,6 +1,7 @@
 import { itemById, unitOf, kgEquiv } from "../data/fabrics";
 import { bn, money, num } from "../lib/bn";
 import { Pic, CO2_PER_KG } from "../ui";
+import { orderFee, payoutOf } from "../lib/fee";
 
 // Live numbers from this seller's own listings and orders
 export default function Dashboard({ listings, orders, all = [], trades = [], onOrders }) {
@@ -9,7 +10,10 @@ export default function Dashboard({ listings, orders, all = [], trades = [], onO
   const done = orders.filter(o => o.status >= 4);
   const open = orders.filter(o => o.status >= 0 && o.status < 4).length;
   const kgSold = done.reduce((n, o) => n + kgEquiv(o), 0);
-  const income = done.reduce((n, o) => n + o.total, 0);
+  const income = done.reduce((n, o) => n + payoutOf(o), 0);   // what the seller keeps, after the 3% fee
+  const fees = done.reduce((n, o) => n + orderFee(o), 0);
+  // cash on delivery: the buyer paid the courier, so the fee is still owed to Tukro (settled at month end)
+  const dues = done.filter(o => o.pay === "cod").reduce((n, o) => n + orderFee(o), 0);
   const buyers = new Set(done.map(o => o.buyerId)).size;
   const kgListed = listings.reduce((n, l) => n + kgEquiv({ ...l, qty: l.kg }), 0);
   const byFabric = {};
@@ -24,9 +28,10 @@ export default function Dashboard({ listings, orders, all = [], trades = [], onO
       <div className="stat-row">
         <div className="stat"><b>{num(kgListed)}</b><span>কেজি তালিকাভুক্ত</span></div>
         <div className="stat"><b>{num(kgSold)}</b><span>কেজি বিক্রি</span></div>
-        <div className="stat"><b>{money(income)}</b><span>মোট আয়</span></div>
+        <div className="stat"><b>{money(income)}</b><span>আপনার আয় (ফি বাদে)</span></div>
         <div className="stat"><b>{bn(buyers)}</b><span>ক্রেতা</span></div>
       </div>
+      {fees > 0 && <p className="fee-line">টুকরো ফি (৩%) মোট {money(fees)}{dues > 0 ? <> · ক্যাশ অন ডেলিভারির ফি বাকি <b>{money(dues)}</b>, মাস শেষে দেবেন</> : " · সব পরিশোধিত"}</p>}
       {kgSold > 0 && <>
         <h2>কোন মাল কত বিক্রি</h2>
         <div className="bars">{Object.entries(byFabric).sort((a, b) => b[1] - a[1]).map(([id, kg]) => (

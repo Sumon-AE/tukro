@@ -31,8 +31,17 @@ service cloud.firestore {
 
     match /orders/{id} {
       allow read: if signedIn() && (resource.data.buyerId == me() || resource.data.sellerId == me());
-      allow create: if account() && request.resource.data.buyerId == me() && request.resource.data.status == 0;
-      allow update: if account() && (
+      // the buyer orders at the listing's own price, the total adds up, the 3% fee is right, and nobody
+      // can mark their own order as paid (only the server does that, after the payment gateway confirms)
+      allow create: if account() && request.resource.data.buyerId == me() && request.resource.data.status == 0
+        && request.resource.data.price == get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.price
+        && request.resource.data.total == request.resource.data.qty * request.resource.data.price
+        && request.resource.data.fee == math.round(request.resource.data.total * 0.03)
+        && !request.resource.data.keys().hasAny(['paid', 'payRef', 'paidAt', 'tranId']);
+      // only the status (and its time) may change, one step at a time, by the side whose turn it is
+      allow update: if account()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'at1', 'at2', 'at3', 'at4', 'atOff'])
+        && (
         (request.resource.data.status == resource.data.status + 1
           && ((resource.data.status in [0, 1, 3] && resource.data.sellerId == me())
               || (resource.data.status == 2 && resource.data.buyerId == me())))

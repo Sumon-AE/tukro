@@ -3,6 +3,8 @@ import { itemById, unitOf, kgEquiv } from "../data/fabrics";
 import { bn, num } from "../lib/bn";
 import { Hero, icons, Pic, TagCard, CO2_PER_KG } from "../ui";
 import { demandBoard } from "../lib/match";
+import { qtyText } from "../lib/qty";
+import { payoutOf } from "../lib/fee";
 import PriceBoard from "./PriceBoard";
 
 
@@ -13,7 +15,7 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
   const live = mine.filter(l => l.kgLeft > 0);
   const board = demandBoard(wants, uid).slice(0, 6);
   const done = orders.filter(o => o.status >= 4);
-  const earned = done.reduce((s, o) => s + o.total, 0);
+  const earned = done.reduce((s, o) => s + payoutOf(o), 0); // after the 3% Tukro fee
   const saved = done.reduce((s, o) => s + kgEquiv(o), 0);
   const jump = id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const tiles = [
@@ -67,7 +69,7 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
           <button key={d.id} className="demand-card" onClick={() => onSell(it.cat)}>
             <b>{it.bn}</b>
             <span className="dc-line"><i>{bn(d.buyers)}</i> জন ক্রেতা</span>
-            {d.qty > 0 && <span className="dc-line"><i>{num(d.qty)}</i> কেজি দরকার</span>}
+            {d.qty > 0 && <span className="dc-line">{qtyText(d.qtyBy, d.id)} দরকার</span>}
             <span className="dc-cta">আমার আছে, বিক্রি করব</span>
           </button>); })}</div>
       </>}

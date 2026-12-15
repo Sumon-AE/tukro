@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { fabrics, itemById, CATS, unitOf, kindsInText, fullName } from "../data/fabrics";
+import { fabrics, itemById, CATS, unitOf, unitsOf, unitName, kindsInText, fullName } from "../data/fabrics";
 import { searchFabrics } from "../lib/ai";
 import { placeOrder, addWant, closeWant, friendly } from "../lib/store";
 import { marketPrice, isDeal } from "../lib/market";
 import { rankListings, matchesForWant } from "../lib/match";
 import { bn, money, num } from "../lib/bn";
 import { useBack } from "../lib/back";
+import { startPayment, ONLINE } from "../lib/pay";
 import { Hero, Swatch, TagCard, icons, Pic, useToast } from "../ui";
 import PriceBoard from "./PriceBoard";
 
@@ -22,6 +23,8 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
   const [open, setOpen] = useState(null);
   const [cat, setCat] = useState("all");
   const [wantQty, setWantQty] = useState("50");
+  const [wantUnit, setWantUnit] = useState("");
+  // a want can be in the item's own units: buttons by the gross, chindi by the sack...
   useBack(!!open, () => setOpen(null));                      // back closes the item sheet
   useBack(!!res, () => { setQ(""); setRes(null); });         // then clears the search
 
@@ -49,11 +52,13 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
   const near = myCity ? listings.filter(l => (l.area || "").replace(/\s/g, "").startsWith(myCity) && l.sellerId !== uid).slice(0, 8) : [];
   const myWants = wants.filter(w => w.buyerId === uid && w.open).map(w => ({ w, found: matchesForWant(w, listings) }));
   const canWant = res && res.fabricIds.length > 0 && ranked.length < 3 && !myWants.some(x => x.w.query === q);
+  const wItem = itemById(res?.fabricIds?.[0]), wUnits = unitsOf(wItem);
+  const wUnit = wUnits.includes(wantUnit) ? wantUnit : wUnits[0];
 
   async function saveWant() {
     if (!needAccount("চাহিদা রাখতে লগইন করুন। মাল এলে আপনাকে জানাব।")) return;
     try {
-      await addWant({ buyerId: uid, buyerName: profile.shop || profile.name, query: q, fabricIds: res.fabricIds.slice(0, 4), kinds: kindsInText(q), qty: Number(wantQty) || 0, area: profile.area || "" });
+      await addWant({ buyerId: uid, buyerName: profile.shop || profile.name, query: q, fabricIds: res.fabricIds.slice(0, 4), kinds: kindsInText(q), qty: Number(wantQty) || 0, unit: wUnit, area: profile.area || "" });
       toast("চাহিদা রাখা হলো। মানানসই মাল এলেই এখানে দেখাবে, আর বিক্রেতারাও জানবেন।");
     } catch (e) { toast("রাখা যায়নি। " + friendly(e)); }
   }
@@ -74,7 +79,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
           {myWants.map(({ w, found }) => (
             <div key={w.id} className={"want" + (found.length ? " hit" : "")}>
               <div>
-                <b>{wantName(w)}{w.qty ? `, ${num(w.qty)} কেজি` : ""}</b>
+                <b>{wantName(w)}{w.qty ? `, ${num(w.qty)} ${unitName(itemById(w.fabricIds?.[0]), w.unit || "kg")}` : ""}</b>
                 <small>{found.length ? `${bn(found.length)}টা নতুন মাল মিলেছে` : "মানানসই মাল এলে এখানে জানাব"}</small>
               </div>
               {found.length > 0 && <button className="chip on" onClick={() => run(w.query)}>দেখুন</button>}
@@ -121,8 +126,9 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         <div className="wantbox">
           <b>মনমতো মাল কম? চাহিদা রেখে যান</b>
           <small>বিক্রেতারা দেখবেন কী খুঁজছেন। মানানসই মাল এলেই আপনাকে দেখাব।</small>
+          {wUnits.length > 1 && <div className="pay want-units">{wUnits.map(u => <button key={u} type="button" className="chip" aria-pressed={wUnit === u} onClick={() => setWantUnit(u)}>{unitName(wItem, u)}</button>)}</div>}
           <div className="row">
-            <label className="qty">কত কেজি<input inputMode="numeric" value={wantQty} onChange={e => setWantQty(e.target.value.replace(/[^\d]/g, ""))} /></label>
+            <label className="qty">কত {unitName(wItem, wUnit)}<input inputMode="numeric" value={wantQty} onChange={e => setWantQty(e.target.value.replace(/[^\d]/g, ""))} /></label>
             <button className="big sm" onClick={saveWant}>চাহিদা রাখুন</button>
           </div>
         </div>
@@ -161,7 +167,12 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
   async function order() {
     if (!needAccount("অর্ডার দিতে লগইন করুন। বিক্রেতা জানবেন কে কিনছেন।")) return;
     setBusy(true);
-    try { await placeOrder(l, buyer, qty, pay); onDone(); } catch (e) { toast(friendly(e)); }
+    try {
+      const id = await placeOrder(l, buyer, qty, pay);
+      // bKash, Nagad or card: go to the payment page now; the order waits in "আমার অর্ডার" if the buyer comes back
+      if (ONLINE.includes(pay)) { toast("টাকা দেওয়ার পেজ খুলছে…"); try { await startPayment(id); return; } catch (e) { toast(e.message); onDone(); } }
+      else onDone();
+    } catch (e) { toast(friendly(e)); }
     setBusy(false);
   }
   return (
@@ -180,12 +191,12 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
         <div className="stepper"><button onClick={() => step(-1)} aria-label="কমান">−</button><output>{num(qty)} {unitOf(l)}</output><button onClick={() => step(1)} aria-label="বাড়ান">+</button></div>
         <h2>পেমেন্ট</h2>
         <div className="pay">
-          {[["bkash", "বিকাশ"], ["nagad", "নগদ"], ["cod", "ক্যাশ অন ডেলিভারি"]].map(([k, v]) => <button key={k} className="chip" aria-pressed={pay === k} onClick={() => setPay(k)}>{v}</button>)}
+          {[["bkash", "বিকাশ"], ["nagad", "নগদ"], ["card", "কার্ড"], ["cod", "ক্যাশ অন ডেলিভারি"]].map(([k, v]) => <button key={k} className="chip" aria-pressed={pay === k} onClick={() => setPay(k)}>{v}</button>)}
         </div>
-        <p className="note">{pay === "cod" ? "কাপড় হাতে পেয়ে কুরিয়ারকে নগদ টাকা দেবেন। কুরিয়ার সেই টাকা বিক্রেতার কাছে পৌঁছে দেবে।" : "টাকা টুকরো-তে জমা থাকবে। কাপড় বুঝে পাওয়ার পর তবেই বিক্রেতা পাবেন। (পরীক্ষামূলক, এখনো আসল টাকা কাটা হয় না)"}</p>
+        <p className="note">{pay === "cod" ? "কাপড় হাতে পেয়ে কুরিয়ারকে নগদ টাকা দেবেন। কুরিয়ার সেই টাকা বিক্রেতার কাছে পৌঁছে দেবে।" : "SSLCommerz-এর নিরাপদ পেজে টাকা দেবেন। টাকা টুকরো-তে জমা থাকবে, কাপড় বুঝে পাওয়ার পর তবেই বিক্রেতা পাবেন। (পরীক্ষামূলক: আসল টাকা কাটা হয় না)"}</p>
         <div className="total"><span>মোট (কুরিয়ার চার্জ আলাদা)</span><span>{money(qty * l.price)}</span></div>
         {l.sellerId === buyer.uid ? <p className="wait">এটা আপনার নিজের লিস্টিং। অন্য অ্যাকাউন্ট থেকে অর্ডার দিয়ে দেখুন।</p> :
-          <button className="big sm" disabled={busy || qty < 1} onClick={order}>অর্ডার অনুরোধ পাঠান</button>}
+          <button className="big sm" disabled={busy || qty < 1} onClick={order}>{ONLINE.includes(pay) ? `অর্ডার দিন ও ${money(qty * l.price)} পরিশোধ করুন` : "অর্ডার অনুরোধ পাঠান"}</button>}
       </div>
     </div>
   );

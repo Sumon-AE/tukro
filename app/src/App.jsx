@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { watchUser, signOut } from "./lib/auth";
-import { getProfile, watchListings, watchOrders, watchWants, watchTrades } from "./lib/store";
+import { getProfile, saveProfile, watchListings, watchOrders, watchWants, watchTrades } from "./lib/store";
+import { buildInbox } from "./lib/inbox";
+import Inbox from "./screens/Inbox";
 import { isLive } from "./lib/firebase";
 import { LoginSheet, ProfileForm } from "./screens/Profile";
 import SellerHome from "./screens/SellerHome";
@@ -14,6 +16,7 @@ import { bn, num } from "./lib/bn";
 import { useBack, exitGuard } from "./lib/back";
 
 // a person, like the profile button in bKash and Nagad
+const BELL = <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.4 15.5a2.5 2.5 0 0 0 4.8 0Z" fill="currentColor"/></svg>;
 const PERSON = <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.8 21c.6-4.4 4-7 8.2-7s7.6 2.6 8.2 7z" fill="currentColor"/></svg>;
 
 // small helper for remembered choices; localStorage keeps them on this phone, sessionStorage for this visit only.
@@ -43,6 +46,7 @@ export default function App() {
   const [guest, setGuest] = useState(() => store.get("tukro-guest", true) === "1"); // looking around without an account, this visit only
   const [lastRole, setLastRole] = useState(() => store.get("tukro-last-role"));     // someone has signed in on this phone before
   const [skipProfile, setSkipProfile] = useState(false);
+  const [seenShown, setSeenShown] = useState(0);     // when the inbox was opened before this time (to mark new notes)
   const [sellCat, setSellCat] = useState("fabric");  // which kind of item the seller is listing
   const [listings, setListings] = useState([]);
   const [sellOrders, setSellOrders] = useState([]);
@@ -99,6 +103,17 @@ export default function App() {
     setEditing(false); setAfter(null); setLogin(null); setGuest(false); store.set("tukro-guest", null, true);
   }, [signedIn, user]);
   const home = role === "seller" ? "home" : "buy";
+  // back from the payment page: say how it went and show the order
+  useEffect(() => {
+    if (!signedIn) return;
+    const q = new URLSearchParams(location.search);
+    const msg = q.has("paid") ? "টাকা জমা হয়েছে, ধন্যবাদ! বিক্রেতা এখন মাল পাঠাবেন। (পরীক্ষামূলক পেমেন্ট)"
+      : q.has("paycancel") ? "পেমেন্ট বাতিল করেছেন। অর্ডারটা “আমার অর্ডার”-এ আছে, পরে টাকা দিতে পারবেন।"
+      : q.has("payfail") ? "পেমেন্ট হয়নি। “আমার অর্ডার” থেকে আবার চেষ্টা করুন।" : "";
+    if (!msg) return;
+    toast(msg); pickRole("buyer"); setScreen("myorders");
+    history.replaceState(null, "", location.pathname);
+  }, [signedIn]);
   // the phone's back button: closes a sheet, then an inner screen, then home; a guest goes back to
   // the front door; on home (or the door) it asks before leaving the app
   useBack(guest && !signedIn, leaveGuest);
@@ -141,6 +156,16 @@ export default function App() {
     </div>
   );
   const guestProfile = profile || { name: "", area: "", shop: "" };
+  // the inbox: news for this side, and how many are new since the bell was last opened
+  const inbox = signedIn ? buildInbox({ role, uid: user.uid, orders: role === "seller" ? sellOrders : buyOrders, wants, listings, notify: profile?.notify || {} }) : [];
+  const unread = inbox.filter(n => n.t > (profile?.seenAt || 0)).length;
+  const openInbox = () => {
+    setEditing(false); setSeenShown(profile?.seenAt || 0); setScreen("inbox");
+    const seenAt = Date.now() / 1000;
+    if (profile) { setProfile(p => ({ ...p, seenAt })); saveProfile(user.uid, { seenAt }).catch(() => {}); }
+  };
+  const setNotify = notify => { if (!profile) return; setProfile(p => ({ ...p, notify })); saveProfile(user.uid, { notify }).catch(() => {}); };
+  const goFrom = g => g?.startsWith("sell:") ? startSell(g.slice(5)) : setScreen(g || home);
   // three numbers on the profile page, from this person's own listings and orders
   const kgDone = list => list.filter(o => o.status >= 4 && (o.unit || "kg") === "kg").reduce((n, o) => n + (Number(o.qty) || 0), 0);
   const profileStats = role === "seller"
@@ -151,6 +176,8 @@ export default function App() {
       <header className="top">
         <button className="brand" onClick={() => { setEditing(false); setScreen(home); }} aria-label="টুকরো, হোমে যান">টুকরো</button>
         <span className={"side side-" + role}>{role === "seller" ? "বিক্রেতা" : "ক্রেতা"}</span>
+        {signedIn && <button className="bell-btn" onClick={openInbox} aria-label={unread ? `নোটিফিকেশন, ${bn(unread)}টা নতুন` : "নোটিফিকেশন"}>
+          {BELL}{unread > 0 && <span className="dot">{unread > 9 ? "৯+" : bn(unread)}</span>}</button>}
         {signedIn ? <button className="me-btn" onClick={() => setEditing(true)} aria-label="আমার প্রোফাইল">
             {user.photo ? <img src={user.photo} alt="" referrerPolicy="no-referrer" /> : PERSON}</button>
           : <button className="login-btn" onClick={() => needAccount(undefined, "header")}>লগইন</button>}
@@ -173,6 +200,7 @@ export default function App() {
             {screen === "orders" && <><h1>অর্ডার</h1><Orders orders={sellOrders} view="seller" /></>}
             {screen === "dash" && <Dashboard listings={mine} orders={sellOrders} all={listings} trades={trades} onOrders={() => setScreen("orders")} />}
             {screen === "buy" && <Buy listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} wants={wants} needAccount={needAccount} />}
+            {screen === "inbox" && <Inbox items={inbox} seenAt={seenShown} role={role} notify={profile?.notify || {}} onGo={goFrom} onNotify={setNotify} />}
             {screen === "myorders" && <><h1>আমার অর্ডার</h1><Orders orders={buyOrders} view="buyer" /></>}
           </>}
         </section>

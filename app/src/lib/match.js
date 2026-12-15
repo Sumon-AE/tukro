@@ -43,7 +43,13 @@ export function rankListings(listings, opts) {
 /** Open buyer wants that a seller's item could fill */
 export function wantsFor(itemId, wants, uid) {
   const w = wants.filter(x => x.open && x.buyerId !== uid && (x.fabricIds || []).includes(itemId));
-  return { count: w.length, qty: w.reduce((s, x) => s + (Number(x.qty) || 0), 0), wants: w };
+  return { count: w.length, qty: w.reduce((s, x) => s + (Number(x.qty) || 0), 0), qtyBy: qtyByUnit(w), wants: w };
+}
+// a want can be in kg, gross, pieces...: add up each unit on its own
+export function qtyByUnit(ws) {
+  const by = {};
+  ws.forEach(x => { const q = Number(x.qty) || 0; if (q) by[x.unit || "kg"] = (by[x.unit || "kg"] || 0) + q; });
+  return by;
 }
 
 /** Listings that arrived for a buyer's want (newer than the want, matching item, enough stock left) */
@@ -57,9 +63,9 @@ export function matchesForWant(want, listings) {
 export function demandBoard(wants, uid) {
   const by = {};
   wants.filter(w => w.open && w.buyerId !== uid).forEach(w => (w.fabricIds || []).slice(0, 2).forEach(id => {
-    by[id] = by[id] || { id, buyers: new Set(), qty: 0, products: new Set() };
-    by[id].buyers.add(w.buyerId); by[id].qty += Number(w.qty) || 0; if (w.query) by[id].products.add(w.query);
+    by[id] = by[id] || { id, buyers: new Set(), qty: 0, list: [], products: new Set() };
+    by[id].buyers.add(w.buyerId); by[id].qty += Number(w.qty) || 0; by[id].list.push(w); if (w.query) by[id].products.add(w.query);
   }));
-  return Object.values(by).map(d => ({ ...d, buyers: d.buyers.size, products: [...d.products] }))
+  return Object.values(by).map(d => ({ ...d, buyers: d.buyers.size, products: [...d.products], qtyBy: qtyByUnit(d.list) }))
     .sort((a, b) => b.buyers - a.buyers || b.qty - a.qty);
 }
