@@ -19,6 +19,7 @@ export function buildInbox({ role, uid, orders = [], wants = [], listings = [], 
   if (role === "seller") {
     orders.forEach(o => {
       add(o.id + ":0", sec(o.createdAt), "order", "নতুন অর্ডার এসেছে", `${o.buyerName || "ক্রেতা"}: ${what(o)}, ${money(o.total)}`, "orders");
+      if (o.paid) add(o.id + ":paid", sec(o.paidAt), "money", "ক্রেতা টাকা দিয়েছেন", `${what(o)}, ${money(o.total)} টুকরো-তে জমা। এখন মাল পাঠান।`, "orders");
       if (o.status >= 3) add(o.id + ":3", sec(o.at3), "check", "ক্রেতা মাল হাতে পেয়েছেন", `${what(o)}। টাকা বুঝে পেলে “টাকা পেয়েছি” চাপুন।`, "orders");
       if (o.status >= 4) add(o.id + ":4", sec(o.at4), "money", "লেনদেন সম্পন্ন", `${what(o)}। আপনি পেলেন ${money(payoutOf(o))}।`, "orders");
     });
@@ -39,6 +40,10 @@ export function buildInbox({ role, uid, orders = [], wants = [], listings = [], 
     }
   } else {
     orders.forEach(o => {
+      const online = ["bkash", "nagad", "card"].includes(o.pay);
+      add(o.id + ":0", sec(o.createdAt), "order", "অর্ডার পাঠানো হয়েছে",
+        `${what(o)}। ` + (online && !o.paid && o.fee != null && o.status === 0 ? "টাকা দেওয়া বাকি: “আমার অর্ডার” থেকে পরিশোধ করুন।" : "বিক্রেতার উত্তরের অপেক্ষায়।"), "myorders");
+      if (o.paid) add(o.id + ":paid", sec(o.paidAt), "money", "টাকা জমা হয়েছে", `${what(o)}, ${money(o.total)}। মাল হাতে পাওয়া পর্যন্ত টাকা টুকরো-তে থাকবে।`, "myorders");
       if (o.status >= 1) add(o.id + ":1", sec(o.at1), "check", "বিক্রেতা অর্ডার নিয়েছেন", `${what(o)}। শিগগির কুরিয়ারে পাঠাবেন।`, "myorders");
       if (o.status >= 2) add(o.id + ":2", sec(o.at2), "truck", "মাল কুরিয়ারে দেওয়া হয়েছে", `${what(o)}। হাতে পেলে “মাল পেয়েছি” চাপুন।`, "myorders");
       if (o.status >= 4) add(o.id + ":4", sec(o.at4), "money", "লেনদেন সম্পন্ন", `${what(o)}। ধন্যবাদ!`, "myorders");

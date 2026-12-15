@@ -28,7 +28,7 @@ const store = {
 
 const TABS = {
   seller: [{ id: "home", label: "হোম", icon: icons.home }, { id: "orders", label: "অর্ডার", icon: icons.orders }, { id: "dash", label: "হিসাব", icon: icons.dash }],
-  buyer: [{ id: "buy", label: "বাজার", icon: icons.buy }, { id: "myorders", label: "আমার অর্ডার", icon: icons.orders }]
+  buyer: [{ id: "buy", label: "হোম", icon: icons.home }, { id: "market", label: "বাজার", icon: icons.buy }, { id: "myorders", label: "আমার অর্ডার", icon: icons.orders }]
 };
 
 export default function App() {
@@ -199,7 +199,8 @@ export default function App() {
             {screen === "sell" && ready && <Sell profile={profile} uid={user.uid} cat={sellCat} setCat={setSellCat} onBack={() => setScreen("home")} listings={listings} trades={trades} wants={wants} />}
             {screen === "orders" && <><h1>অর্ডার</h1><Orders orders={sellOrders} view="seller" /></>}
             {screen === "dash" && <Dashboard listings={mine} orders={sellOrders} all={listings} trades={trades} onOrders={() => setScreen("orders")} />}
-            {screen === "buy" && <Buy listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} wants={wants} needAccount={needAccount} />}
+            {screen === "buy" && <Buy listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} wants={wants} needAccount={needAccount} onMarket={() => setScreen("market")} />}
+            {screen === "market" && <Buy view="market" listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} wants={wants} needAccount={needAccount} />}
             {screen === "inbox" && <Inbox items={inbox} seenAt={seenShown} role={role} notify={profile?.notify || {}} onGo={goFrom} onNotify={setNotify} />}
             {screen === "myorders" && <><h1>আমার অর্ডার</h1><Orders orders={buyOrders} view="buyer" /></>}
           </>}
@@ -210,7 +211,7 @@ export default function App() {
         <nav className="nav" aria-label="প্রধান মেনু" style={{ gridTemplateColumns: `repeat(${TABS[role].length + (role === "seller" ? 1 : 0)},1fr)` }}>
           {TABS[role].map((t, i) => (<Fragment key={t.id}>
             {role === "seller" && i === 1 && <button className="fab" onClick={() => startSell("fabric")} aria-label="ছবি তুলে বিক্রি করুন"><span>{icons.camera}</span>বিক্রি</button>}
-            <button aria-current={screen === t.id} onClick={() => setScreen(t.id)}>
+            <button aria-current={screen === t.id} onClick={() => { setEditing(false); if (screen === t.id) scroller.current?.scrollTo({ top: 0, behavior: "smooth" }); setScreen(t.id); }}>
               <span className="nav-ic">{t.icon}
                 {t.id === "orders" && sellerTodo > 0 && <i className="count">{bn(sellerTodo)}</i>}
                 {t.id === "myorders" && buyerTodo > 0 && <i className="count">{bn(buyerTodo)}</i>}

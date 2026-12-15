@@ -2,7 +2,7 @@ import { useState } from "react";
 import { advanceOrder, declineOrder, friendly } from "../lib/store";
 import { bn, money, num } from "../lib/bn";
 import { Pic, useToast } from "../ui";
-import { itemById, unitOf } from "../data/fabrics";
+import { itemById, unitOf, kgEquiv } from "../data/fabrics";
 import { orderFee, payoutOf } from "../lib/fee";
 import { startPayment, ONLINE } from "../lib/pay";
 
@@ -82,6 +82,9 @@ function Order({ o, view }) {
 
 export default function Orders({ orders, view }) {
   const [showDone, setShowDone] = useState(false);
+  // the whole history stays here: every finished deal, with the money and kilos added up
+  const done = orders.filter(o => o.status >= 4);
+  const doneKg = done.reduce((n, o) => n + kgEquiv(o), 0);
   if (!orders.length) return <div className="empty">{view === "buyer" ? "এখনো কোনো অর্ডার দেননি। “বাজার” থেকে পছন্দের মাল বেছে অর্ডার দিন।" : "এখনো কোনো অর্ডার আসেনি। মাল বাজারে তুললে ক্রেতারা এখানে অর্ডার দেবেন।"}</div>;
   const t = o => o.createdAt?.seconds || 0;
   const mine = o => o.status >= 0 && o.status < 4 && actor[o.status] === view;
@@ -97,7 +100,8 @@ export default function Orders({ orders, view }) {
     {todo.length > 0 && <><div className="sec"><h2>আপনার কাজ বাকি</h2><span className="sec-note">{bn(todo.length)}টা</span></div>{todo.map(o => <Order key={o.id} o={o} view={view} />)}</>}
     {going.length > 0 && <><div className="sec"><h2>চলছে</h2><span className="sec-note">{bn(going.length)}টা</span></div>{going.map(o => <Order key={o.id} o={o} view={view} />)}</>}
     {closed.length > 0 && <>
-      <button className="sec sec-btn" onClick={() => setShowDone(s => !s)} aria-expanded={showDone}><h2>শেষ হয়েছে</h2><span className="sec-note">{bn(closed.length)}টা {showDone ? "▲" : "▼"}</span></button>
+      <button className="sec sec-btn" onClick={() => setShowDone(s => !s)} aria-expanded={showDone}><h2>আগের অর্ডার</h2><span className="sec-note">{bn(closed.length)}টা {showDone ? "▲" : "▼"}</span></button>
+      {done.length > 0 && <p className="ord-history">এ পর্যন্ত {bn(done.length)}টা লেনদেন সম্পন্ন · মোট {money(done.reduce((n, o) => n + (Number(o.total) || 0), 0))}{doneKg > 0 ? ` · ${num(doneKg)} কেজি ঝুট ${view === "buyer" ? "কাজে লাগালেন" : "বিক্রি করলেন"}` : ""}</p>}
       {showDone && closed.map(o => <Order key={o.id} o={o} view={view} />)}
     </>}
   </>;

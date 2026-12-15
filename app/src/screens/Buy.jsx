@@ -15,7 +15,7 @@ const PRODUCTS = [["বাচ্চাদের জামা", "frock"], ["শ�
   ["ব্যাগ", "bag"], ["জ্যাকেট-হুডি", "hoodie"], ["বোতাম, চেইন", "acc"], ["বালিশের ভরাট", "bed"]];
 const catOf = l => l.cat || itemById(l.fabricId)?.cat || "fabric";
 
-export default function Buy({ listings, profile, uid, trades = [], wants = [], needAccount = () => true }) {
+export default function Buy({ listings, profile, uid, trades = [], wants = [], needAccount = () => true, view = "home", onMarket }) {
   const toast = useToast();
   const [q, setQ] = useState("");
   const [res, setRes] = useState(null);   // {fabricIds, mode, why_bn}
@@ -24,6 +24,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
   const [cat, setCat] = useState("all");
   const [wantQty, setWantQty] = useState("50");
   const [wantUnit, setWantUnit] = useState("");
+  const [sort, setSort] = useState("new");                   // the market page: newest, best price, or nearest first
   // a want can be in the item's own units: buttons by the gross, chindi by the sack...
   useBack(!!open, () => setOpen(null));                      // back closes the item sheet
   useBack(!!res, () => { setQ(""); setRes(null); });         // then clears the search
@@ -61,6 +62,32 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
       await addWant({ buyerId: uid, buyerName: profile.shop || profile.name, query: q, fabricIds: res.fabricIds.slice(0, 4), kinds: kindsInText(q), qty: Number(wantQty) || 0, unit: wUnit, area: profile.area || "" });
       toast("চাহিদা রাখা হলো। মানানসই মাল এলেই এখানে দেখাবে, আর বিক্রেতারাও জানবেন।");
     } catch (e) { toast("রাখা যায়নি। " + friendly(e)); }
+  }
+
+  const sheet = open && <OrderSheet l={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} needAccount={needAccount} />;
+
+  if (view === "market") {
+    // The market: every lot on sale, by kind, sorted the way the buyer wants
+    const price = l => { const m = marketPrice(l.fabricId, { listings, trades, size: l.size, grade: l.grade, area: l.area, excludeId: l.id, unit: l.unit, kind: l.kind }); return m ? l.price / m.mid : 9; };
+    const near = l => myCity && (l.area || "").replace(/\s/g, "").startsWith(myCity) ? 0 : 1;
+    const t = l => l.createdAt?.seconds || 0;
+    const list = [...ranked].sort(sort === "cheap" ? (a, b) => price(a.l) - price(b.l)
+      : sort === "near" ? (a, b) => near(a.l) - near(b.l) || t(b.l) - t(a.l) : (a, b) => t(b.l) - t(a.l));
+    return (
+      <section className="market">
+        <div className="market-head"><h1>বাজার</h1><span className="sec-note">{bn(list.length)}টা মাল বিক্রি হচ্ছে</span></div>
+        <div className="tabs" role="group" aria-label="কী ধরনের মাল">
+          {[{ id: "all", bn: "সব" }, ...CATS].map(c => <button key={c.id} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.bn}</button>)}
+        </div>
+        <div className="pay sort-chips" role="group" aria-label="সাজান">
+          {[["new", "নতুন আগে"], ["cheap", "ভালো দাম আগে"], ["near", "আমার এলাকা আগে"]].map(([k, v]) =>
+            <button key={k} className="chip" aria-pressed={sort === k} onClick={() => setSort(k)}>{v}</button>)}
+        </div>
+        {list.length === 0 ? <div className="empty">এই ধরনের মাল এখন বাজারে নেই। হোম থেকে খুঁজে চাহিদা রেখে যান, মাল এলে জানাব।</div> :
+          <div className="grid">{list.map(({ l, deal }) => <TagCard key={l.id} l={l} mine={l.sellerId === uid} deal={deal} onClick={() => setOpen(l)} />)}</div>}
+        {sheet}
+      </section>
+    );
   }
 
   return (
@@ -141,16 +168,17 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         <div className="rail">{near.map(l => <TagCard key={l.id} l={l} mine={l.sellerId === uid} onClick={() => setOpen(l)} />)}</div>
       </>}
 
-      <div className="tabs" role="group" aria-label="কী ধরনের মাল">
+      {!res && <button className="todo-card to-market" onClick={onMarket}><Pic name="shop" size={28} /><span><b>বাজারের সব মাল দেখুন</b><small>{bn(listings.length)}টা মাল বিক্রি হচ্ছে, ধরন আর দাম দিয়ে সাজানো যায়</small></span><span className="cc-go" aria-hidden="true">›</span></button>}
+      {res && <div className="tabs" role="group" aria-label="কী ধরনের মাল">
         {[{ id: "all", bn: "সব" }, ...CATS].map(c => <button key={c.id} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.bn}</button>)}
-      </div>
-      {ranked.length === 0 ? <div className="empty">এই মুহূর্তে মানানসই মাল নেই। উপরে চাহিদা রেখে যান, বা অন্য কিছু খুঁজুন।</div> :
+      </div>}
+      {!res ? null : ranked.length === 0 ? <div className="empty">এই মুহূর্তে মানানসই মাল নেই। উপরে চাহিদা রেখে যান, বা অন্য কিছু খুঁজুন।</div> :
         <div className="grid">{ranked.map(({ l, why, best, deal }) => (
           <div key={l.id} className={"slot" + (best ? " best" : "")}>
             {best && <span className="best-tag">সেরা মিল</span>}
             <TagCard l={l} mine={l.sellerId === uid} deal={deal} note={why.join(" · ")} onClick={() => setOpen(l)} />
           </div>))}</div>}
-      {open && <OrderSheet l={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} needAccount={needAccount} />}
+      {sheet}
     </>
   );
 }

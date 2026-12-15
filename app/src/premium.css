@@ -701,3 +701,8 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .app .ord-money .paid.yes{color:var(--ok)}
 .app .ord-money .paid.no{color:var(--alert)}
 .app .pay-now{margin-bottom:8px;background:var(--ok)}
+/* the market page for buyers */
+.app .market-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.app .sort-chips{margin:8px 0 12px}
+.app .to-market{margin-top:14px}
+.app .ord-history{margin:-2px 0 10px;font-size:13px;color:var(--muted)}
