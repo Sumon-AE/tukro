@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { fabrics, itemById, CATS, unitOf } from "../data/fabrics";
+import { fabrics, itemById, CATS, unitOf, kindsInText, fullName } from "../data/fabrics";
 import { searchFabrics } from "../lib/ai";
 import { placeOrder, addWant, closeWant, friendly } from "../lib/store";
 import { marketPrice, isDeal } from "../lib/market";
@@ -29,7 +29,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
     setQ(text);
     if (!text.trim()) return setRes(null);
     setBusy(true);
-    try { const r = await searchFabrics(text); setRes({ ...r, fabricIds: Array.isArray(r?.fabricIds) ? r.fabricIds : [] }); }
+    try { const r = await searchFabrics(text); setRes({ ...r, q: text, fabricIds: Array.isArray(r?.fabricIds) ? r.fabricIds : [] }); }
     catch { setRes({ fabricIds: [], mode: "none" }); }
     setBusy(false);
   }
@@ -38,8 +38,8 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
     let pool = cat === "all" ? listings : listings.filter(l => catOf(l) === cat);
     const ids = res?.fabricIds || [];
     if (ids.length) pool = pool.filter(l => ids.includes(l.fabricId));
-    if (!ids.length) return pool.map(l => ({ l, why: [], deal: isDeal(l, marketPrice(l.fabricId, { listings, trades, size: l.size, grade: l.grade, area: l.area, excludeId: l.id })) }));
-    const r = rankListings(pool, { fabricIds: ids, area: profile.area, qty: Number(wantQty) || 10, listings, trades });
+    if (!ids.length) return pool.map(l => ({ l, why: [], deal: isDeal(l, marketPrice(l.fabricId, { listings, trades, size: l.size, grade: l.grade, area: l.area, excludeId: l.id, unit: l.unit, kind: l.kind })) }));
+    const r = rankListings(pool, { fabricIds: ids, area: profile.area, qty: Number(wantQty) || 10, listings, trades, kinds: kindsInText(res?.q) });
     // the buyer's own stock is never a "best match" for them: keep it at the end
     return [...r.filter(x => x.l.sellerId !== uid), ...r.filter(x => x.l.sellerId === uid).map(x => ({ ...x, best: false, why: [] }))];
   }, [listings, trades, res, cat, profile.area, wantQty, uid]);
@@ -53,7 +53,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
   async function saveWant() {
     if (!needAccount("চাহিদা রাখতে লগইন করুন। মাল এলে আপনাকে জানাব।")) return;
     try {
-      await addWant({ buyerId: uid, buyerName: profile.shop || profile.name, query: q, fabricIds: res.fabricIds.slice(0, 4), qty: Number(wantQty) || 0, area: profile.area || "" });
+      await addWant({ buyerId: uid, buyerName: profile.shop || profile.name, query: q, fabricIds: res.fabricIds.slice(0, 4), kinds: kindsInText(q), qty: Number(wantQty) || 0, area: profile.area || "" });
       toast("চাহিদা রাখা হলো। মানানসই মাল এলেই এখানে দেখাবে, আর বিক্রেতারাও জানবেন।");
     } catch (e) { toast("রাখা যায়নি। " + friendly(e)); }
   }
@@ -74,7 +74,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
           {myWants.map(({ w, found }) => (
             <div key={w.id} className={"want" + (found.length ? " hit" : "")}>
               <div>
-                <b>{w.query}{w.qty ? `, ${bn(w.qty)} কেজি` : ""}</b>
+                <b>{wantName(w)}{w.qty ? `, ${num(w.qty)} কেজি` : ""}</b>
                 <small>{found.length ? `${bn(found.length)}টা নতুন মাল মিলেছে` : "মানানসই মাল এলে এখানে জানাব"}</small>
               </div>
               {found.length > 0 && <button className="chip on" onClick={() => run(w.query)}>দেখুন</button>}
@@ -142,8 +142,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         <div className="grid">{ranked.map(({ l, why, best, deal }) => (
           <div key={l.id} className={"slot" + (best ? " best" : "")}>
             {best && <span className="best-tag">সেরা মিল</span>}
-            <TagCard l={l} mine={l.sellerId === uid} deal={deal || why.includes("বাজারদরের চেয়ে কম")} onClick={() => setOpen(l)} />
-            {why.length > 0 && <small className="why">{why.join(" · ")}</small>}
+            <TagCard l={l} mine={l.sellerId === uid} deal={deal} note={why.join(" · ")} onClick={() => setOpen(l)} />
           </div>))}</div>}
       {open && <OrderSheet l={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} needAccount={needAccount} />}
     </>
@@ -153,10 +152,12 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
 function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
   const toast = useToast();
   const f = itemById(l.fabricId);
-  const [qty, setQty] = useState(Math.min(10, l.kgLeft));
+  // one tap adds a sensible amount for how it is sold: 5 kg, 1 gross, 50 pieces, 1 sack...
+  const by = { kg: 5, gaz: 10, gross: 1, dozen: 5, piece: 50, cone: 10, roll: 1, bosta: 1 }[l.unit || itemById(l.fabricId)?.unit] || 5;
+  const [qty, setQty] = useState(Math.min(by * 2, l.kgLeft));
   const [pay, setPay] = useState("cod");
   const [busy, setBusy] = useState(false);
-  const step = n => setQty(q => Math.max(5 > l.kgLeft ? 1 : 5, Math.min(l.kgLeft, q + n)));
+  const step = n => setQty(q => Math.max(Math.min(by, l.kgLeft), Math.min(l.kgLeft, q + n * by)));
   async function order() {
     if (!needAccount("অর্ডার দিতে লগইন করুন। বিক্রেতা জানবেন কে কিনছেন।")) return;
     setBusy(true);
@@ -176,7 +177,7 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
         </dl>
         {f && <p className="uses">বানানো যায়: {f.uses.join(", ")}</p>}
         <h2 style={{ marginTop: 14 }}>কত {unitOf(l)}?</h2>
-        <div className="stepper"><button onClick={() => step(-5)} aria-label="কমান">−</button><output>{num(qty)} {unitOf(l)}</output><button onClick={() => step(5)} aria-label="বাড়ান">+</button></div>
+        <div className="stepper"><button onClick={() => step(-1)} aria-label="কমান">−</button><output>{num(qty)} {unitOf(l)}</output><button onClick={() => step(1)} aria-label="বাড়ান">+</button></div>
         <h2>পেমেন্ট</h2>
         <div className="pay">
           {[["bkash", "বিকাশ"], ["nagad", "নগদ"], ["cod", "ক্যাশ অন ডেলিভারি"]].map(([k, v]) => <button key={k} className="chip" aria-pressed={pay === k} onClick={() => setPay(k)}>{v}</button>)}
@@ -189,3 +190,6 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
     </div>
   );
 }
+
+// A want is shown by the items it stands for ("ডেনিম"), not by what the buyer happened to type ("denim")
+const wantName = w => { const kindOf = it => (w.kinds || []).find(k => k.startsWith(it.kinds + ":"))?.split(":")[1]; const names = (w.fabricIds || []).map(itemById).filter(Boolean).map(it => fullName(it, kindOf(it))); return names.length ? names.slice(0, 2).join(", ") + (names.length > 2 ? " …" : "") : w.query; };

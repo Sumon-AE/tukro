@@ -1,6 +1,6 @@
 // AI calls. Each one tries the server (/api, which holds the Gemini key) and falls back to
 // simple on-device rules, so the app keeps working without a network or before the keys are set.
-import { fabrics, items, itemById, suggestPrice } from "../data/fabrics.js";
+import { fabrics, items, itemById, suggestPrice, kindsInText } from "../data/fabrics.js";
 import { parseBnNumber, toLatin } from "./bn.js";
 
 // Every AI call gives up after 25 seconds, so a slow network never leaves the screen spinning
@@ -40,7 +40,7 @@ function build(own, server) {
   const f = itemById(d.fabricId);
   const size = server?.size || "large", grade = server?.grade || "B";
   return {
-    ...d, color: server?.color || "", size, grade, fabricBn: f?.bn,
+    ...d, color: server?.color || "", size, grade, fabricBn: f?.bn, kind: server?.kind && server.kind !== "none" ? server.kind : "",
     price: f ? suggestPrice(f.id, size, grade) : null, serverDone: !!server,
     own: own ? own.slice(0, 3) : null, server: server ? { fabricId: server.fabricId, confidence: server.confidence } : null
   };
@@ -71,32 +71,40 @@ export async function classifyPhoto(dataUrl, onUpdate = () => {}) {
 }
 
 /* ---------- 2. quantity, price and place from Bangla speech ---------- */
-// Gemini turns speech into text; our own parser checks the trader's units (মণ = 40 kg, গজ) on top.
-export async function parseSpeech({ audio, text }) {
+// Gemini turns speech into text and finds the quantity, its unit and the price; our own parser checks the
+// trader's units on top (মণ = 40 kg, গজ, গ্রোস, ডজন, পিস, কোন). units: what this item can be sold in.
+// Returns { transcript, qty, unit, price, area }, with a quantity in মণ already turned into kg.
+export async function parseSpeech({ audio, text, units = ["kg"] }) {
   try {
-    const r = await post("/api/voice", { audio, text });
-    const mine = r.transcript ? extractLocal(r.transcript) : {};
-    if (/মণ|মন\s|maund/i.test(r.transcript || "") && mine.kg) r.kg = mine.kg; // "দুই মণ" -> 80 kg
-    return { ...r, kg: r.kg ?? mine.kg, price: r.price ?? mine.price, area: r.area || mine.area, source: "server" };
+    const r = await post("/api/voice", { audio, text, units });
+    const mine = r.transcript ? extractLocal(r.transcript, units) : {};
+    let qty = r.qty ?? r.kg ?? null, unit = r.unit || (r.qty == null && r.kg != null ? "kg" : null);
+    if (unit === "maund") { qty = qty * 40; unit = "kg"; }
+    if (/মণ|মন\s|maund/i.test(r.transcript || "") && mine.unit === "kg" && mine.qty) { qty = mine.qty; unit = "kg"; } // "দুই মণ" -> 80 kg
+    return { transcript: r.transcript, qty: qty ?? mine.qty, unit: unit || mine.unit, price: r.price ?? mine.price, area: r.area || mine.area, source: "server" };
   }
-  catch { return text ? { ...extractLocal(text), transcript: text, source: "local" } : null; }
+  catch { return text ? { ...extractLocal(text, units), transcript: text, source: "local" } : null; }
 }
 const AREAS = ["মিরপুর", "আশুলিয়া", "সাভার", "গাজীপুর", "টঙ্গী", "নারায়ণগঞ্জ", "উত্তরা", "কেরানীগঞ্জ", "বোর্ডবাজার", "কালিয়াকৈর"];
-export function extractLocal(t) {
+// spoken unit words -> our units
+const UNIT_WORDS = [[/^(কেজি|kg)/i, "kg"], [/^(গজ|gaz|yard)/i, "gaz"], [/^(গ্রোস|গ্রস|gross)/i, "gross"], [/^(ডজন|বক্স|dozen|box)/i, "dozen"], [/^(পিস|piece|pcs)/i, "piece"], [/^(কোন|cone)/i, "cone"], [/^(রোল|roll)/i, "roll"], [/^(বস্তা|bosta|sack)/i, "bosta"]];
+const unitWord = w => (UNIT_WORDS.find(([re]) => re.test(w || "")) || [])[1] || null;
+export function extractLocal(t, units = ["kg"]) {
   const words = t.replace(/[,।]/g, " ").split(/\s+/);
-  let kg = null, price = null, area = null;
+  let qty = null, unit = null, price = null, area = null;
   words.forEach((w, i) => {
     const n = parseBnNumber(w);
     if (n == null) return;
-    const near = words.slice(i + 1, i + 3).join(" ");
-    const before = words.slice(Math.max(0, i - 2), i).join(" ");
-    if (/মণ|মন$|maund/i.test(words[i + 1] || "") && kg == null) kg = n * 40;   // 1 মণ = 40 kg
-    else if (/কেজি|kg|গজ/i.test(near) && !/টাকা/.test(near) && kg == null && !/কেজি|গজ/.test(before)) kg = n;
-    else if (/টাকা|tk/i.test(near) || /কেজি|গজ|মণ/.test(before)) price = n;
+    const next = words[i + 1] || "", near = words.slice(i + 1, i + 3).join(" ");
+    const prev = unitWord(words[i - 1]) || unitWord(words[i - 2]);
+    if (/^(মণ|মন|maund)/i.test(next) && qty == null) { qty = n * 40; unit = "kg"; }          // 1 মণ = 40 kg
+    else if (unitWord(next) && !/টাকা/.test(near) && qty == null && !prev) { qty = n; unit = unitWord(next); }
+    else if (/টাকা|tk/i.test(near) || prev || /মণ|মন/.test(words[i - 1] || "")) price = n;
   });
+  if (qty != null && !unit) unit = units[0];
   const a = AREAS.find(x => t.includes(x));
   if (a) { const m = t.match(new RegExp(a + "\\s*([০-৯\\d]+|দশ|এগারো|বারো|এক|দুই)?")); area = a + (m && m[1] ? " " + (parseBnNumber(m[1]) ?? m[1]) : ""); }
-  return { kg, price, area: area ? toLatin(area).replace(/\d+/g, d => d.replace(/\d/g, x => "০১২৩৪৫৬৭৮৯"[x])) : null };
+  return { qty, unit, kg: unit === "kg" ? qty : null, price, area: area ? toLatin(area).replace(/\d+/g, d => d.replace(/\d/g, x => "০১২৩৪৫৬৭৮৯"[x])) : null };
 }
 
 /* ---------- 3. buyer search: what they want to make, or a fabric name ---------- */
@@ -107,12 +115,15 @@ export const alias = {
   linen: ["লিনেন", "লিলেন", "linen", "lilen"], fleece: ["ফ্লিস", "টেরি", "fleece", "terry", "flis"], pique: ["পিকে", "pique", "pk"],
   rayon: ["রেয়ন", "ভিসকস", "rayon", "viscose"], cambric: ["ক্যামব্রিক", "cambric"], twill: ["টুইল", "twill"],
   satin: ["সাটিন", "satin"], muslin: ["মসলিন", "হাফ-সিল্ক", "muslin"], khadi: ["খাদি", "খদ্দর", "khadi", "khaddar"], net: ["নেট", "টিস্যু", "net", "tissue"],
-  acc_button: ["বোতাম", "button", "botam"], acc_zipper: ["চেইন", "জিপার", "zipper", "zip", "chain", "chen"], acc_lace: ["লেস", "lace", "les"],
-  acc_thread: ["সুতা", "thread", "suta"], acc_label: ["লেবেল", "ট্যাগ", "label", "tag"],
-  scrap_small: ["গুড়া", "ভরাট", "filling", "gura"], scrap_mid: ["চিন্দি", "ছাঁট", "chindi", "chhat", "rag", "জুট"], scrap_big: ["প্যানেল", "জোড়াতালি", "panel", "patchwork"]
+  acc_button: ["বোতাম", "button", "botam"], acc_button_metal: ["বোতাম", "button", "botam", "জিন্সের বোতাম", "মেটাল বোতাম", "jeans button", "রিভেট", "rivet", "স্ন্যাপ", "snap"],
+  acc_zipper: ["চেইন", "জিপার", "zipper", "zip", "chain", "chen"], acc_zipper_metal: ["চেইন", "জিপার", "zipper", "zip", "chain", "chen"],
+  acc_zipper_roll: ["রোল চেইন", "রানার", "runner", "zipper roll"], acc_lace: ["লেস", "পাইপিং", "lace", "les", "piping"],
+  acc_thread: ["সুতা", "thread", "suta", "কোন"], acc_label: ["লেবেল", "ট্যাগ", "label", "tag"],
+  scrap_small: ["গুড়া", "ভরাট", "filling", "gura"], scrap_mid: ["চিন্দি", "ছাঁট", "chindi", "chhat", "rag", "জুট"], scrap_big: ["প্যানেল", "জোড়াতালি", "panel", "patchwork"],
+  scrap_white: ["সাদা চিন্দি", "সাদা সুতির চিন্দি", "white chindi", "wiping", "ওয়াইপিং", "মোছা"]
 };
 const productWords = { // banglish/english -> words used in the shops' "uses" lists
-  "jama": "পোশাক", "baccha": "বাচ্চাদের", "bacca": "বাচ্চাদের", "kids": "বাচ্চাদের", "shirt": "শার্ট", "panjabi": "পাঞ্জাবি", "punjabi": "পাঞ্জাবি",
+  "জামা": "পোশাক", "jama": "পোশাক", "baccha": "বাচ্চাদের", "bacca": "বাচ্চাদের", "kids": "বাচ্চাদের", "shirt": "শার্ট", "panjabi": "পাঞ্জাবি", "punjabi": "পাঞ্জাবি",
   "saree": "শাড়ি", "shari": "শাড়ি", "sari": "শাড়ি", "orna": "ওড়না", "hijab": "হিজাব", "bag": "ব্যাগ", "beg": "ব্যাগ", "pant": "প্যান্ট",
   "hoodie": "হুডি", "jacket": "জ্যাকেট", "frock": "ফ্রক", "kurti": "কুর্তি", "kamiz": "কামিজ", "uniform": "ইউনিফর্ম", "t-shirt": "টি-শার্ট", "tshirt": "টি-শার্ট",
   "fotua": "ফতুয়া", "lungi": "লুঙ্গি", "gown": "গাউন", "borka": "বোরকা", "blouse": "ব্লাউজ", "sheet": "চাদর", "bedsheet": "চাদর"
@@ -124,10 +135,18 @@ export async function searchFabrics(q) {
 export function searchLocal(q) {
   const s = q.toLowerCase().trim();
   if (!s) return { fabricIds: [], mode: "none" };
-  const named = Object.keys(alias).filter(id => alias[id].some(a => s.includes(a)));
-  if (named.length) return { fabricIds: named, mode: "fabric" };
+  // the longest name that matches goes first: "সাদা সুতির চিন্দি" is white chindi before plain chindi
+  const best = id => Math.max(0, ...alias[id].filter(a => s.includes(a)).map(a => a.length));
+  const named = Object.keys(alias).filter(id => best(id) > 0).sort((a, b) => best(b) - best(a));
+  // "নারিকেলের বোতাম", or just "নারিকেল": a kind word points to the items that come in that kind
+  const groups = kindsInText(s).map(k => k.split(":")[0]);
+  const byKind = items.filter(f => groups.includes(f.kinds) && !named.includes(f.id)).map(f => f.id);
+  if (named.length) return { fabricIds: named.some(id => itemById(id)?.kinds) ? named : [...named, ...byKind], mode: "fabric" };
+  if (byKind.length) return { fabricIds: byKind, mode: "fabric" };
   const terms = s.split(/\s+/).map(w => { const k = Object.keys(productWords).find(k => w.startsWith(k)); return k ? productWords[k] : w; }).filter(w => w.length > 1);
-  const scored = items.map(f => ({ id: f.id, score: terms.reduce((n, t) => n + f.uses.filter(u => u.includes(t) || t.includes(u)).length, 0) }))
-    .filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+  // what to make is mostly about the cloth: fabrics first, scraps next, accessories only as extras
+  const CAT_W = { fabric: 1, scrap: 0.6, acc: 0.35 };
+  const scored = items.map(f => ({ id: f.id, score: (CAT_W[f.cat] ?? 1) * terms.reduce((n, t) => n + f.uses.filter(u => u.includes(t) || t.includes(u)).length, 0) }))
+    .filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 6);
   return { fabricIds: scored.map(x => x.id), mode: scored.length ? "product" : "none" };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { items, itemById, CATS, UNIT_BN, suggestPrice } from "../data/fabrics";
+import { items, itemById, CATS, unitsOf, unitName, unitHint, kindsOf, fullName } from "../data/fabrics";
 import { classifyPhoto, parseSpeech, loadFabricModel, modelReady } from "../lib/ai";
 import { addListing, friendly } from "../lib/store";
 import { marketPrice, priceCheck } from "../lib/market";
@@ -11,7 +11,12 @@ import { bn, money, num } from "../lib/bn";
 import { Swatch, icons, Pic, useToast } from "../ui";
 
 const SIZE_BN = { than: "থান", large: "বড় টুকরো", small: "ছোট টুকরো" };
-const blank = { fabricId: "", color: "", size: "large", grade: "B", kg: "", price: "", area: "" };
+const blank = { fabricId: "", color: "", size: "large", grade: "B", kg: "", price: "", area: "", unit: "", kind: "" };
+// What a seller would say, per unit: an example sentence for the voice step
+// (example numbers only, not prices: the fair price box shows the real range)
+const SAY_NUM = { kg: ["দুইশো", "আড়াইশো"], gaz: ["পাঁচশো", "বিশ"], gross: ["দশ", "দুইশো"], dozen: ["পঞ্চাশ", "একশো"],
+  piece: ["পাঁচশো", "দশ"], cone: ["একশো", "চল্লিশ"], roll: ["দশ", "পাঁচশো"], bosta: ["দশ", "এক হাজার"] };
+const sayEg = (u, name) => { const [q, p] = SAY_NUM[u] || SAY_NUM.kg; return `${q} ${name} আছে, ${name} ${p} টাকা, মিরপুর দশ`; };
 
 export default function Sell({ profile, uid, cat, setCat, onBack, listings = [], trades = [], wants = [] }) {
   const toast = useToast();
@@ -26,12 +31,26 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
   const fabric = itemById(f.fabricId);
   const catItems = items.filter(x => x.cat === cat);
-  const unit = UNIT_BN[fabric?.unit || "kg"];
+  const units = unitsOf(fabric), kinds = kindsOf(fabric);
+  const unitId = units.includes(f.unit) ? f.unit : units[0];   // how this lot is counted
+  const unit = unitName(fabric, unitId);
   useEffect(() => { setF(x => ({ ...x, fabricId: itemById(x.fabricId)?.cat === cat ? x.fabricId : "" })); }, [cat]);
   // Our own price engine: field survey + live listings, adjusted to this piece's size, grade and area
-  const sug = fabric ? marketPrice(fabric.id, { listings, trades, size: f.size, grade: f.grade, area: f.area }) : null;
+  const sug = fabric ? marketPrice(fabric.id, { listings, trades, size: f.size, grade: f.grade, area: f.area, unit: unitId, kind: f.kind }) : null;
   const demand = fabric ? wantsFor(fabric.id, wants, uid) : null;  // buyers already waiting for this
-  const check = priceCheck(Number(f.price), sug);
+  const check = priceCheck(Number(f.price), sug, unit);
+  // A new kind or unit: move the price to the new going rate, unless the seller typed a price of their own
+  function repick(change) {
+    setF(x => {
+      const n = { ...x, ...change };
+      const old = marketPrice(fabric.id, { listings, trades, size: x.size, grade: x.grade, area: x.area, unit: unitId, kind: x.kind })?.mid;
+      const now = marketPrice(fabric.id, { listings, trades, size: n.size, grade: n.grade, area: n.area, unit: n.unit || unitId, kind: n.kind })?.mid;
+      const auto = !x.price || Number(x.price) === old;
+      if (change.unit && change.unit !== unitId) { n.kg = ""; n.price = auto ? (now || "") : ""; } // 10 kg is not 10 gross
+      else if (auto) n.price = now || x.price;
+      return n;
+    });
+  }
 
   const [confirmed, setConfirmed] = useState(false); // the seller said the AI was right (or fixed it)
   const [editing, setEditing] = useState(false);     // the seller is correcting the AI
@@ -51,6 +70,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
       const c = itemById(u.fabricId)?.cat;
       if (c && c !== cat && !picked.current) setCat(c); // the photo shows a button, not fabric: switch kind
       setF(x => ({ ...x, fabricId: picked.current ? x.fabricId : u.fabricId, color: u.color || x.color, size: u.size, grade: u.grade,
+        kind: picked.current ? x.kind : (kindsOf(itemById(u.fabricId)).some(k => k.id === u.kind) ? u.kind : ""),
         price: x.price || marketPrice(u.fabricId, { listings, trades, size: u.size, grade: u.grade, area: x.area })?.mid || "" }));
     });
     setScanning(false);
@@ -61,7 +81,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
     picked.current = true;
     const it = itemById(id);
     if (it && it.cat !== cat) setCat(it.cat);
-    setF(v => ({ ...v, fabricId: id, price: marketPrice(id, { listings, trades, size: v.size, grade: v.grade, area: v.area })?.mid || v.price }));
+    setF(v => ({ ...v, fabricId: id, unit: "", kind: v.fabricId === id ? v.kind : "", price: marketPrice(id, { listings, trades, size: v.size, grade: v.grade, area: v.area })?.mid || v.price }));
     setQuery("");
   }
 
@@ -82,12 +102,15 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
     try {
       const { dataUrl, seconds } = await r.stop();
       if (seconds < 1) { setBusy(false); return toast("খুব ছোট রেকর্ড হয়েছে। চাপ দিয়ে কথা বলুন, শেষ হলে আবার চাপুন।"); }
-      res = await parseSpeech({ audio: dataUrl });
+      res = await parseSpeech({ audio: dataUrl, units });
     } catch { res = null; }
     setBusy(false);
     if (!res) return toast("কথা বোঝা যায়নি, আবার বলুন বা নিচে লিখে দিন।");
     setSaid(res.transcript || "");
-    setF(x => ({ ...x, kg: res.kg ?? x.kg, price: res.price ?? x.price, area: res.area || x.area }));
+    // the seller said "দশ গ্রোস": switch the unit when this item can be sold that way
+    const u = units.includes(res.unit) ? res.unit : null;
+    if (res.unit && !u && res.qty != null) toast(`এই মাল ${units.map(x => unitName(fabric, x)).join(" বা ")} হিসেবে বিক্রি হয়। পরিমাণ মিলিয়ে নিন।`);
+    setF(x => ({ ...x, unit: u || x.unit, kg: res.qty ?? x.kg, price: res.price ?? x.price, area: res.area || x.area }));
   }
 
 
@@ -97,8 +120,8 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
     try {
       await addListing({
         sellerId: uid, sellerName: profile.name, shop: profile.shop || profile.name, phone: profile.phone || "",
-        fabricId: f.fabricId, fabricBn: fabric.bn, color: f.color || "", size: f.size, grade: f.grade,
-        kg: Number(f.kg), price: Number(f.price), area: f.area, thumb, tags: fabric.uses, cat: fabric.cat, unit: fabric.unit,
+        fabricId: f.fabricId, fabricBn: fullName(fabric, f.kind), kind: f.kind || null, color: f.color || "", size: f.size, grade: f.grade,
+        kg: Number(f.kg), price: Number(f.price), area: f.area, thumb, tags: fabric.uses, cat: fabric.cat, unit: unitId,
         market: sug ? { mid: sug.mid, n: sug.n } : null,
         ai: ai ? { fabricId: ai.fabricId, confidence: ai.confidence, how: ai.how, own: ai.own, server: ai.server, finalId: f.fabricId, corrected: ai.fabricId !== f.fabricId } : null
       });
@@ -134,7 +157,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
               {scanning ? <div className="scan-text">AI দেখছে…</div> :
                 fabric ? <>
                   <div className="ai-says">{confirmed ? "আপনি নিশ্চিত করেছেন" : ai && !picked.current ? "AI বলছে" : "আপনি বেছেছেন"}</div>
-                  <div className="ai-item">{fabric.bn}
+                  <div className="ai-item">{fullName(fabric, f.kind)}
                     {ai && ai.fabricId === f.fabricId && !picked.current && !confirmed &&
                       <span className={"conf" + (ai.how === "check" ? " warn" : "")}>{ai.how === "check" ? "সম্ভবত" : bn(Math.round(ai.confidence * 100)) + "% নিশ্চিত"}</span>}
                     {confirmed && <span className="conf okc">✓</span>}
@@ -187,7 +210,19 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
           </div>
         )}
 
-        {demand?.count > 0 && <p className="demand">{bn(demand.count)} জন ক্রেতা এই মাল খুঁজছেন{demand.qty ? `, মোট ${bn(demand.qty)} ${unit}` : ""}। প্রকাশ করলেই তাঁরা দেখতে পাবেন।</p>}
+        {!thumb && fabric && !editing && <p className="picked-line">আপনি বেছেছেন: <b>{fullName(fabric, f.kind)}</b></p>}
+        {fabric && !scanning && (kinds.length > 0 || units.length > 1) && (
+          <div className="pick-more">
+            {kinds.length > 0 && <div className="fix-row"><span>{fabric.cat === "scrap" ? "কাপড়" : "ধরন"}</span>
+              <div className="pay">{kinds.map(k => <button type="button" key={k.id} className="chip" aria-pressed={f.kind === k.id}
+                onClick={() => repick({ kind: f.kind === k.id ? "" : k.id })}>{k.bn}</button>)}</div></div>}
+            {units.length > 1 && <div className="fix-row"><span>বিক্রি</span>
+              <div className="pay">{units.map(u => <button type="button" key={u} className="chip" aria-pressed={unitId === u}
+                onClick={() => repick({ unit: u })}>{unitName(fabric, u)} হিসেবে{unitHint(fabric, u) && <small className="chip-hint"> ({unitHint(fabric, u)})</small>}</button>)}</div></div>}
+          </div>
+        )}
+
+        {demand?.count > 0 && <p className="demand">{bn(demand.count)} জন ক্রেতা এই মাল খুঁজছেন{demand.qty ? `, মোট ${num(demand.qty)} কেজি` : ""}। প্রকাশ করলেই তাঁরা দেখতে পাবেন।</p>}
       </div>
 
       <div className={"step" + (f.kg && f.price && f.area ? " done" : "")}>
@@ -197,7 +232,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
           <div className={f.price ? "ok" : ""}><Pic name="money" size={30} /><b>দাম প্রতি {unit}</b><span>{f.price ? "৳" + bn(f.price) : "যেমন: আড়াইশো টাকা"}</span></div>
           <div className={f.area ? "ok" : ""}><Pic name="pin" size={30} /><b>কোথায়</b><span>{f.area || "যেমন: মিরপুর দশ"}</span></div>
         </div>
-        <p className="say-eg">একবারে বলুন: <q>{unit === "গজ" ? "পাঁচশো গজ আছে, গজ বিশ টাকা, মিরপুর দশ" : "দুইশো কেজি আছে, কেজি আড়াইশো টাকা, মিরপুর দশ"}</q></p>
+        <p className="say-eg">একবারে বলুন: <q>{sayEg(unitId, unit)}</q></p>
         <button className={"mic" + (rec ? " listening" : "")} onClick={startVoice} aria-label={rec ? "থামান" : "বলা শুরু করুন"}>{icons.mic}</button>
         <div className="note center">{rec ? "শুনছি… বলা শেষ হলে আবার চাপ দিন" : busy ? "বুঝে নিচ্ছি…" : "চাপ দিন, তারপর বলুন"}</div>
         {said && <div className="said"><b>আপনি বললেন</b>{said}</div>}
@@ -210,11 +245,12 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
           <label>পরিমাণ ({unit})<input value={f.kg} inputMode="numeric" onChange={e => set("kg", e.target.value.replace(/[^\d.]/g, ""))} /></label>
           <label>দাম (প্রতি {unit}, টাকা)<input value={f.price} inputMode="numeric" onChange={e => set("price", e.target.value.replace(/[^\d.]/g, ""))} /></label>
           {sug && <div className={"fair" + (check ? " " + check.level : "")}>
-            <b>ন্যায্য দাম {money(sug.low)}–{bn(sug.high)} / {unit}</b>
+            <b>ন্যায্য দাম {sug.openHigh ? money(sug.low) + "+" : money(sug.low) + "–" + bn(sug.high)} / {unit}</b>
             <small>{sug.why}</small>
             {check && check.level !== "fair" && <p>{check.text}</p>}
             {check?.level === "low" && <button type="button" className="linkish" onClick={() => set("price", String(sug.mid))}>ন্যায্য দাম ৳{bn(sug.mid)} বসান</button>}
           </div>}
+          {!sug && fabric && <p className="note">{unit} হিসেবে এই মালের বাজারদর আমাদের কাছে নেই। নিজের দাম দিন।</p>}
           <label>জায়গা<input value={f.area} onChange={e => set("area", e.target.value)} /></label>
         </div>
         <button className="big sm" style={{ marginTop: 14 }} disabled={!ready || busy} onClick={publish}>বাজারে তুলুন</button>
