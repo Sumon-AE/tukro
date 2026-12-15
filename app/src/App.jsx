@@ -52,13 +52,17 @@ export default function App() {
   const [look] = useState(() => { try { return new URLSearchParams(location.search).get("look") || "bazar"; } catch { return "bazar"; } });
 
   useEffect(() => watchUser(setUser), []);
+  // whose profile is in `profile`: on sign-in the old guest's empty profile is still there for a moment,
+  // and must not be taken as "this person has no profile yet"
+  const [profileFor, setProfileFor] = useState(null);
   useEffect(() => {
     if (!user) return;
     let live = true;                       // ignore an answer that arrives after the user has changed
-    setProfile(undefined);
+    const key = user.uid + (user.anon ? ":guest" : "");
+    setProfile(undefined); setProfileFor(null);
     getProfile(user.uid)
-      .then(p => { if (live) setProfile(p); })
-      .catch(() => { if (live) setProfile(null); });
+      .then(p => { if (live) { setProfile(p); setProfileFor(key); } })
+      .catch(() => { if (live) { setProfile(null); setProfileFor(key); } });
     return () => { live = false; };
   }, [user?.uid, user?.anon]);
   useEffect(() => { if (!user) return; return watchListings(setListings); }, [user?.uid]);
@@ -80,14 +84,18 @@ export default function App() {
   useEffect(() => { if (signedIn) { store.set("tukro-last-role", role); setLastRole(role); } }, [signedIn, role]);
   // signed in on a new phone: open on the side saved in their profile
   useEffect(() => { if (signedIn && profile?.role && !roleKnown.current) pickRole(profile.role); }, [signedIn, profile]);
-  // signed in but no profile yet: ask the three questions once
-  useEffect(() => { if (signedIn && profile === null && !skipProfile) setEditing(true); }, [signedIn, profile, skipProfile]);
+  // signed in but no profile yet (checked for this very account): ask the questions once.
+  // "auto" marks a form the app opened by itself, so it closes again if the profile turns up after all.
+  useEffect(() => {
+    if (signedIn && profile === null && profileFor === user.uid && !skipProfile && !editing) setEditing("auto");
+    if (editing === "auto" && profile) setEditing(false);
+  }, [signedIn, profile, profileFor, skipProfile, user?.uid]);
   const home = role === "seller" ? "home" : "buy";
   // the phone's back button: closes a sheet, then an inner screen, then home; a guest goes back to
   // the front door; on home (or the door) it asks before leaving the app
   useBack(guest && !signedIn, leaveGuest);
   useBack(!atDoor && screen !== home, () => setScreen(home));
-  useBack(editing, () => { setEditing(false); setAfter(null); });
+  useBack(!!editing, () => { setEditing(false); setAfter(null); });
   useBack(login !== null, () => { setLogin(null); setAfter(null); });
   const toast = useToast();
   useEffect(() => exitGuard(() => toast("বের হতে আবার Back চাপুন")), []);

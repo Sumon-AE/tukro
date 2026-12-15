@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { saveProfile, removeMyData } from "../lib/store";
 import { signInGoogle, signInEmail, signUpEmail, resetPassword, changePassword, deleteAccount, authError } from "../lib/auth";
 import { icons, Pic } from "../ui";
@@ -209,6 +209,9 @@ export function ProfileForm({ user, initial, role = "seller", stats, onDone, onS
   const [p, setP] = useState(initial || { name: user.name || "", role, shop: "", area: "", phone: "" });
   // the name typed when the account was opened can arrive a moment later: fill it if the box is still empty
   useEffect(() => { if (!initial && user.name) setP(v => v.name ? v : { ...v, name: user.name }); }, [user.name]);
+  // the saved profile arrived after this page opened: show it, never empty boxes over real details
+  const hadInitial = useRef(!!initial);
+  useEffect(() => { if (initial && !hadInitial.current) { hadInitial.current = true; setP(initial); setMode("view"); } }, [initial]);
   const set = k => e => setP({ ...p, [k]: e.target.value });
   const phoneGood = phoneOk(p.phone);
   const ok = p.name.trim() && p.area.trim() && phoneGood;
