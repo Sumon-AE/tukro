@@ -61,7 +61,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
   return (
     <>
       <Hero kind="buyer" trades={trades}>{t => <>
-        <div className="hero-greet"><small>{t.hi}</small><b>আজ কী খুঁজছেন?</b></div>
+        <div className="hero-greet"><small>{t.hi}</small><b>কী খুঁজছেন?</b></div>
         <form className="searchbar hero-pill" onSubmit={e => { e.preventDefault(); run(q); }}>
           {icons.buy}
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="কাপড়, এক্সেসরিজ বা কী বানাবেন" aria-label="কী বানাতে চান" />
@@ -84,19 +84,6 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         </div>
       )}
 
-      {!res && featured.length > 0 && (
-        <div className="feature-rail">{featured.map(l => (
-          <button key={l.id} className="feature" onClick={() => setOpen(l)}>
-            {l.thumb ? <img src={l.thumb} alt="" /> : <span className="feature-fill" />}
-            <span className="feature-txt">
-              <small>{l.area}</small>
-              <b>{l.fabricBn}, {bn(l.kgLeft)} {unitOf(l)}</b>
-              <span className="feature-price">{money(l.price)}<small>/{unitOf(l)}</small></span>
-            </span>
-          </button>))}
-        </div>
-      )}
-
       {busy && <div className="hint searching">AI মানানসই মাল খুঁজছে…</div>}
       {res && !busy && (
         <div className="hint result-head">
@@ -115,6 +102,20 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
           {PRODUCTS.map(([p, ic]) => <button key={p} className="prod" onClick={() => run(p)}><span className="prod-ic"><Pic name={ic} size={34} /></span>{p}</button>)}
         </div>
       </>}
+
+      {!res && featured.length > 0 && (
+        <div className="feature-rail">{featured.map(l => (
+          <button key={l.id} className="feature" onClick={() => setOpen(l)}>
+            {l.thumb ? <img src={l.thumb} alt="" /> : <span className="feature-fill" />}
+            <span className="feature-txt">
+              <small>{l.area}</small>
+              <b>{l.fabricBn}, {bn(l.kgLeft)} {unitOf(l)}</b>
+              <span className="feature-price">{money(l.price)}<small>/{unitOf(l)}</small></span>
+            </span>
+          </button>))}
+        </div>
+      )}
+
 
       {canWant && (
         <div className="wantbox">

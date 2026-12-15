@@ -3,25 +3,29 @@ import { itemById, unitOf } from "../data/fabrics";
 import { bn } from "../lib/bn";
 import { Hero, icons, Pic, TagCard } from "../ui";
 import { demandBoard } from "../lib/match";
+import PriceBoard from "./PriceBoard";
 
 const CO2_PER_KG = 3.2; // kg CO2 saved per kg of textile reused: the conservative EU estimate
 
 // The seller's first screen, built like the money and ride apps traders already use:
 // earnings hidden behind a tap, one big camera button, a grid of picture buttons, then what needs attention.
-export default function SellerHome({ profile, guest, mine, todo, onSell, onOrders, onDash, wants = [], uid, orders = [], trades = [] }) {
+export default function SellerHome({ profile, guest, mine, todo, onSell, onOrders, onDash, wants = [], uid, orders = [], trades = [], listings = [] }) {
   const [show, setShow] = useState(false);
   const live = mine.filter(l => l.kgLeft > 0);
   const board = demandBoard(wants, uid).slice(0, 6);
   const done = orders.filter(o => o.status >= 4);
   const earned = done.reduce((s, o) => s + o.total, 0);
   const saved = done.filter(o => unitOf(o) === "কেজি").reduce((s, o) => s + o.qty, 0);
+  const jump = id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const tiles = [
     { ic: <Pic name="fabric" />, t: "কাপড়", go: () => onSell("fabric"), c: "t-blue" },
     { ic: <Pic name="acc" />, t: "এক্সেসরিজ", go: () => onSell("acc"), c: "t-amber" },
     { ic: <Pic name="scrap" />, t: "চিন্দি", go: () => onSell("scrap"), c: "t-green" },
+    { ic: <Pic name="tag" />, t: "আমার মাল", go: () => jump("mine"), c: "t-blue" },
     { ic: <Pic name="order" />, t: "অর্ডার", go: onOrders, c: "t-rose", n: todo },
     { ic: <Pic name="money" />, t: "হিসাব", go: onDash, c: "t-violet" },
-    { ic: <Pic name="buyers" />, t: "চাহিদা", go: () => document.getElementById("demand")?.scrollIntoView({ behavior: "smooth" }), c: "t-teal", n: board.length }
+    { ic: <Pic name="buyers" />, t: "চাহিদা", go: () => jump("demand"), c: "t-teal", n: board.length },
+    { ic: <Pic name="scale" />, t: "বাজারদর", go: () => jump("rates"), c: "t-amber" }
   ];
   return (
     <div className="home">
@@ -56,8 +60,9 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
           : <span>প্রতি কেজি ঝুট বিক্রি মানে প্রায় <b>৩ কেজি</b> কার্বন দূষণ কম। প্রথম বিক্রি থেকেই আপনার হিসাব এখানে দেখাবে।</span>}
       </div>
 
+      <div id="demand" />
       {board.length > 0 && <>
-        <div className="sec" id="demand"><h2>ক্রেতারা যা খুঁজছেন</h2></div>
+        <div className="sec"><h2>ক্রেতারা যা খুঁজছেন</h2></div>
         <div className="rail">{board.map(d => { const it = itemById(d.id); return it && (
           <button key={d.id} className="demand-card" onClick={() => onSell(it.cat)}>
             <b>{it.bn}</b>
@@ -67,9 +72,11 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
           </button>); })}</div>
       </>}
 
-      <div className="sec"><h2>আমার মাল</h2><span className="sec-note">{bn(live.length)}টা বাজারে</span></div>
+      <div className="sec" id="mine"><h2>আমার মাল</h2><span className="sec-note">{bn(live.length)}টা বাজারে</span></div>
       {live.length ? <div className="grid">{live.map(l => <TagCard key={l.id} l={l} />)}</div>
         : <div className="empty">এখনো কিছু তোলেননি। উপরের ক্যামেরায় চাপ দিয়ে প্রথম মাল তুলুন।</div>}
+
+      <div id="rates" className="rates-wrap"><PriceBoard listings={listings} trades={trades} area={profile.area} /></div>
     </div>
   );
 }
