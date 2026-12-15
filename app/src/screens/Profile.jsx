@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { saveProfile, removeMyData } from "../lib/store";
 import { signInGoogle, signInEmail, signUpEmail, resetPassword, changePassword, deleteAccount, authError } from "../lib/auth";
-import { icons, Pic } from "../ui";
+import { icons, Pic, useToast } from "../ui";
 import { useBack } from "../lib/back";
 const BACK = icons.back;
 
@@ -81,6 +81,7 @@ function ChangePassword({ user, onBack }) {
 // Delete the account: say plainly what goes and what stays, offer logging out instead,
 // then the password (or Google again), and one last "are you sure?" before anything is deleted
 function DeleteAccount({ user, onBack, onLogout }) {
+  const toast = useToast();
   const [pass, setPass] = useState("");
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [ask, setAsk] = useState(false);
   const email = user.provider === "password";
@@ -88,7 +89,7 @@ function DeleteAccount({ user, onBack, onLogout }) {
   useBack(ask, () => setAsk(false)); // back closes the question first
   const really = async () => {
     setBusy(true); setMsg("");
-    try { await deleteAccount(pass, () => removeMyData(user.uid)); }
+    try { await deleteAccount(pass, () => removeMyData(user.uid)); toast("অ্যাকাউন্ট মুছে ফেলা হয়েছে।"); }
     catch (er) { setMsg(authError(er)); setBusy(false); setAsk(false); }
   };
   return (

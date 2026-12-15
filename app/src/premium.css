@@ -647,3 +647,25 @@
 .app .hero-top > .hero-greet small{grid-row:1;grid-column:1;align-self:center}
 .app .hero-top > .hero-sdg{grid-row:1;grid-column:2}
 .app .hero-top > .hero-greet b{grid-row:2;grid-column:1 / -1;max-width:42%;margin-top:2px}
+/* a turned-down order: the step where it stopped is a red ✕ and the line after it stays grey */
+.app .tone-off{border-color:#F3C5CC}
+.app .steps li.off{color:var(--alert);font-weight:700}
+.app .steps li.off i{background:var(--alert);border-color:var(--alert);display:grid;place-items:center}
+.app .steps li.off i::after{content:"✕";color:#fff;font-size:9px;font-style:normal;line-height:1;font-weight:700}
+.app .steps li.off::before{background:var(--alert)!important}
+.app .steps li.gone{opacity:.45}
+/* why this listing fits, inside the card under the area */
+.app .tc-note{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:11.5px;line-height:1.4;color:var(--ok);font-weight:600}
+/* the item chosen without a photo, and the kind / unit chips under it */
+.app .picked-line{margin:10px 0 2px;font-size:15px;color:var(--muted)}
+.app .picked-line b{color:var(--ink);font-size:17px}
+.app .pick-more{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+/* "সবাই মিলে" report on the হিসাব page */
+.app .together{padding:12px;border-radius:14px;background:var(--ok-soft);margin-bottom:12px}
+.app .together .stat{background:var(--surface)}
+.app .together .note{margin:8px 0 0;font-size:12.5px}
+.app .chip-hint{font-size:11px;opacity:.75}
+/* the toast lives outside .app: give it the app's own (already loaded) Bangla font, so a word like
+   "ক্রেতারা" never shows in a half-loaded fallback font while the toast fades in */
+body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+.toast{font-weight:500;line-height:1.5}

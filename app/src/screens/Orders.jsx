@@ -52,9 +52,14 @@ function Order({ o, view }) {
         <span className="chip-state">{say.chip}</span>
         <span className="ord-line">{say.line}</span>
       </div>
-      {!off && <ol className="steps" aria-label={"ধাপ " + bn(o.status + 1) + " / ৫"}>
-        {STEPS.map((s, i) => <li key={s} className={i <= o.status ? "done" : i === o.status + 1 ? "now" : ""}><i />{s}</li>)}
-      </ol>}
+      {off
+        // a turned-down order stops at "গ্রহণ": that step shows a red ✕, so nobody waits for it
+        ? <ol className="steps" aria-label="অর্ডার বাতিল হয়েছে">
+          {STEPS.map((s, i) => <li key={s} className={i === 0 ? "done" : i === 1 ? "off" : "gone"}><i />{i === 1 ? "বাতিল" : s}</li>)}
+        </ol>
+        : <ol className="steps" aria-label={"ধাপ " + bn(o.status + 1) + " / ৫"}>
+          {STEPS.map((s, i) => <li key={s} className={i <= o.status ? "done" : i === o.status + 1 ? "now" : ""}><i />{s}</li>)}
+        </ol>}
       {myTurn && <button className="big sm" disabled={busy} onClick={() => act(advanceOrder)}>{say.btn}</button>}
       {myTurn && view === "seller" && o.status === 0 && <button className="linkish ord-no" disabled={busy} onClick={() => act(declineOrder)}>মাল নেই, অর্ডার নেব না</button>}
       {phone && !off && o.status < 4 && <div className="ord-contact">
@@ -71,9 +76,14 @@ export default function Orders({ orders, view }) {
   const t = o => o.createdAt?.seconds || 0;
   const mine = o => o.status >= 0 && o.status < 4 && actor[o.status] === view;
   const todo = orders.filter(mine).sort((a, b) => t(b) - t(a));
+  // A buyer must not miss a turned-down order: for two days it stays up top in red, then it moves to "শেষ হয়েছে"
+  const now = Date.now() / 1000;
+  const fresh = o => view === "buyer" && o.status < 0 && now - ((o.atOff || o.createdAt)?.seconds || 0) < 2 * 86400;
+  const off = orders.filter(fresh).sort((a, b) => t(b) - t(a));
   const going = orders.filter(o => o.status >= 0 && o.status < 4 && !mine(o)).sort((a, b) => t(b) - t(a));
-  const closed = orders.filter(o => o.status >= 4 || o.status < 0).sort((a, b) => t(b) - t(a));
+  const closed = orders.filter(o => (o.status >= 4 || o.status < 0) && !fresh(o)).sort((a, b) => t(b) - t(a));
   return <>
+    {off.length > 0 && <><div className="sec"><h2>বাতিল হয়েছে</h2><span className="sec-note">{bn(off.length)}টা</span></div>{off.map(o => <Order key={o.id} o={o} view={view} />)}</>}
     {todo.length > 0 && <><div className="sec"><h2>আপনার কাজ বাকি</h2><span className="sec-note">{bn(todo.length)}টা</span></div>{todo.map(o => <Order key={o.id} o={o} view={view} />)}</>}
     {going.length > 0 && <><div className="sec"><h2>চলছে</h2><span className="sec-note">{bn(going.length)}টা</span></div>{going.map(o => <Order key={o.id} o={o} view={view} />)}</>}
     {closed.length > 0 && <>

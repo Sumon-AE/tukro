@@ -81,7 +81,7 @@ export async function placeOrder(listing, buyer, qty, pay) {
     sellerPhone: listing.phone || "", buyerPhone: buyer.phone || "", buyerArea: buyer.area || "",
     buyerId: buyer.uid, buyerName: buyer.shop || buyer.name, fabricId: listing.fabricId, fabricBn: listing.fabricBn,
     color: listing.color, thumb: listing.thumb || null, qty, price: listing.price, total: qty * listing.price, pay, status: 0,
-    size: listing.size || null, grade: listing.grade || null, area: listing.area || "", unit: listing.unit || "kg"
+    size: listing.size || null, grade: listing.grade || null, area: listing.area || "", unit: listing.unit || "kg", kind: listing.kind || null
   };
   if (!isLive) {
     const d = readLocal(); const l = d.listings.find(x => x.id === listing.id);
@@ -100,13 +100,13 @@ export async function placeOrder(listing, buyer, qty, pay) {
 export async function declineOrder(order) {
   if (!isLive) {
     const d = readLocal(); const x = d.orders.find(y => y.id === order.id); const l = d.listings.find(y => y.id === order.listingId);
-    if (x) x.status = -1; if (l) l.kgLeft += order.qty; writeLocal(d); return;
+    if (x) { x.status = -1; x.atOff = { seconds: Date.now() / 1000 }; } if (l) l.kgLeft += order.qty; writeLocal(d); return;
   }
   await runTransaction(db, async t => {
     const ref = doc(db, "listings", order.listingId);
     const s = await t.get(ref);
     if (s.exists()) t.update(ref, { kgLeft: increment(order.qty) });
-    t.update(doc(db, "orders", order.id), { status: -1 });
+    t.update(doc(db, "orders", order.id), { status: -1, atOff: serverTimestamp() });
   });
 }
 export async function advanceOrder(order) {
@@ -118,7 +118,7 @@ export async function advanceOrder(order) {
 
 /* ---------- trades: finished deals, public and anonymous, the price engine's strongest signal ---------- */
 async function addTrade(o) {
-  const t = { sellerId: o.sellerId, fabricId: o.fabricId, price: o.price, qty: o.qty, size: o.size || null, grade: o.grade || null, area: o.area || "", unit: o.unit || "kg" };
+  const t = { sellerId: o.sellerId, fabricId: o.fabricId, price: o.price, qty: o.qty, size: o.size || null, grade: o.grade || null, area: o.area || "", unit: o.unit || "kg", kind: o.kind || null };
   if (!isLive) { const d = readLocal(); d.trades.unshift({ ...t, id: lid(), createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return; }
   await addDoc(collection(db, "trades"), { ...t, createdAt: serverTimestamp() });
 }

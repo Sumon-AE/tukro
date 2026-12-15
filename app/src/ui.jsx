@@ -1,5 +1,5 @@
 import { bn, money, num } from "./lib/bn";
-import { unitOf } from "./data/fabrics";
+import { unitOf, kgEquiv } from "./data/fabrics";
 import { EMOJI } from "./emoji";
 
 // A colour picture icon (Fluent Emoji). Drawn as an image so the icons' inner ids never clash.
@@ -12,7 +12,7 @@ export function Pic({ name, size = 32 }) {
 import { createContext, useContext, useState, useCallback, useRef } from "react";
 
 const swClass = { cotton: "sw-white", cambric: "sw-white", voile: "sw-white", denim: "sw-denim", check: "sw-check", jersey: "sw-black",
-  pique: "sw-black", acc_button: "sw-mixed", scrap: "sw-mixed", fleece: "sw-maroon", rayon: "sw-floral", georgette: "sw-floral", twill: "sw-yellow", gabardine: "sw-yellow", khadi: "sw-yellow" };
+  pique: "sw-black", acc_button: "sw-mixed", scrap_white: "sw-white", scrap: "sw-mixed", fleece: "sw-maroon", rayon: "sw-floral", georgette: "sw-floral", twill: "sw-yellow", gabardine: "sw-yellow", khadi: "sw-yellow" };
 export function Swatch({ fabricId, thumb, style }) {
   return <div className={"swatch " + (thumb ? "" : swClass[fabricId] || "sw-mixed")} style={style}>{thumb && <img src={thumb} alt="" />}</div>;
 }
@@ -26,7 +26,7 @@ export function ToastProvider({ children }) {
 export const useToast = () => useContext(ToastCtx);
 
 // A listing shown the way jhut is sold: the fabric photo with a kraft price tag tied to it
-export function TagCard({ l, mine, deal, onClick }) {
+export function TagCard({ l, mine, deal, note, onClick }) {
   return (
     <button className="tagcard" onClick={onClick}>
       <Swatch fabricId={l.fabricId} thumb={l.thumb} />
@@ -38,6 +38,7 @@ export function TagCard({ l, mine, deal, onClick }) {
         <b>{l.fabricBn}{mine && <span className="badge mine">আপনার</span>}</b>
         <span>{num(l.kgLeft)} {unitOf(l)} আছে</span>
         <span className="tc-area">{icons.pin}{l.area}</span>
+        {note && <small className="tc-note">{note}</small>}
       </span>
     </button>
   );
@@ -103,18 +104,25 @@ export const icons = {
 
 // The painted banner at the top of the home screens: Tukro's story (factory, van of jhut, the shop),
 // in morning, evening or night colours depending on the time, with the greeting to match.
-export function timeOfDay(h = new Date().getHours()) {
-  if (h >= 5 && h < 12) return { hi: "শুভ সকাল", art: "day" };
-  if (h >= 12 && h < 16) return { hi: "শুভ দুপুর", art: "day" };
-  if (h >= 16 && h < 18) return { hi: "শুভ বিকেল", art: "dusk" };
-  if (h >= 18 && h < 20) return { hi: "শুভ সন্ধ্যা", art: "dusk" };
+// Greeting and picture by the clock. Night starts at 7:30 PM, when it is already dark in Bangladesh.
+export function timeOfDay(at = new Date()) {
+  const m = typeof at === "number" ? at * 60 : at.getHours() * 60 + at.getMinutes();
+  if (m >= 5 * 60 && m < 12 * 60) return { hi: "শুভ সকাল", art: "day" };
+  if (m < 16 * 60 && m >= 12 * 60) return { hi: "শুভ দুপুর", art: "day" };
+  if (m >= 16 * 60 && m < 18 * 60) return { hi: "শুভ বিকেল", art: "dusk" };
+  if (m >= 18 * 60 && m < 19 * 60 + 30) return { hi: "শুভ সন্ধ্যা", art: "dusk" };
   return { hi: "শুভ রাত্রি", art: "night" };
 }
 // The picture says the story; a small tag in the empty sky says the result: how much jhut was sold
 // on Tukro today instead of being dumped (live, from finished deals; all-time if nothing sold yet today).
 // kilos of jhut sold through Tukro (finished deals only): today, and in all
+// kg CO2-eq kept out of the air per kg of textile waste that is reused or recycled instead of dumped.
+// Source: mechanical recycling vs landfill, 5,368 vs 8,310 kg CO2-eq per tonne of apparel waste
+// (Comparative energy demand and carbon footprint of textile waste management, Australia, 2025, PMC11953081).
+// Reusing whole pieces saves more, so this is on the safe side.
+export const CO2_PER_KG = 2.9;
 export function jhutSaved(trades = []) {
-  const kgOf = list => list.filter(x => (x.unit || "kg") === "kg").reduce((n, x) => n + (Number(x.qty) || 0), 0);
+  const kgOf = list => list.reduce((n, x) => n + kgEquiv(x), 0); // kg, and sacks of chindi as 25 kg
   const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
   return { today: kgOf(trades.filter(x => (x.createdAt?.seconds || 0) * 1000 >= midnight.getTime())), total: kgOf(trades) };
 }

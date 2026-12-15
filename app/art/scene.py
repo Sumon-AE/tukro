@@ -128,8 +128,9 @@ def shop(x, y, night):
         s.append(f'<line x1="{x-20+k}" y1="{y-h+5}" x2="{x+22+k*0.98}" y2="{y-h-39}" stroke="#7E8892" stroke-width="2"/>')
     s.append(f'<rect x="{x-26}" y="{y-h+4}" width="{w+58}" height="6" fill="#6F7882"/>')
     # sign board, kraft paper with the name
-    s.append(f'<rect x="{x+60}" y="{y-h-30}" width="150" height="46" rx="5" fill="#E8C68D" stroke="#B8935A" stroke-width="2"/>')
-    s.append(f'<text x="{x+135}" y="{y-h+5}" font-family="Galada" font-size="34" fill="#1F3A93" text-anchor="middle">টুকরো</text>')
+    # the sign sits above the awning and is tall enough for the ু under ট, which hangs below the line
+    s.append(f'<rect x="{x+60}" y="{y-h-56}" width="150" height="62" rx="6" fill="#E8C68D" stroke="#B8935A" stroke-width="2"/>')
+    s.append(f'<text x="{x+135}" y="{y-h-17}" font-family="Galada" font-size="31" fill="#1F3A93" text-anchor="middle">টুকরো</text>')
     # striped awning
     for k in range(10):
         c = "#D9485F" if k % 2 == 0 else "#F7EFE2"

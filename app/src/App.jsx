@@ -90,6 +90,14 @@ export default function App() {
     if (signedIn && profile === null && profileFor === user.uid && !skipProfile && !editing) setEditing("auto");
     if (editing === "auto" && profile) setEditing(false);
   }, [signedIn, profile, profileFor, skipProfile, user?.uid]);
+  // the account is gone (deleted, or signed out somewhere else): close the profile pages and go back to the door
+  const wasIn = useRef(false);
+  useEffect(() => {
+    if (signedIn) { wasIn.current = true; return; }
+    if (user === undefined || !wasIn.current) return;
+    wasIn.current = false;
+    setEditing(false); setAfter(null); setLogin(null); setGuest(false); store.set("tukro-guest", null, true);
+  }, [signedIn, user]);
   const home = role === "seller" ? "home" : "buy";
   // the phone's back button: closes a sheet, then an inner screen, then home; a guest goes back to
   // the front door; on home (or the door) it asks before leaving the app
@@ -163,7 +171,7 @@ export default function App() {
             {screen === "sell" && !ready && <div className="empty">বিক্রি করতে লগইন করুন। <button className="linkish" onClick={() => startSell(sellCat)}>লগইন</button></div>}
             {screen === "sell" && ready && <Sell profile={profile} uid={user.uid} cat={sellCat} setCat={setSellCat} onBack={() => setScreen("home")} listings={listings} trades={trades} wants={wants} />}
             {screen === "orders" && <><h1>অর্ডার</h1><Orders orders={sellOrders} view="seller" /></>}
-            {screen === "dash" && <Dashboard listings={mine} orders={sellOrders} all={listings} onOrders={() => setScreen("orders")} />}
+            {screen === "dash" && <Dashboard listings={mine} orders={sellOrders} all={listings} trades={trades} onOrders={() => setScreen("orders")} />}
             {screen === "buy" && <Buy listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} wants={wants} needAccount={needAccount} />}
             {screen === "myorders" && <><h1>আমার অর্ডার</h1><Orders orders={buyOrders} view="buyer" /></>}
           </>}

@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { itemById, unitOf } from "../data/fabrics";
+import { itemById, unitOf, kgEquiv } from "../data/fabrics";
 import { bn, num } from "../lib/bn";
-import { Hero, icons, Pic, TagCard } from "../ui";
+import { Hero, icons, Pic, TagCard, CO2_PER_KG } from "../ui";
 import { demandBoard } from "../lib/match";
 import PriceBoard from "./PriceBoard";
 
-const CO2_PER_KG = 3.2; // kg CO2 saved per kg of textile reused: the conservative EU estimate
 
 // The seller's first screen, built like the money and ride apps traders already use:
 // earnings hidden behind a tap, one big camera button, a grid of picture buttons, then what needs attention.
@@ -15,7 +14,7 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
   const board = demandBoard(wants, uid).slice(0, 6);
   const done = orders.filter(o => o.status >= 4);
   const earned = done.reduce((s, o) => s + o.total, 0);
-  const saved = done.filter(o => unitOf(o) === "কেজি").reduce((s, o) => s + o.qty, 0);
+  const saved = done.reduce((s, o) => s + kgEquiv(o), 0);
   const jump = id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const tiles = [
     { ic: <Pic name="fabric" />, t: "কাপড়", go: () => onSell("fabric"), c: "t-blue" },
@@ -68,7 +67,7 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
           <button key={d.id} className="demand-card" onClick={() => onSell(it.cat)}>
             <b>{it.bn}</b>
             <span className="dc-line"><i>{bn(d.buyers)}</i> জন ক্রেতা</span>
-            {d.qty > 0 && <span className="dc-line"><i>{bn(d.qty)}</i> {unitOf({ fabricId: d.id })} দরকার</span>}
+            {d.qty > 0 && <span className="dc-line"><i>{num(d.qty)}</i> কেজি দরকার</span>}
             <span className="dc-cta">আমার আছে, বিক্রি করব</span>
           </button>); })}</div>
       </>}
