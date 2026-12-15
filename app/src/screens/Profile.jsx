@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { saveProfile, removeMyData } from "../lib/store";
-import { signInGoogle, signInEmail, signUpEmail, resetPassword, changePassword, deleteAccount, authError } from "../lib/auth";
+import { signInGoogle, signInEmail, signUpEmail, resetPassword, changePassword, addPassword, joinGoogle, googleOnly, deleteAccount, authError } from "../lib/auth";
 import { icons, Pic, useToast } from "../ui";
 import { useBack } from "../lib/back";
 const BACK = icons.back;
@@ -28,12 +28,13 @@ const Rule = ({ ok, children }) => <li className={ok ? "ok" : ""}><i aria-hidden
 function ChangePassword({ user, onBack }) {
   const [cur, setCur] = useState(""), [n1, setN1] = useState(""), [n2, setN2] = useState("");
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [ok, setOk] = useState(false), [sent, setSent] = useState(false);
+  const adding = user.provider !== "password"; // a Google account adds a password instead of changing one
   const lv = level(n1);
-  const rules = { len: n1.length >= 6, mix: /\d/.test(n1) && /[a-zA-Z\u0980-\u09FF]/.test(n1), same: !!n2 && n1 === n2, fresh: !!n1 && n1 !== cur };
-  const can = cur.length >= 6 && rules.len && rules.same && rules.fresh;
+  const rules = { len: n1.length >= 6, mix: /\d/.test(n1) && /[a-zA-Z\u0980-\u09FF]/.test(n1), same: !!n2 && n1 === n2, fresh: adding || (!!n1 && n1 !== cur) };
+  const can = (adding || cur.length >= 6) && rules.len && rules.same && rules.fresh;
   const submit = async e => {
     e.preventDefault(); setBusy(true); setMsg("");
-    try { await changePassword(cur, n1); setOk(true); setCur(""); setN1(""); setN2(""); }
+    try { await (adding ? addPassword(n1) : changePassword(cur, n1)); setOk(true); setCur(""); setN1(""); setN2(""); }
     catch (er) { setMsg(authError(er)); }
     setBusy(false);
   };
@@ -42,24 +43,24 @@ function ChangePassword({ user, onBack }) {
     <section className="profile acc">
       <div className="acc-done">
         <span className="acc-badge good"><Pic name="check" size={44} /></span>
-        <h1>পাসওয়ার্ড বদলানো হয়েছে</h1>
-        <p>এরপর থেকে নতুন পাসওয়ার্ড দিয়ে লগইন করবেন। অন্য কাউকে পাসওয়ার্ড বলবেন না।</p>
+        <h1>{adding ? "পাসওয়ার্ড যোগ হয়েছে" : "পাসওয়ার্ড বদলানো হয়েছে"}</h1>
+        <p>{adding ? "এখন Google দিয়েও ঢুকতে পারবেন, ইমেইল আর এই পাসওয়ার্ড দিয়েও।" : "এরপর থেকে নতুন পাসওয়ার্ড দিয়ে লগইন করবেন।"} অন্য কাউকে পাসওয়ার্ড বলবেন না।</p>
         <button className="big" onClick={onBack}>প্রোফাইলে ফিরে যান</button>
       </div>
     </section>
   );
   return (
     <section className="profile acc">
-      <div className="pagebar"><button type="button" className="iconbtn" onClick={onBack} aria-label="ফিরে যান">{BACK}</button><h1>পাসওয়ার্ড বদলান</h1></div>
+      <div className="pagebar"><button type="button" className="iconbtn" onClick={onBack} aria-label="ফিরে যান">{BACK}</button><h1>{adding ? "পাসওয়ার্ড যোগ করুন" : "পাসওয়ার্ড বদলান"}</h1></div>
       <div className="acc-head">
         <span className="acc-badge"><Pic name="key" size={34} /></span>
-        <div><b>অ্যাকাউন্ট নিরাপদ রাখুন</b><span>{user.email}</span></div>
+        <div><b>{adding ? "ইমেইল আর পাসওয়ার্ড দিয়েও ঢুকুন" : "অ্যাকাউন্ট নিরাপদ রাখুন"}</b><span>{user.email}</span></div>
       </div>
       <form className="edit pe-form acc-form" onSubmit={submit}>
-        <div className="fld"><label className="fld-l" htmlFor="pw0">এখনকার পাসওয়ার্ড</label>
+        {!adding && <div className="fld"><label className="fld-l" htmlFor="pw0">এখনকার পাসওয়ার্ড</label>
           <PassBox id="pw0" value={cur} onChange={e => setCur(e.target.value)} />
           <button type="button" className="linkish acc-forgot" onClick={forgot}>এখনকার পাসওয়ার্ড মনে নেই?</button>
-          {sent && <p className="okmsg">{user.email}-এ পাসওয়ার্ড বদলানোর লিংক পাঠানো হয়েছে।</p>}</div>
+          {sent && <p className="okmsg">{user.email}-এ পাসওয়ার্ড বদলানোর লিংক পাঠানো হয়েছে।</p>}</div>}
         <div className="fld"><label className="fld-l" htmlFor="pw1">নতুন পাসওয়ার্ড</label>
           <PassBox id="pw1" value={n1} onChange={e => setN1(e.target.value)} auto="new-password" placeholder="অন্তত ৬ অক্ষর" />
           {n1 && <div className={"meter lv" + lv} aria-label={"পাসওয়ার্ড: " + LEVEL[lv]}><i /><i /><i /><span>{LEVEL[lv]}</span></div>}</div>
@@ -69,10 +70,10 @@ function ChangePassword({ user, onBack }) {
           <Rule ok={rules.len}>অন্তত ৬ অক্ষর</Rule>
           <Rule ok={rules.mix}>অক্ষর আর সংখ্যা দুটোই (আরও নিরাপদ)</Rule>
           <Rule ok={rules.same}>দুইবার একই লেখা</Rule>
-          <Rule ok={rules.fresh}>আগের পাসওয়ার্ডের মতো না</Rule>
+          {!adding && <Rule ok={rules.fresh}>আগের পাসওয়ার্ডের মতো না</Rule>}
         </ul>
         {msg && <p className="err">{msg}</p>}
-        <div className="pe-bar"><button className="big" disabled={!can || busy}>{busy ? "…" : "পাসওয়ার্ড বদলান"}</button></div>
+        <div className="pe-bar"><button className="big" disabled={!can || busy}>{busy ? "…" : adding ? "পাসওয়ার্ড যোগ করুন" : "পাসওয়ার্ড বদলান"}</button></div>
       </form>
     </section>
   );
@@ -142,7 +143,43 @@ export function LoginPanel({ startMode = "in", onDone }) {
   const [mode, setMode] = useState(startMode); // in | up | reset
   const [email, setEmail] = useState(""), [pass, setPass] = useState(""), [name, setName] = useState("");
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [sent, setSent] = useState(false), [show, setShow] = useState(false);
-  const run = async f => { setBusy(true); setMsg(""); try { await f(); onDone?.(); } catch (e) { if (e?.code !== "auth/popup-closed-by-user" && e?.code !== "auth/cancelled-popup-request") setMsg(authError(e)); } setBusy(false); };
+  const [join, setJoin] = useState(null); // Google picked, but this email already has a password account
+  const run = async f => {
+    setBusy(true); setMsg("");
+    try { await f(); onDone?.(); }
+    catch (e) {
+      if (e?.code === "tukro/has-password") { setJoin(e); setEmail(e.email || email); setPass(""); }
+      else if (e?.code === "auth/invalid-credential" && mode === "in") setMsg("ইমেইল বা পাসওয়ার্ড মেলেনি। Google দিয়ে অ্যাকাউন্ট খুলে থাকলে উপরের “Google দিয়ে চালিয়ে যান” চাপুন।");
+      else if (e?.code !== "auth/popup-closed-by-user" && e?.code !== "auth/cancelled-popup-request") setMsg(authError(e));
+    }
+    setBusy(false);
+  };
+  if (join) return (
+    // once only: the password proves it is the same person, then Google is added to the same account
+    <div className="login-panel">
+      <div className="join-box">
+        <b>এই ইমেইলে আগে পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলেছিলেন</b>
+        <p>{join.email && <span className="join-mail">{join.email}</span>}একবার পাসওয়ার্ডটা দিন। এরপর থেকে Google দিয়েও সরাসরি ঢুকতে পারবেন, পাসওয়ার্ড দিয়েও।</p>
+      </div>
+      <form className="edit" onSubmit={e => { e.preventDefault(); run(() => joinGoogle(join.email || email.trim(), pass, join.cred)); }}>
+        {!join.email && <label>ইমেইল<input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" required /></label>}
+        <label>পাসওয়ার্ড
+          <span className="pass">
+            <input type={show ? "text" : "password"} value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" minLength={6} required autoFocus />
+            <button type="button" className="eye" onClick={() => setShow(v => !v)} aria-label={show ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}>{show ? "লুকান" : "দেখুন"}</button>
+          </span></label>
+        {msg && <p className="err">{msg}</p>}
+        {sent && <p className="okmsg">পাসওয়ার্ড বদলানোর লিংক আপনার ইমেইলে পাঠানো হয়েছে।</p>}
+        <button className="big sm" disabled={busy}>{busy ? "…" : "লগইন করুন, Google যুক্ত হবে"}</button>
+      </form>
+      <div className="login-links">
+        <button className="linkish" disabled={busy} onClick={() => { setBusy(true); resetPassword(join.email || email.trim()).then(() => setSent(true), err => setMsg(authError(err))).finally(() => setBusy(false)); }}>পাসওয়ার্ড মনে নেই?</button>
+        {join.cred && <button className="linkish" disabled={busy} onClick={() => run(() => googleOnly(join.cred))}>শুধু Google দিয়ে ঢুকি</button>}
+        <button className="linkish" onClick={() => { setJoin(null); setMsg(""); setSent(false); }}>‹ ফিরে যান</button>
+      </div>
+      {join.cred && <p className="note small">“শুধু Google দিয়ে ঢুকি” চাপলে পুরনো পাসওয়ার্ড আর কাজ করবে না। পরে প্রোফাইল থেকে নতুন পাসওয়ার্ড যোগ করা যাবে।</p>}
+    </div>
+  );
   // Google's window closed without signing in: Firebase notices only after a few seconds, so as soon as the
   // person is back on this page, unlock the buttons (a sign-in that does finish still goes through)
   const google = () => {
@@ -268,7 +305,10 @@ export function ProfileForm({ user, initial, role = "seller", stats, onDone, onS
       <div className="me-actions tight">
         {user.provider === "password"
           ? <button className="me-row" onClick={() => setMode("password")}><Pic name="key" size={26} /><span><b>পাসওয়ার্ড বদলান</b><small>এখনকার পাসওয়ার্ড দিয়ে নতুনটা বসান</small></span><i className="go">›</i></button>
-          : <div className="me-row static">{G}<span><b>Google দিয়ে লগইন</b><small>পাসওয়ার্ড লাগে না, Google-ই নিরাপদ রাখে</small></span></div>}
+          : <>
+            <div className="me-row static">{G}<span><b>Google দিয়ে লগইন</b><small>পাসওয়ার্ড লাগে না, Google-ই নিরাপদ রাখে</small></span></div>
+            <button className="me-row" onClick={() => setMode("password")}><Pic name="key" size={26} /><span><b>পাসওয়ার্ড যোগ করুন</b><small>চাইলে ইমেইল আর পাসওয়ার্ড দিয়েও ঢুকতে পারবেন</small></span><i className="go">›</i></button>
+          </>}
         <button className="me-row" onClick={() => setMode("delete")}><Pic name="warn" size={26} /><span><b>অ্যাকাউন্ট মুছে ফেলুন</b><small>প্রোফাইল আর বাজারের মাল মুছে যাবে</small></span><i className="go">›</i></button>
       </div>
       <div className="me-sec"><h2>সাহায্য</h2></div>

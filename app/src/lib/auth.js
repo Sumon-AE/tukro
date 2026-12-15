@@ -37,8 +37,9 @@ const BN = {
   "auth/invalid-email": "ইমেইল ঠিক নেই।",
   "auth/missing-password": "পাসওয়ার্ড দিন।",
   "auth/weak-password": "পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।",
-  "auth/email-already-in-use": "এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে। “লগইন” থেকে ঢুকুন।",
+  "auth/email-already-in-use": "এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে। পাসওয়ার্ড দিয়ে লগইন করুন, আর Google দিয়ে খুলে থাকলে “Google দিয়ে চালিয়ে যান” চাপুন।",
   "auth/invalid-credential": "ইমেইল বা পাসওয়ার্ড মেলেনি।",
+  "auth/provider-already-linked": "Google আগেই এই অ্যাকাউন্টে যুক্ত আছে।",
   "auth/wrong-password": "পাসওয়ার্ড মেলেনি।",
   "auth/requires-recent-login": "নিরাপত্তার জন্য আবার লগইন করে চেষ্টা করুন।",
   "auth/user-mismatch": "অন্য অ্যাকাউন্ট বেছে নিয়েছেন। যেটা দিয়ে ঢুকেছেন সেটা বাছুন।",
@@ -64,14 +65,38 @@ export async function signInGoogle() {
   if (u?.isAnonymous) {
     try { const r = await linkWithPopup(u, p); await r.user.getIdToken(true); return r; } // keep the guest's data; fresh token
     catch (e) {
-      if (e.code !== "auth/credential-already-in-use") throw e;
+      const cred = GoogleAuthProvider.credentialFromError(e);
       // this Google account already has a Tukro account: sign in to it with the same credential,
       // without opening a second popup (phones block a popup that the user did not tap for)
-      const cred = GoogleAuthProvider.credentialFromError(e);
-      if (cred) return signInWithCredential(auth, cred);
+      if (e.code === "auth/credential-already-in-use" && cred) return signInWithCredential(auth, cred);
+      // the same email has an account made with email and password. Signing in with Google straight away
+      // would make Firebase drop that password, so the app asks for the password once and joins Google to
+      // the same account: from then on both ways open it.
+      if (e.code === "auth/email-already-in-use" || e.code === "auth/account-exists-with-different-credential")
+        throw { code: "tukro/has-password", email: e.customData?.email || "", cred };
+      throw e;
     }
   }
   return signInWithPopup(auth, p);
+}
+// The once-only step above: sign in with the password, then add Google to that same account
+export async function joinGoogle(email, password, cred) {
+  const r = await signInWithEmailAndPassword(auth, email, password);
+  try { if (cred) await linkWithCredential(r.user, cred); else await linkWithPopup(r.user, new GoogleAuthProvider()); }
+  catch (e) { if (e.code !== "auth/provider-already-linked") throw e; }
+  await r.user.getIdToken(true);
+  return r;
+}
+// Forgot that password: open the account with Google only (Firebase then drops the old password;
+// a new one can be added later from the profile)
+export const googleOnly = cred => signInWithCredential(auth, cred);
+// A Google account adds a password, so it can also open with email and password
+export async function addPassword(next) {
+  if (!isLive) return;
+  const u = auth.currentUser, cred = EmailAuthProvider.credential(u.email, next);
+  try { await linkWithCredential(u, cred); }
+  catch (e) { if (e.code !== "auth/requires-recent-login") throw e; await reauthenticateWithPopup(u, new GoogleAuthProvider()); await linkWithCredential(u, cred); }
+  await u.getIdToken(true);
 }
 
 export async function signUpEmail(email, password, name) {

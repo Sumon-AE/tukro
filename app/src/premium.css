@@ -669,3 +669,9 @@
    "ক্রেতারা" never shows in a half-loaded fallback font while the toast fades in */
 body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
 .toast{font-weight:500;line-height:1.5}
+/* Google picked for an email that already has a password: asked once, then both ways work */
+.app .join-box{padding:12px 14px;border-radius:12px;background:var(--denim-soft);margin-bottom:12px}
+.app .join-box b{display:block;color:var(--denim);font-size:16px;margin-bottom:4px}
+.app .join-box p{margin:0;font-size:14px;color:var(--ink);line-height:1.55}
+.app .join-mail{display:block;font-weight:600;margin-bottom:2px;word-break:break-all}
+.app .note.small{font-size:12.5px;margin-top:8px}
