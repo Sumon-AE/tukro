@@ -21,15 +21,15 @@ export default function Dashboard({ listings, orders, all = [], onOrders }) {
       <h1>আমার হিসাব</h1>
       {open > 0 && <button className="todo-card" onClick={onOrders}><Pic name="order" size={28} /><span><b>{bn(open)}টা অর্ডার চলছে</b><small>দেখতে ও এগিয়ে নিতে চাপুন</small></span><span className="cc-go" aria-hidden="true">›</span></button>}
       <div className="stat-row">
-        <div className="stat"><b>{bn(kgListed)}</b><span>কেজি তালিকাভুক্ত</span></div>
-        <div className="stat"><b>{bn(kgSold)}</b><span>কেজি বিক্রি</span></div>
+        <div className="stat"><b>{num(kgListed)}</b><span>কেজি তালিকাভুক্ত</span></div>
+        <div className="stat"><b>{num(kgSold)}</b><span>কেজি বিক্রি</span></div>
         <div className="stat"><b>{money(income)}</b><span>মোট আয়</span></div>
         <div className="stat"><b>{bn(buyers)}</b><span>ক্রেতা</span></div>
       </div>
       {kgSold > 0 && <>
         <h2>কোন মাল কত বিক্রি</h2>
         <div className="bars">{Object.entries(byFabric).sort((a, b) => b[1] - a[1]).map(([id, kg]) => (
-          <div key={id}><div className="bar-label"><span>{itemById(id)?.bn}</span><span>{bn(kg)} কেজি</span></div>
+          <div key={id}><div className="bar-label"><span>{itemById(id)?.bn}</span><span>{num(kg)} কেজি</span></div>
             <div className="bar"><i style={{ width: (kg / kgSold * 100) + "%", background: "var(--denim)" }} /></div></div>))}</div>
       </>}
       {done.length > 0 && <>

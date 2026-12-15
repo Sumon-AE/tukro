@@ -211,7 +211,7 @@ def scene(mode):
     else:
         g.append(f'<circle cx="960" cy="{215 if mode=="day" else 300}" r="150" fill="url(#sun)"/><circle cx="960" cy="{215 if mode=="day" else 300}" r="42" fill="#FFF3D6" opacity=".95"/>')
         g.append('<g filter="url(#soft)" opacity=".75" fill="#fff"><ellipse cx="260" cy="120" rx="120" ry="26"/><ellipse cx="330" cy="104" rx="70" ry="24"/><ellipse cx="700" cy="80" rx="140" ry="22"/><ellipse cx="1110" cy="285" rx="100" ry="16"/></g>')
-        g.append('<g stroke="#6B5B5B" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"><path d="M520,150 q8,-8 16,0 q8,-8 16,0"/><path d="M570,128 q6,-6 12,0 q6,-6 12,0"/><path d="M600,170 q5,-5 10,0 q5,-5 10,0"/></g>')
+        g.append('<g stroke="#6B5B5B" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"><path d="M500,272 q8,-8 16,0 q8,-8 16,0"/><path d="M552,250 q6,-6 12,0 q6,-6 12,0"/><path d="M586,290 q5,-5 10,0 q5,-5 10,0"/></g>')
     g.append(f'<g transform="translate(0,{DROP})">')
     g.append(skyline(night))
     art = []
