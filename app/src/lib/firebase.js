@@ -17,6 +17,7 @@ const cfg = {
 export const isLive = Boolean(cfg.apiKey && cfg.projectId);
 export const app = isLive ? initializeApp(cfg) : null;
 export const auth = isLive ? getAuth(app) : null;
+if (auth) auth.languageCode = "bn"; // Google's sign-in window and the password-reset email in Bangla
 // ignoreUndefinedProperties: an empty field (say, a listing saved by an older version without a colour)
 // is simply left out instead of making the whole order or deal fail to save
 export const db = isLive ? initializeFirestore(app, { ignoreUndefinedProperties: true }) : null;

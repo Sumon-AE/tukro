@@ -112,20 +112,23 @@ export function timeOfDay(h = new Date().getHours()) {
 }
 // The picture says the story; a small tag in the empty sky says the result: how much jhut was sold
 // on Tukro today instead of being dumped (live, from finished deals; all-time if nothing sold yet today).
-export function Hero({ children, kind = "seller", trades = [] }) {
-  const t = timeOfDay();
+// kilos of jhut sold through Tukro (finished deals only): today, and in all
+export function jhutSaved(trades = []) {
   const kgOf = list => list.filter(x => (x.unit || "kg") === "kg").reduce((n, x) => n + (Number(x.qty) || 0), 0);
   const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
-  const today = kgOf(trades.filter(x => (x.createdAt?.seconds || 0) * 1000 >= midnight.getTime()));
-  const total = kgOf(trades);
+  return { today: kgOf(trades.filter(x => (x.createdAt?.seconds || 0) * 1000 >= midnight.getTime())), total: kgOf(trades) };
+}
+export function Hero({ children, kind = "seller", trades = [] }) {
+  const t = timeOfDay();
+  const { today, total } = jhutSaved(trades);
   const fmt = n => bn(Math.round(n).toLocaleString("en-IN"));
   return <section className={"hero hero-" + kind + " hero-" + t.art} style={{ backgroundImage: `url(/art/scene-${t.art}.webp)` }}>
     <div className="hero-top">
       {children(t)}
       <p className="hero-sdg" title="জাতিসংঘের টেকসই উন্নয়ন লক্ষ্য ১২.৫: বর্জ্য কমানো ও আবার ব্যবহার">
         <Pic name="recycle" size={13} />
-        {today > 0 ? <span>আজ <b>{fmt(today)} কেজি</b> ঝুট বাঁচল</span>
-          : total > 0 ? <span>মোট <b>{fmt(total)} কেজি</b> ঝুট বাঁচল</span>
+        {today > 0 ? <span>আজ <b>{fmt(today)} কেজি</b> <em className="w">ঝুট </em>বাঁচল</span>
+          : total > 0 ? <span>মোট <b>{fmt(total)} কেজি</b> <em className="w">ঝুট </em>বাঁচল</span>
           : <span>ঝুট ফেলবেন না</span>}
         <i className="sdg-tag">SDG ১২.৫</i>
       </p>

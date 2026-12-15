@@ -8,12 +8,20 @@ import Sell from "./screens/Sell";
 import Buy from "./screens/Buy";
 import Orders from "./screens/Orders";
 import Dashboard from "./screens/Dashboard";
+import Welcome from "./screens/Welcome";
 import { icons, useToast } from "./ui";
 import { bn } from "./lib/bn";
 import { useBack, exitGuard } from "./lib/back";
 
 // a person, like the profile button in bKash and Nagad
 const PERSON = <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.8 21c.6-4.4 4-7 8.2-7s7.6 2.6 8.2 7z" fill="currentColor"/></svg>;
+
+// small helper for remembered choices; localStorage keeps them on this phone, sessionStorage for this visit only.
+// Wrapped in try/catch: private windows can refuse storage, and the app must still work.
+const store = {
+  get(k, visit) { try { return (visit ? sessionStorage : localStorage).getItem(k); } catch { return null; } },
+  set(k, v, visit) { try { const s = visit ? sessionStorage : localStorage; v == null ? s.removeItem(k) : s.setItem(k, v); } catch {} }
+};
 
 const TABS = {
   seller: [{ id: "home", label: "হোম", icon: icons.home }, { id: "orders", label: "অর্ডার", icon: icons.orders }, { id: "dash", label: "হিসাব", icon: icons.dash }],
@@ -26,8 +34,15 @@ export default function App() {
   const [editing, setEditing] = useState(false);
   const [login, setLogin] = useState(null);          // why we are asking to sign in, or null
   const [after, setAfter] = useState(null);          // what to do once signed in
-  const [role, setRole] = useState("buyer");
-  const [screen, setScreen] = useState("buy");
+  // Seller or buyer: picked once on the front door and remembered on this phone. A signed-in
+  // person opens straight on their side; switching is on the profile page.
+  const savedRole = store.get("tukro-role");
+  const [role, setRole] = useState(savedRole === "seller" ? "seller" : "buyer");
+  const [screen, setScreen] = useState(savedRole === "seller" ? "home" : "buy");
+  const roleKnown = useRef(!!savedRole);
+  const [guest, setGuest] = useState(() => store.get("tukro-guest", true) === "1"); // looking around without an account, this visit only
+  const [lastRole, setLastRole] = useState(() => store.get("tukro-last-role"));     // someone has signed in on this phone before
+  const [skipProfile, setSkipProfile] = useState(false);
   const [sellCat, setSellCat] = useState("fabric");  // which kind of item the seller is listing
   const [listings, setListings] = useState([]);
   const [sellOrders, setSellOrders] = useState([]);
@@ -36,14 +51,13 @@ export default function App() {
   const [trades, setTrades] = useState([]);   // finished deals, for the price engine
   const [look] = useState(() => { try { return new URLSearchParams(location.search).get("look") || "bazar"; } catch { return "bazar"; } });
 
-  const loginOpen = useRef(false); loginOpen.current = login !== null;
   useEffect(() => watchUser(setUser), []);
   useEffect(() => {
     if (!user) return;
     let live = true;                       // ignore an answer that arrives after the user has changed
     setProfile(undefined);
     getProfile(user.uid)
-      .then(p => { if (!live) return; setProfile(p); if (p?.role && !loginOpen.current) pickRole(p.role); }) // mid-login: stay where they were
+      .then(p => { if (live) setProfile(p); })
       .catch(() => { if (live) setProfile(null); });
     return () => { live = false; };
   }, [user?.uid, user?.anon]);
@@ -55,10 +69,24 @@ export default function App() {
 
   const scroller = useRef(null);
   useEffect(() => { scroller.current?.scrollTo(0, 0); }, [screen, role, editing]); // every new screen starts at the top
-  function pickRole(r) { setRole(r); setScreen(r === "seller" ? "home" : "buy"); }
+  function pickRole(r) {
+    setRole(r); setScreen(r === "seller" ? "home" : "buy");
+    roleKnown.current = true; store.set("tukro-role", r);
+  }
+  const signedIn = !!user && !user.anon;
+  const atDoor = user !== undefined && !signedIn && !guest;   // not signed in and not just looking: the front door
+  const leaveGuest = () => { setGuest(false); store.set("tukro-guest", null, true); setLogin(null); setAfter(null); setEditing(false); };
+  // remember that someone signed in here, and on which side, so after logging out only the sign-in is asked
+  useEffect(() => { if (signedIn) { store.set("tukro-last-role", role); setLastRole(role); } }, [signedIn, role]);
+  // signed in on a new phone: open on the side saved in their profile
+  useEffect(() => { if (signedIn && profile?.role && !roleKnown.current) pickRole(profile.role); }, [signedIn, profile]);
+  // signed in but no profile yet: ask the three questions once
+  useEffect(() => { if (signedIn && profile === null && !skipProfile) setEditing(true); }, [signedIn, profile, skipProfile]);
   const home = role === "seller" ? "home" : "buy";
-  // the phone's back button: closes a sheet, then returns to home; only home leaves the app
-  useBack(screen !== home, () => setScreen(home));
+  // the phone's back button: closes a sheet, then an inner screen, then home; a guest goes back to
+  // the front door; on home (or the door) it asks before leaving the app
+  useBack(guest && !signedIn, leaveGuest);
+  useBack(!atDoor && screen !== home, () => setScreen(home));
   useBack(editing, () => { setEditing(false); setAfter(null); });
   useBack(login !== null, () => { setLogin(null); setAfter(null); });
   const toast = useToast();
@@ -75,29 +103,39 @@ export default function App() {
   useEffect(() => { // signed in: close the sheet, ask for a profile if there is none, then continue
     if (login === null || !user || user.anon || profile === undefined) return;
     setLogin(null);
-    if (!profile) setEditing(true); else if (after) { go(after); setAfter(null); }
+    if (profile && after) { go(after); setAfter(null); }
   }, [user, profile, login]);
 
   const sellerTodo = sellOrders.filter(o => o.status === 0 || o.status === 1 || o.status === 3).length;
   const buyerTodo = buyOrders.filter(o => o.status === 2).length;
   // what to continue with after login: "sell:<cat>" opens the sell screen; anything else just returns
   function go(a) {
-    if (a?.startsWith("sell:")) { setRole("seller"); setSellCat(a.slice(5)); setScreen("sell"); }
+    if (a?.startsWith("sell:")) { pickRole("seller"); setSellCat(a.slice(5)); setScreen("sell"); }
     else if (a === "buyer" || a === "seller") { if (a !== role) pickRole(a); }
   }
   const startSell = cat => { if (!needAccount("বিক্রি করতে লগইন করুন। একবার করলেই হবে।", "sell:" + cat)) return; setSellCat(cat); setScreen("sell"); };
 
   const mine = user ? listings.filter(l => l.sellerId === user.uid) : [];
+  if (user === undefined) return (
+    <div className="app" data-look={look}><div className="splash"><span className="front-brand">টুকরো</span><span className="splash-dot" /></div></div>
+  );
+  if (atDoor) return (
+    <div className="app" data-look={look}>
+      <Welcome lastRole={lastRole} onRole={pickRole} onGuest={r => { pickRole(r); setGuest(true); store.set("tukro-guest", "1", true); }} />
+    </div>
+  );
   const guestProfile = profile || { name: "", area: "", shop: "" };
+  // three numbers on the profile page, from this person's own listings and orders
+  const kgDone = list => list.filter(o => o.status >= 4 && (o.unit || "kg") === "kg").reduce((n, o) => n + (Number(o.qty) || 0), 0);
+  const profileStats = role === "seller"
+    ? [[bn(mine.filter(l => l.kgLeft > 0).length), "মাল বাজারে"], [bn(sellOrders.filter(o => o.status >= 4).length), "বিক্রি হয়েছে"], [bn(Math.round(kgDone(sellOrders))) + " কেজি", "ঝুট বাঁচালেন"]]
+    : [[bn(buyOrders.length), "অর্ডার"], [bn(buyOrders.filter(o => o.status >= 4).length), "হাতে পেয়েছেন"], [bn(Math.round(kgDone(buyOrders))) + " কেজি", "ঝুট কাজে লাগালেন"]];
   return (
     <div className="app" data-look={look}>
       <header className="top">
         <button className="brand" onClick={() => { setEditing(false); setScreen(home); }} aria-label="টুকরো, হোমে যান">টুকরো</button>
-        <div className="role" role="group" aria-label="আপনি এখন">
-          <button aria-pressed={role === "seller"} onClick={() => pickRole("seller")}>বিক্রেতা{sellerTodo > 0 && role !== "seller" && <i className="dot" />}</button>
-          <button aria-pressed={role === "buyer"} onClick={() => pickRole("buyer")}>ক্রেতা{buyerTodo > 0 && role !== "buyer" && <i className="dot" />}</button>
-        </div>
-        {ready ? <button className="me-btn" onClick={() => setEditing(true)} aria-label={"প্রোফাইল: " + (profile.shop || profile.name)}>
+        <span className={"side side-" + role}>{role === "seller" ? "বিক্রেতা" : "ক্রেতা"}</span>
+        {signedIn ? <button className="me-btn" onClick={() => setEditing(true)} aria-label="আমার প্রোফাইল">
             {user.photo ? <img src={user.photo} alt="" referrerPolicy="no-referrer" /> : PERSON}</button>
           : <button className="login-btn" onClick={() => needAccount(undefined, "header")}>লগইন</button>}
       </header>
@@ -106,9 +144,12 @@ export default function App() {
       <div className="stage">
         <section className="screen on" ref={scroller}>
           {user === undefined ? <p className="note">লোড হচ্ছে…</p> : editing ? (
-            <ProfileForm user={user} initial={profile} onLogout={ready ? () => { setEditing(false); signOut(); } : null} onCancel={profile ? () => setEditing(false) : () => { setEditing(false); setAfter(null); }}
-              roleHint={after?.startsWith("sell:") ? "seller" : role}
-              onDone={p => { const first = !profile; setProfile(p); setEditing(false); const a = after; setAfter(null); if (a && a !== "header") go(a); else if (first) pickRole(p.role); }} />
+            <ProfileForm user={user} initial={profile} role={role} stats={profileStats}
+              onLogout={signedIn ? () => { setEditing(false); leaveGuest(); signOut(); } : null}
+              onSwitch={() => { setEditing(false); pickRole(role === "seller" ? "buyer" : "seller"); }}
+              onCancel={profile ? () => setEditing(false) : () => { setEditing(false); setAfter(null); setSkipProfile(true); }}
+              onSaved={p => setProfile(p)}
+              onDone={p => { setProfile(p); setEditing(false); const a = after; setAfter(null); if (a && a !== "header") go(a); }} />
           ) : <>
             {screen === "home" && <SellerHome profile={guestProfile} guest={!ready} mine={mine} todo={sellerTodo} onSell={startSell} onOrders={() => setScreen("orders")} onDash={() => setScreen("dash")} wants={wants} uid={user?.uid} orders={sellOrders} listings={listings} trades={trades} />}
             {screen === "sell" && !ready && <div className="empty">বিক্রি করতে লগইন করুন। <button className="linkish" onClick={() => startSell(sellCat)}>লগইন</button></div>}

@@ -310,3 +310,292 @@
 .app .me-btn{flex:none;width:40px;height:40px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;overflow:hidden;background:var(--denim-soft);color:var(--denim)}
 .app .me-btn svg{width:24px;height:24px}
 .app .me-btn img{width:100%;height:100%;object-fit:cover}
+
+/* ================= round 6: chooser, profile page, compact homes ================= */
+
+/* Bangla marks above the letters (চন্দ্রবিন্দু, ি, ী) need room: never clip them */
+.app .hero-greet b{line-height:1.5;padding-top:2px}
+.app .tc-body b,.app .ord-what b,.app .feature-txt b{line-height:1.45}
+
+/* header: which side you are on, a label, not a switch */
+.app .side{margin-right:auto;margin-left:8px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--denim-soft);color:var(--denim)}
+.app .side-buyer{background:#FDF0DA;color:#8A5300}
+.app .top .brand{margin-right:0}
+
+/* first screen: painted banner, then "what do you want to do?" */
+.app .welcome{min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+.app .welcome-art{position:relative;height:min(44vh,330px);background-size:cover;background-position:center bottom;background-color:#F6EAD6}
+.app .welcome-hi{position:absolute;left:18px;top:calc(env(safe-area-inset-top,0px) + 14px);font-size:15px;font-weight:600;color:#4A3B2C;background:rgba(255,255,255,.7);padding:3px 12px;border-radius:999px}
+.app .welcome.hero-night .welcome-hi{background:rgba(20,26,60,.55);color:#EEF}
+.app .welcome-panel{position:relative;margin-top:-28px;flex:1;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;gap:12px}
+.app .welcome-brand{font-family:"Galada","Noto Sans Bengali",serif;font-weight:400;font-size:44px;line-height:1.2;color:var(--denim);margin:0;text-align:center}
+.app .welcome-tag{margin:-8px 0 4px;text-align:center;color:var(--muted);font-size:15px}
+.app .welcome-q{font-size:20px;margin:4px 0 0;text-align:center}
+.app .pick{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:86px;padding:12px 16px 12px 12px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface);text-align:left;box-shadow:var(--lift)}
+.app .pick:active{border-color:var(--denim)}
+.app .pick-ic{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;flex:none;background:#E7ECFA}
+.app .pick-buyer .pick-ic{background:#FDF0DA}
+.app .pick-txt{flex:1;min-width:0}
+.app .pick-txt b{display:block;font-size:20px;line-height:1.4}
+.app .pick-txt small{display:block;font-size:14px;color:var(--muted);line-height:1.4}
+.app .pick-go{font-size:30px;color:var(--muted);line-height:1}
+.app .pick .count{position:absolute;top:8px;left:58px}
+.app .welcome-sdg{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:6px 0 0;font-size:13px;color:var(--muted)}
+.app .welcome-sdg b{color:var(--ok)}
+
+/* profile page: details first, then "তথ্য বদলান" */
+.app .me-card{display:flex;align-items:center;gap:14px;padding:14px;border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line);margin:4px 0 12px}
+.app .me-photo{width:60px;height:60px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--denim-soft);color:var(--denim)}
+.app .me-photo img{width:100%;height:100%;object-fit:cover}
+.app .me-card b{display:block;font-size:19px;line-height:1.4}
+.app .me-card small{display:block;color:var(--muted);font-size:13px;word-break:break-all}
+.app .me-info{display:grid;grid-template-columns:auto 1fr;gap:0;margin:0 0 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.app .me-info dt,.app .me-info dd{margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:15px}
+.app .me-info dt{color:var(--muted);white-space:nowrap}
+.app .me-info dd{font-weight:600;text-align:right;word-break:break-word}
+.app .me-info dt:last-of-type,.app .me-info dd:last-of-type{border-bottom:0}
+.app .me-actions{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.app .me-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);text-align:left}
+.app .me-row b{display:block;font-size:16px}
+.app .me-row small{display:block;font-size:13px;color:var(--muted)}
+.app .me-row.out b{color:var(--alert)}
+.app .out-ic{width:26px;text-align:center;font-size:20px;color:var(--alert)}
+.app .profile .okmsg{margin:0 0 10px}
+
+/* compact homes: the main buttons fit on the first screen, like Nagad */
+.app .hero{height:200px;padding:10px 14px 0 16px}
+.app .hero-buyer{height:186px}
+.app .hero + *{margin-top:38px}
+.app .home{gap:10px}
+.camera-card{padding:10px 12px;gap:12px}
+.cc-ic{width:44px;height:44px}
+.cc-ic svg{width:22px;height:22px}
+.cc-txt b{font-size:17px}
+.cc-txt small{font-size:13px}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:10px 4px}
+.tile{min-height:0;gap:4px;font-size:13px;line-height:1.3;padding:4px 0}
+.tile-ic{width:46px;height:46px;border-radius:14px}
+.tile-ic .pic{width:28px!important;height:28px!important}
+.app .products{gap:4px;padding:10px 4px;margin-top:6px}
+.app .prod{min-height:0;font-size:12.5px;gap:4px;padding:2px 0}
+.app .prod-ic{width:46px;height:46px;border-radius:14px}
+.app .prod-ic .pic{width:28px!important;height:28px!important}
+.app .feature{flex-basis:78%;aspect-ratio:2.1/1}
+.app .rates-wrap{margin-top:6px}
+.app .impact{padding:10px 12px;font-size:13.5px}
+.app .pick .count{position:absolute;top:6px;left:62px;right:auto;width:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-style:normal;font-weight:700;background:var(--alert);color:#fff;line-height:1}
+.app .hero{height:188px}
+.app .hero-buyer{height:180px}
+.app .hero-sdg em{font-style:normal}
+@media (max-width:370px){
+  .app .hero-sdg .w{display:none}
+  .app .hero-greet b{font-size:16px}
+  .app .hero-greet small{font-size:11.5px}
+}
+
+/* ================= round 7: the front door ================= */
+.app .front{height:100%;overflow-y:auto;background:var(--bg);display:flex;flex-direction:column}
+.app .front-art{position:relative;flex:none;height:clamp(180px,36dvh,300px);background-size:cover;background-position:center bottom;background-color:#F6EAD6;transition:height .35s ease}
+.app .front.step-login .front-art{height:clamp(120px,20dvh,170px)}
+.app .front-hi{position:absolute;left:16px;top:calc(env(safe-area-inset-top,0px) + 12px);font-size:13px;font-weight:600;color:#4A3B2C;background:rgba(255,255,255,.72);padding:3px 12px;border-radius:999px}
+.app .front.hero-night .front-hi{background:rgba(20,26,60,.55);color:#EEF}
+.app .front-panel{position:relative;flex:1;margin-top:-30px;background:var(--bg);border-radius:28px 28px 0 0;box-shadow:0 -10px 30px rgba(21,26,44,.07);padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 20px);display:flex;flex-direction:column;gap:12px}
+.app .front-panel::before{content:"";align-self:center;width:40px;height:4px;border-radius:2px;background:var(--line);margin:-6px 0 2px}
+.app .front-brand{font-family:"Galada","Noto Sans Bengali",serif;font-weight:400;font-size:46px;line-height:1.25;color:var(--denim);margin:0;text-align:center}
+.app .front-tag{margin:-10px 0 2px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.5}
+.app .front-q{font-size:19px;line-height:1.5;margin:2px 0 0;text-align:center}
+.app .front .pick{min-height:84px;border-radius:18px;border:1.5px solid var(--line);border-left:5px solid var(--denim)}
+.app .front .pick-buyer{border-left-color:var(--thread)}
+.app .front .pick:hover{border-color:var(--denim)}
+.app .front-facts{list-style:none;margin:4px 0 0;padding:12px 6px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.app .front-facts li{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:12px;line-height:1.45;color:var(--muted)}
+.app .front-facts .sdg-tag{display:inline-block;margin-top:2px}
+.app .front-side{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin-top:-2px}
+.app .front-side .side{margin:0}
+.app .front-side b{font-size:17px;line-height:1.5}
+.app .front-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px}
+.app .login-panel .edit label{margin-top:8px}
+.app .login-panel .edit input{min-height:48px;font-size:16px}
+.app .login-panel .big{width:100%;margin-top:14px}
+.app .pass{position:relative;display:block}
+.app .pass input{width:100%;padding-right:72px}
+.app .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--denim);font-size:13.5px;font-weight:600;padding:8px}
+.app .front .google{background:var(--surface)}
+.app .front-art{height:clamp(170px,31dvh,280px)}
+.app .front .pick{min-height:78px}
+.app .front.step-login .front-brand{font-size:34px;line-height:1.3}
+.app .front.step-login .front-tag{display:none}
+.app .front.step-login .front-panel{gap:10px}
+
+/* ================= round 8: splash, welcome form, profile page, front polish ================= */
+.app .splash{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg)}
+.app .splash .front-brand{font-size:52px}
+.app .splash-dot{width:36px;height:4px;border-radius:2px;background:var(--thread);animation:splash 1s ease-in-out infinite alternate}
+@keyframes splash{from{transform:scaleX(.4);opacity:.5}to{transform:scaleX(1.4);opacity:1}}
+@media (prefers-reduced-motion:reduce){.app .splash-dot{animation:none}}
+
+/* front door: facts as small picture tiles; content sits in the middle on tall phones */
+.app .front-panel{justify-content:flex-start}
+@media (min-height:760px){ .app .front.step-pick .front-panel{padding-top:28px;gap:14px} }
+.app .front-facts{padding:12px 8px}
+.app .front-facts li img{width:30px!important;height:30px!important;padding:6px;border-radius:10px;background:var(--surface-2);box-sizing:content-box}
+.app .front .pick-ic{width:58px;height:58px}
+.app .front .pick-seller .pick-ic{background:#E7ECFA}
+.app .front .pick-buyer .pick-ic{background:#FDF0DA}
+
+/* welcome form ("একটু পরিচয় দিন") */
+.app .pe-hello{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:#FFF8EC;border:1px solid #F4DDB4;margin:2px 0 6px}
+.app .pe-hello b{display:block;font-size:17px;line-height:1.5}
+.app .pe-hello span{display:block;font-size:14px;line-height:1.55;color:#5B4A3A}
+.app .pe-form{display:flex;flex-direction:column;gap:14px}
+.app .pe-form .fld{display:flex;flex-direction:column;gap:6px;margin:0}
+.app .fld-l{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;color:var(--ink)}
+.app .fld-l em{font-style:normal;font-weight:400;font-size:12.5px;color:var(--muted);margin-left:auto}
+.app .pe-form input{min-height:50px;font-size:16px;border-radius:12px}
+.app .pe-form input[aria-invalid="true"]{border-color:var(--alert)}
+.app .fld-hint{font-size:12.5px;color:var(--muted)}
+.app .fld-hint.bad{color:var(--alert)}
+.app .area-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.app .area-chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--ink)}
+.app .area-chip.on{border-color:var(--denim);background:var(--denim-soft);color:var(--denim);font-weight:600}
+.app .pe-bar{position:sticky;bottom:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0 4px;background:linear-gradient(to bottom,rgba(243,244,247,0),var(--bg) 30%)}
+.app .pe-bar .big{width:100%}
+.app .profile.first .pagebar .iconbtn{visibility:hidden}
+
+/* profile page */
+.app .me-hero{display:flex;align-items:center;gap:14px;padding:18px 16px;border-radius:18px;background:var(--denim);color:#fff;margin:4px 0 0}
+.app .me-hero.me-buyer{background:#8A5300}
+.app .me-hero .me-photo{width:64px;height:64px;background:rgba(255,255,255,.16);color:#fff;border:2px solid rgba(255,255,255,.5)}
+.app .me-who{min-width:0}
+.app .me-who b{display:block;font-size:20px;line-height:1.45}
+.app .me-who span{display:block;font-size:14px;opacity:.85}
+.app .me-role{display:inline-block;margin-top:4px;font-style:normal;font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.18)}
+.app .me-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:-14px 10px 14px;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--lift)}
+.app .me-stats div{display:flex;flex-direction:column;align-items:center;padding:12px 4px;text-align:center}
+.app .me-stats div+div{border-left:1px solid var(--line)}
+.app .me-stats b{font-size:18px;line-height:1.4;color:var(--ink)}
+.app .me-stats span{font-size:12px;color:var(--muted);line-height:1.4}
+.app .me-sec{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 8px}
+.app .chip-btn{border:1px solid var(--denim);background:var(--surface);color:var(--denim);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600}
+.app .me-list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.app .me-list li{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.app .me-list li+li{border-top:1px solid var(--line)}
+.app .me-list span{min-width:0}
+.app .me-list small{display:block;font-size:12.5px;color:var(--muted);line-height:1.4}
+.app .me-list b{display:block;font-size:16px;line-height:1.45;word-break:break-word}
+.app .me-list b.mail{font-size:14.5px;font-weight:500}
+.app .me-row .go{margin-left:auto;font-style:normal;font-size:24px;color:var(--muted)}
+.app .me-foot{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 6px;font-size:12.5px;color:var(--muted)}
+.app .profile .me-actions{margin-top:14px}
+/* the save button stays at the end of the form: a floating bar covered the phone box and its hint */
+.app .pe-bar{position:static;background:none;padding:6px 0 4px}
+
+/* ================= round 9: account & security, help ================= */
+.app .me-actions.tight{margin-top:0}
+.app .me-row.static{cursor:default}
+.app .me-row.static svg{width:26px;height:26px;flex:none}
+.app .help{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.app .help details+details{border-top:1px solid var(--line)}
+.app .help summary{list-style:none;cursor:pointer;padding:13px 40px 13px 14px;font-size:15.5px;font-weight:600;line-height:1.5;position:relative}
+.app .help summary::-webkit-details-marker{display:none}
+.app .help summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:400;color:var(--muted)}
+.app .help details[open] summary::after{content:"−"}
+.app .help details p{margin:0;padding:0 14px 14px;font-size:14.5px;line-height:1.65;color:#3B4255}
+.app .warn-box{padding:14px 16px;border-radius:14px;background:#FDECEE;border:1px solid #F3C2C9;color:#6B1724;margin:4px 0 10px}
+.app .warn-box b{display:block;font-size:16px;margin-bottom:6px}
+.app .warn-box ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.65}
+.app .del-word{color:var(--alert);margin-left:4px}
+.app .big.danger{background:var(--alert);border-color:var(--alert)}
+.app .done-box{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-top:8px}
+.app .done-box b{font-size:19px}
+.app .done-box span{color:var(--muted);font-size:14.5px;margin-bottom:8px}
+.app .done-box .big{width:100%}
+.app .fld-l em.pw-good{color:var(--ok)} .app .fld-l em.pw-ok{color:#8A5300} .app .fld-l em.pw-bad{color:var(--alert)}
+.app .fld-l em[class^="pw-"]{font-weight:700}
+
+/* ================= round 10: password and delete pages ================= */
+.app .acc .pagebar{margin-bottom:4px}
+.app .acc-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:var(--denim-soft);margin:0 0 14px}
+.app .acc-head b{display:block;font-size:17px;line-height:1.45}
+.app .acc-head span{display:block;font-size:13.5px;color:var(--muted);word-break:break-all}
+.app .acc-head.danger{background:#FDECEE}
+.app .acc-head.danger b{color:#8E1B2C}
+.app .acc-badge{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex:none;background:var(--surface);box-shadow:var(--lift)}
+.app .acc-badge.good{width:84px;height:84px;border-radius:50%;background:var(--ok-soft);box-shadow:none}
+.app .acc-form{gap:16px}
+.app .acc-forgot{align-self:flex-end;font-size:13.5px;margin-top:2px}
+.app .meter{display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:5px;margin-top:4px}
+.app .meter i{height:5px;border-radius:3px;background:var(--line)}
+.app .meter span{font-size:12.5px;font-weight:700;min-width:44px;text-align:right}
+.app .meter.lv1 i:nth-child(1){background:var(--alert)} .app .meter.lv1 span{color:var(--alert)}
+.app .meter.lv2 i:nth-child(-n+2){background:#E09A2D} .app .meter.lv2 span{color:#8A5300}
+.app .meter.lv3 i{background:var(--ok)} .app .meter.lv3 span{color:var(--ok)}
+.app .rules{list-style:none;margin:-4px 0 0;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:grid;gap:6px}
+.app .rules li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.app .rules li i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:var(--surface-2);color:var(--muted);flex:none}
+.app .rules li.ok{color:var(--ink)}
+.app .rules li.ok i{background:var(--ok);color:#fff}
+.app .acc-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:56px 12px 20px}
+.app .acc-done h1{margin:6px 0 0;font-size:22px}
+.app .acc-done p{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.6;max-width:30ch}
+.app .acc-done .big{width:100%}
+.app .acc-split{display:grid;gap:8px;margin:0 0 12px}
+.app .acc-split > div{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.app .acc-split b{display:block;font-size:14.5px;margin-bottom:4px}
+.app .acc-split ul{margin:0;padding-left:18px;font-size:14px;line-height:1.65;color:#3B4255}
+.app .acc-split .gone{border-color:#F3C2C9}
+.app .acc-split .gone b{color:var(--alert)}
+.app .acc-split .kept b{color:var(--ok)}
+.app .acc-alt{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px dashed var(--denim);border-radius:12px;background:var(--denim-soft);text-align:left;margin:0 0 14px}
+.app .acc-alt b{display:block;font-size:15px;color:var(--denim)}
+.app .acc-alt small{display:block;font-size:13px;color:var(--muted)}
+.app .acc-alt .go{margin-left:auto;font-style:normal;font-size:22px;color:var(--denim)}
+.app .acc-form input.good{border-color:var(--ok)}
+.app .acc-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.app .big.ghost{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.app .acc-bar .big{margin:0;width:100%}
+/* delete page fits on one screen: short lines instead of boxes */
+.app .acc-head.danger{padding:10px 12px;margin-bottom:10px;gap:12px}
+.app .acc-head.danger .acc-badge{width:44px;height:44px;border-radius:12px}
+.app .acc-head.danger .acc-badge img{width:28px!important;height:28px!important}
+.app .acc-head.danger b{font-size:16px}
+.app .acc-what{list-style:none;margin:0 0 10px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:grid;gap:8px}
+.app .acc-what li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.55;color:#3B4255}
+.app .acc-what i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-style:normal;font-size:12px;font-weight:700;color:#fff;margin-top:1px}
+.app .acc-what .gone i{background:var(--alert)} .app .acc-what .gone b{color:var(--alert)}
+.app .acc-what .kept i{background:var(--ok)} .app .acc-what .kept b{color:var(--ok)}
+.app .acc-alt{padding:9px 12px;margin-bottom:12px;font-size:14px;color:var(--ink)}
+.app .acc-alt b{display:inline;font-size:14px}
+.app .acc .acc-form{gap:12px}
+.app .acc .acc-form input{min-height:46px}
+.app .acc .acc-bar{padding-top:2px}
+.app .acc .pagebar h1{font-size:21px}
+.app .acc .pagebar{margin:-4px 0 6px}
+.app .acc-head.danger{padding:8px 12px}
+.app .acc-head.danger span{font-size:12.5px}
+.app .acc-what{padding:8px 12px;gap:6px}
+.app .acc .acc-form{gap:10px}
+.app .acc .acc-form .fld{gap:4px}
+.app .acc .acc-form input{min-height:44px}
+.app .profile.acc{margin-bottom:-12px}
+/* delete page, round 2: boxes back, no typed word, one last question in a dialog */
+.app .acc-head.danger{padding:12px 14px;margin-bottom:10px}
+.app .acc-head.danger .acc-badge{width:48px;height:48px}
+.app .acc-head.danger b{font-size:16.5px}
+.app .acc-split{gap:8px;margin-bottom:10px}
+.app .acc-split > div{padding:10px 14px}
+.app .acc-split ul{font-size:14px;line-height:1.6}
+.app .acc-alt{padding:10px 14px;margin-bottom:12px}
+.app .acc-alt b{display:block;font-size:15px}
+.app .ask{position:fixed;inset:0;z-index:50;background:rgba(15,20,40,.5);display:grid;place-items:center;padding:20px;animation:askfade .15s ease}
+.app .ask-box{width:min(100%,360px);background:var(--surface);border-radius:20px;padding:22px 18px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.app .ask-box .acc-badge{background:#FDECEE;box-shadow:none;width:64px;height:64px;border-radius:50%}
+.app .ask-box h2{font-size:19px;margin:4px 0 0}
+.app .ask-box p{margin:0 0 6px;font-size:14.5px;line-height:1.6;color:var(--muted)}
+.app .ask-box .big{width:100%;margin:0}
+@keyframes askfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.app .ask{animation:none}}
+.app .acc-head.danger{padding:10px 14px}
+.app .acc-split > div{padding:8px 14px}
+.app .acc-split b{margin-bottom:2px}
+.app .acc-alt{padding:8px 14px}

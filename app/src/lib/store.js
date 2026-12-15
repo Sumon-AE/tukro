@@ -3,7 +3,7 @@
 import { db, isLive } from "./firebase";
 import {
   collection, addDoc, doc, setDoc, getDoc, updateDoc, onSnapshot, query, orderBy, where,
-  serverTimestamp, runTransaction, increment
+  serverTimestamp, runTransaction, increment, getDocs, deleteDoc
 } from "firebase/firestore";
 
 export const ORDER_STEPS = ["অনুরোধ পাঠানো", "বিক্রেতা গ্রহণ করেছেন", "কুরিয়ারে পাঠানো", "ক্রেতা বুঝে পেয়েছেন", "টাকা পৌঁছেছে, সম্পন্ন"];
@@ -37,6 +37,21 @@ export async function getProfile(uid) {
 export async function saveProfile(uid, p) {
   if (!isLive) { const d = readLocal(); d.users[uid] = { ...p, uid }; writeLocal(d); return; }
   await setDoc(doc(db, "users", uid), { ...p, uid, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+// Before an account is deleted: remove the profile and take the person's listings off the market.
+// Past orders and deals stay, because the other side of each deal still needs its record.
+export async function removeMyData(uid) {
+  if (!isLive) {
+    const d = readLocal(); delete d.users[uid];
+    d.listings.forEach(l => { if (l.sellerId === uid) l.kgLeft = 0; });
+    d.wants = (d.wants || []).filter(w => w.buyerId !== uid); writeLocal(d); return;
+  }
+  const mine = await getDocs(query(collection(db, "listings"), where("sellerId", "==", uid)));
+  await Promise.all(mine.docs.map(x => updateDoc(x.ref, { kgLeft: 0 })));
+  const wants = await getDocs(query(collection(db, "wants"), where("buyerId", "==", uid)));
+  await Promise.all(wants.docs.map(x => deleteDoc(x.ref)));
+  await deleteDoc(doc(db, "users", uid));
 }
 
 /* ---------- listings ---------- */
