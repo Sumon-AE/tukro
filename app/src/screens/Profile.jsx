@@ -141,7 +141,15 @@ export function LoginPanel({ startMode = "in", onDone }) {
   const [mode, setMode] = useState(startMode); // in | up | reset
   const [email, setEmail] = useState(""), [pass, setPass] = useState(""), [name, setName] = useState("");
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [sent, setSent] = useState(false), [show, setShow] = useState(false);
-  const run = async f => { setBusy(true); setMsg(""); try { await f(); onDone?.(); } catch (e) { setMsg(authError(e)); } setBusy(false); };
+  const run = async f => { setBusy(true); setMsg(""); try { await f(); onDone?.(); } catch (e) { if (e?.code !== "auth/popup-closed-by-user" && e?.code !== "auth/cancelled-popup-request") setMsg(authError(e)); } setBusy(false); };
+  // Google's window closed without signing in: Firebase notices only after a few seconds, so as soon as the
+  // person is back on this page, unlock the buttons (a sign-in that does finish still goes through)
+  const google = () => {
+    const back = () => setTimeout(() => setBusy(false), 800);
+    window.addEventListener("focus", back, { once: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) back(); }, { once: true });
+    run(signInGoogle);
+  };
   const submit = e => {
     e.preventDefault();
     if (mode === "reset") {
@@ -154,7 +162,7 @@ export function LoginPanel({ startMode = "in", onDone }) {
   return (
     <div className="login-panel">
       {mode !== "reset" && <>
-        <button className="google" disabled={busy} onClick={() => run(signInGoogle)}>{G} Google দিয়ে চালিয়ে যান</button>
+        <button className="google" disabled={busy} onClick={google}>{G} {busy ? "Google খুলছে…" : "Google দিয়ে চালিয়ে যান"}</button>
         <div className="or"><span>অথবা ইমেইল দিয়ে</span></div>
       </>}
       {mode === "reset" && <p className="note">আপনার ইমেইল দিন, পাসওয়ার্ড বদলানোর লিংক পাঠাব।</p>}

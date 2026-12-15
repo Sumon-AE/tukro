@@ -599,3 +599,15 @@
 .app .acc-split > div{padding:8px 14px}
 .app .acc-split b{margin-bottom:2px}
 .app .acc-alt{padding:8px 14px}
+
+/* ================= round 11: the painted banner is always seen whole ================= */
+/* on a laptop the app stays phone-sized, the way judges will see it on a phone */
+@media (min-width:600px){
+  .app{width:min(440px,calc(100vw - 40px));max-height:940px}
+}
+/* the banner keeps the picture's own shape (1200 x 640), so nothing is cut off at any width:
+   factory, boat, van, palm tree and shop are always in full view, and the text sits in the sky */
+.app .hero{height:auto;aspect-ratio:1200/640;min-height:170px}
+.app .hero-buyer{height:auto}
+.app .front-art{height:auto;aspect-ratio:1200/640;max-height:none}
+.app .front.step-login .front-art{height:auto;aspect-ratio:1200/400;background-position:center 85%}
