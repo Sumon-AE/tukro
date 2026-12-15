@@ -706,3 +706,12 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .app .sort-chips{margin:8px 0 12px}
 .app .to-market{margin-top:14px}
 .app .ord-history{margin:-2px 0 10px;font-size:13px;color:var(--muted)}
+
+/* payment: full-screen wait while the gateway page opens */
+.pay-cover{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(20,24,30,.55);backdrop-filter:blur(3px);font-family:inherit}
+.pay-box{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:280px;margin:0 16px;padding:22px 20px;border-radius:18px;background:#fff;color:#1d2433;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.pay-box b{font-size:16px;font-weight:600}
+.pay-box small{font-size:13px;line-height:1.5;color:#5b6475}
+.pay-spin{width:36px;height:36px;border-radius:50%;border:3px solid #e3e7ee;border-top-color:#1f8a5b;animation:pay-spin .8s linear infinite}
+@keyframes pay-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pay-spin{animation-duration:2.4s}}
