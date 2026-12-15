@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { fabrics, itemById, CATS, unitOf, unitsOf, unitName, kindsInText, fullName } from "../data/fabrics";
 import { searchFabrics } from "../lib/ai";
 import { placeOrder, addWant, closeWant, friendly } from "../lib/store";
@@ -191,17 +191,19 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
   const [qty, setQty] = useState(Math.min(by * 2, l.kgLeft));
   const [pay, setPay] = useState("cod");
   const [busy, setBusy] = useState(false);
+  const going = useRef(false); // a second tap before React re-renders must not place a second order
   const step = n => setQty(q => Math.max(Math.min(by, l.kgLeft), Math.min(l.kgLeft, q + n * by)));
   async function order() {
+    if (going.current) return;
     if (!needAccount("অর্ডার দিতে লগইন করুন। বিক্রেতা জানবেন কে কিনছেন।")) return;
-    setBusy(true);
+    going.current = true; setBusy(true);
     try {
       const id = await placeOrder(l, buyer, qty, pay);
       // bKash, Nagad or card: go to the payment page now; the order waits in "আমার অর্ডার" if the buyer comes back
-      if (ONLINE.includes(pay)) { toast("টাকা দেওয়ার পেজ খুলছে…"); try { await startPayment(id); return; } catch (e) { toast(e.message); onDone(); } }
+      if (ONLINE.includes(pay)) { toast("টাকা দেওয়ার পেজ খুলছে…"); try { await startPayment(id); return; } catch (e) { toast("অর্ডার জমা হয়েছে, কিন্তু টাকা দেওয়ার পেজ খোলেনি। \"আমার অর্ডার\" থেকে আবার পরিশোধ করুন।"); onDone(); } }
       else onDone();
     } catch (e) { toast(friendly(e)); }
-    setBusy(false);
+    going.current = false; setBusy(false);
   }
   return (
     <div className="sheet on" role="dialog" aria-modal="true" onClick={e => e.target === e.currentTarget && onClose()}>

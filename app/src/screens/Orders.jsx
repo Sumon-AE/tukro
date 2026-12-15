@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { advanceOrder, declineOrder, friendly } from "../lib/store";
 import { bn, money, num } from "../lib/bn";
 import { Pic, useToast } from "../ui";
@@ -42,7 +42,8 @@ function Order({ o, view }) {
   const other = view === "buyer" ? o.sellerName : o.buyerName;
   const phone = view === "buyer" ? o.sellerPhone : o.buyerPhone;
   const it = itemById(o.fabricId);
-  const act = async f => { setBusy(true); try { await f(o); } catch (e) { toast(friendly(e)); } setBusy(false); };
+  const going = useRef(false); // ignore a double tap while the first one is still working
+  const act = async f => { if (going.current) return; going.current = true; setBusy(true); try { await f(o); } catch (e) { toast(friendly(e)); } going.current = false; setBusy(false); };
   return (
     <article className={"ord tone-" + say.tone}>
       <div className="ord-head">

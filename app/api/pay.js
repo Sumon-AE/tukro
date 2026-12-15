@@ -1,17 +1,27 @@
-// Online payment through SSLCommerz (bKash, Nagad, cards), sandbox mode: no real money moves.
-// Flow: the app places the order, then asks here to start a payment -> we open an SSLCommerz session and
-// send the buyer to its page -> SSLCommerz sends the buyer back to step=success|fail|cancel (and calls
-// step=ipn server to server) -> we check the payment with SSLCommerz's validation API ourselves and only
-// then mark the order paid. The money waits with Tukro until the buyer has the goods (escrow).
-// Env: SSLC_STORE_ID, SSLC_STORE_PASS (sandbox store; the public "testbox" store until ours is ready),
-//      SSLC_LIVE=1 only once there is a real merchant account, FIREBASE_SERVICE_ACCOUNT.
+// Online payment (bKash, Nagad, cards), sandbox mode: no real money moves.
+// Two gateways, same flow: SSLCommerz first (our mentor's pick); if its sandbox does not answer in time,
+// PayStation's sandbox takes over, so a slow gateway never blocks a demo or a buyer.
+// Flow: the app places the order, then asks here to start a payment -> we open a gateway session and send
+// the buyer to its page -> the gateway sends the buyer back here -> we ask the gateway ourselves whether the
+// payment went through, for this order and this amount, and only then mark the order paid. The money waits
+// with Tukro until the buyer has the goods (escrow).
+// Env: SSLC_STORE_ID, SSLC_STORE_PASS (the public "testbox" store until ours is ready), SSLC_LIVE=1 only with a
+//      real merchant account; PS_MERCHANT_ID, PS_PASSWORD (PayStation's public sandbox merchant by default);
+//      PAY_GATEWAY = which to try, in order (default "sslcommerz,paystation"; "paystation,sslcommerz" puts
+//      PayStation first; one name alone uses only that one); FIREBASE_SERVICE_ACCOUNT.
 import { db, auth, FieldValue } from "./_admin.js";
 
 const LIVE = process.env.SSLC_LIVE === "1";
 const HOST = LIVE ? "https://securepay.sslcommerz.com" : "https://sandbox.sslcommerz.com";
 const STORE = process.env.SSLC_STORE_ID || "testbox";
 const PASS = process.env.SSLC_STORE_PASS || "qwerty";
+export const config = { maxDuration: 30 };  // room for one gateway to time out and the other to answer
+
 const ONLINE = ["bkash", "nagad", "card"];
+const GATEWAYS = (process.env.PAY_GATEWAY || "sslcommerz,paystation").split(",").map(x => x.trim()).filter(x => x === "sslcommerz" || x === "paystation");
+const PS_HOST = "https://sandbox.paystation.com.bd";
+const PS_ID = process.env.PS_MERCHANT_ID || "104-1653730183";      // PayStation's published sandbox merchant
+const PS_PASS = process.env.PS_PASSWORD || "gamecoderstorepass";
 
 const origin = req => (req.headers["x-forwarded-proto"] || "https") + "://" + req.headers.host;
 
@@ -40,6 +50,60 @@ async function markPaid(body) {
   return { ok: true, orderId };
 }
 
+// PayStation: start a checkout and return its page
+async function psStart(o, invoice, me, base) {
+  const form = new URLSearchParams({
+    merchantId: PS_ID, password: PS_PASS, invoice_number: invoice, currency: "BDT",
+    payment_amount: String(Number(o.total)), pay_with_charge: "0",          // the buyer pays exactly the order total
+    reference: String(o.fabricBn || "jhut").slice(0, 60),
+    cust_name: String(o.buyerName || "Tukro buyer").slice(0, 50), cust_phone: o.buyerPhone || "01700000000",
+    cust_email: me.email || "buyer@tukro.app", cust_address: o.buyerArea || "Dhaka",
+    callback_url: base + "ps&inv=" + encodeURIComponent(invoice)
+  });
+  const r = await fetch(PS_HOST + "/initiate-payment", { method: "POST", headers: { Accept: "application/json" }, body: form, signal: AbortSignal.timeout(15000) });
+  const j = await r.json().catch(() => ({}));
+  if (String(j.status_code) !== "200" || !j.payment_url) throw new Error("paystation: " + (j.message || r.status));
+  return j.payment_url;
+}
+
+// PayStation: ask whether this invoice was really paid, in full, then mark the order paid
+async function psMarkPaid(invoice) {
+  const orderId = String(invoice || "").split("-")[0];
+  if (!orderId) return { ok: false, orderId };
+  const ref = db().collection("orders").doc(orderId);
+  const snap = await ref.get();
+  if (!snap.exists) return { ok: false, orderId };
+  const o = snap.data();
+  if (o.paid) return { ok: true, orderId };
+  if (o.tranId !== invoice) return { ok: false, orderId };
+  const r = await fetch(PS_HOST + "/transaction-status", { method: "POST", headers: { merchantId: PS_ID, Accept: "application/json" }, body: new URLSearchParams({ invoice_number: invoice }), signal: AbortSignal.timeout(15000) });
+  const j = await r.json().catch(() => ({}));
+  const d = j.data || {};
+  const ok = String(j.status_code) === "200" && String(d.trx_status || "").toLowerCase() === "success"
+    && d.invoice_number === invoice && Math.abs(Number(d.payment_amount) - Number(o.total)) < 1;
+  if (!ok) return { ok: false, orderId };
+  await ref.update({ paid: true, payRef: d.trx_id || invoice, payVia: d.payment_method || "", paidAt: FieldValue.serverTimestamp() });
+  return { ok: true, orderId };
+}
+
+// SSLCommerz: start a session and return its page
+async function sslStart(o, tranId, orderId, me, base) {
+  const form = new URLSearchParams({
+    store_id: STORE, store_passwd: PASS, total_amount: Number(o.total).toFixed(2), currency: "BDT", tran_id: tranId,
+    success_url: base + "success", fail_url: base + "fail", cancel_url: base + "cancel", ipn_url: base + "ipn",
+    product_name: String(o.fabricBn || "jhut").slice(0, 100), product_category: "Garment jhut", product_profile: "physical-goods",
+    shipping_method: "NO", num_of_item: "1",
+    cus_name: String(o.buyerName || "Tukro buyer").slice(0, 50), cus_email: me.email || "buyer@tukro.app",
+    cus_phone: o.buyerPhone || "01700000000", cus_add1: o.buyerArea || "Dhaka", cus_city: "Dhaka", cus_postcode: "1216", cus_country: "Bangladesh",
+    value_a: orderId
+  });
+  // 6 seconds: long enough for a normal answer, short enough to switch gateways before the buyer gives up
+  const r = await fetch(HOST + "/gwprocess/v4/api.php", { method: "POST", body: form, signal: AbortSignal.timeout(6000) });
+  const j = await r.json().catch(() => ({}));
+  if (j.status !== "SUCCESS" || !j.GatewayPageURL) throw new Error("sslcommerz: " + (j.failedreason || r.status));
+  return j.GatewayPageURL;
+}
+
 export default async function handler(req, res) {
   const step = req.query.step || "";
   try {
@@ -56,27 +120,32 @@ export default async function handler(req, res) {
       if (o.buyerId !== me.uid) return res.status(403).json({ error: "not your order" });
       if (o.paid) return res.status(400).json({ error: "already paid" });
       if (o.status !== 0 || !ONLINE.includes(o.pay)) return res.status(400).json({ error: "this order is not for online payment" });
-      const tranId = orderId + "-" + Date.now();
-      await ref.update({ tranId });
       const base = origin(req) + "/api/pay?step=";
-      const form = new URLSearchParams({
-        store_id: STORE, store_passwd: PASS, total_amount: Number(o.total).toFixed(2), currency: "BDT", tran_id: tranId,
-        success_url: base + "success", fail_url: base + "fail", cancel_url: base + "cancel", ipn_url: base + "ipn",
-        product_name: String(o.fabricBn || "jhut").slice(0, 100), product_category: "Garment jhut", product_profile: "physical-goods",
-        shipping_method: "NO", num_of_item: "1",
-        cus_name: String(o.buyerName || "Tukro buyer").slice(0, 50), cus_email: me.email || "buyer@tukro.app",
-        cus_phone: o.buyerPhone || "01700000000", cus_add1: o.buyerArea || "Dhaka", cus_city: "Dhaka", cus_postcode: "1216", cus_country: "Bangladesh",
-        value_a: orderId
-      });
-      const r = await fetch(HOST + "/gwprocess/v4/api.php", { method: "POST", body: form });
-      const j = await r.json().catch(() => ({}));
-      if (j.status !== "SUCCESS" || !j.GatewayPageURL) return res.status(502).json({ error: "gateway: " + (j.failedreason || r.status) });
-      return res.status(200).json({ url: j.GatewayPageURL });
+      // try each gateway in turn; each try gets its own transaction number so a late answer can't pay twice
+      let last = "";
+      for (const g of GATEWAYS.length ? GATEWAYS : ["sslcommerz", "paystation"]) {
+        try {
+          if (g === "sslcommerz") {
+            const tranId = orderId + "-" + Date.now();
+            await ref.update({ tranId });
+            return res.status(200).json({ url: await sslStart(o, tranId, orderId, me, base), via: g });
+          }
+          const invoice = orderId + "-" + Date.now() + "p";
+          await ref.update({ tranId: invoice });
+          return res.status(200).json({ url: await psStart(o, invoice, me, base), via: g });
+        } catch (e) { console.error(g, e); last = String(e.message || e); }
+      }
+      return res.status(502).json({ error: "gateway: " + last });
     }
     if (step === "ipn") { const r = await markPaid(req.body || {}); return res.status(200).json(r); }
     if (step === "success") {
       const r = await markPaid(req.body || {});
       res.writeHead(303, { Location: "/?" + (r.ok ? "paid=" : "payfail=") + encodeURIComponent(r.orderId || "") }); return res.end();
+    }
+    if (step === "ps") {            // PayStation sends the buyer back here, paid or not; we check for ourselves
+      const r = await psMarkPaid(req.query.inv);
+      const cancelled = /cancel/i.test(String(req.query.status || ""));
+      res.writeHead(303, { Location: "/?" + (r.ok ? "paid=" : cancelled ? "paycancel=" : "payfail=") + encodeURIComponent(r.orderId || "") }); return res.end();
     }
     if (step === "fail" || step === "cancel") {
       const orderId = String((req.body || {}).tran_id || "").split("-")[0];
