@@ -2,6 +2,8 @@
 export const bn = v => String(v).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 export const toLatin = s => String(s).replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
 export const money = n => "৳" + bn(Math.round(n).toLocaleString("en-IN"));
+// a quantity in Bangla digits with the thousands comma: 1000 -> ১,০০০, 12.5 -> ১২.৫
+export const num = n => bn((Math.round(Number(n) * 10) / 10 || 0).toLocaleString("en-IN", { maximumFractionDigits: 1 }));
 
 const units = { "দেড়":1.5,"আড়াই":2.5,"এক":1,"দুই":2,"দু":2,"তিন":3,"চার":4,"পাঁচ":5,"ছয়":6,"ছয়":6,"সাত":7,"আট":8,"নয়":9,"নয়":9,"দশ":10,
   "এগারো":11,"বারো":12,"পনেরো":15,"বিশ":20,"পঁচিশ":25,"ত্রিশ":30,"চল্লিশ":40,"পঞ্চাশ":50,"ষাট":60,"সত্তর":70,"আশি":80,"নব্বই":90 };

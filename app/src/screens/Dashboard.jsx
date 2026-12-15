@@ -1,5 +1,5 @@
 import { itemById, unitOf } from "../data/fabrics";
-import { bn, money } from "../lib/bn";
+import { bn, money, num } from "../lib/bn";
 import { Pic } from "../ui";
 
 // Live numbers from this seller's own listings and orders
@@ -34,7 +34,7 @@ export default function Dashboard({ listings, orders, all = [], onOrders }) {
       </>}
       {done.length > 0 && <>
         <h2>ঝুট কোথায় গেল</h2>
-        <ul className="trace">{done.map(o => <li key={o.id}><Pic name={itemById(o.fabricId)?.cat || "fabric"} size={28} /><div>{o.buyerName}<small>{bn(o.qty)} {unitOf(o)} {o.fabricBn}</small></div></li>)}</ul>
+        <ul className="trace">{done.map(o => <li key={o.id}><Pic name={itemById(o.fabricId)?.cat || "fabric"} size={28} /><div>{o.buyerName}<small>{num(o.qty)} {unitOf(o)} {o.fabricBn}</small></div></li>)}</ul>
       </>}
       {judged.length > 0 && <div className="learn">
         <b>{bn(Math.round(right / judged.length * 100))}%</b>

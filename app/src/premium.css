@@ -1,3 +1,14 @@
+/* Bangla digits from Noto Sans Bengali: Hind Siliguri draws ১ as a thin squiggle that reads wrong
+   in ১০, ১৫, ১,০০০. Only the digits ০-৯ and ৳ come from Noto; every other letter stays Hind Siliguri. */
+@font-face{font-family:"TukroNum";font-weight:100 449;font-display:swap;unicode-range:U+09E6-09EF,U+09F3;
+  src:url("../node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff2") format("woff2")}
+@font-face{font-family:"TukroNum";font-weight:450 549;font-display:swap;unicode-range:U+09E6-09EF,U+09F3;
+  src:url("../node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-500-normal.woff2") format("woff2")}
+@font-face{font-family:"TukroNum";font-weight:550 649;font-display:swap;unicode-range:U+09E6-09EF,U+09F3;
+  src:url("../node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-600-normal.woff2") format("woff2")}
+@font-face{font-family:"TukroNum";font-weight:650 900;font-display:swap;unicode-range:U+09E6-09EF,U+09F3;
+  src:url("../node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-700-normal.woff2") format("woff2")}
+
 /* =====================================================================
    Tukro "bazar" design system
    Built for traders who read little: pictures and icons first, one word labels,
@@ -6,7 +17,7 @@
    jhut market itself: indigo dye, kraft-paper price tags.
    ===================================================================== */
 .app{
-  font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
+  font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
   --bg:#F3F4F7;--surface:#FFFFFF;--surface-2:#F1F2F6;--ink:#151A2C;--muted:#5D6478;--line:#E1E4EB;
   --denim:#1F3A93;--denim-ink:#FFFFFF;--denim-soft:#E8EDFA;--thread:#F2A93B;--thread-ink:#3B2600;--ok:#0E7C53;--ok-soft:#E3F3EC;--alert:#C8283E;
   --r-card:14px;--r-sheet:20px;--r-btn:12px;--r-tile:16px;
@@ -622,3 +633,8 @@
   .app .front.step-login .login-panel .edit label{margin-top:4px}
   .app .front.step-login .login-panel .big{margin-top:10px}
 }
+/* the SDG tag: one small line, so the sun or moon and the greeting stay in view */
+.app .hero-sdg{display:inline-flex;align-items:center;gap:4px;padding:3px 7px 3px 5px;border-radius:999px;white-space:nowrap;font-size:10.5px;line-height:1.3;max-width:100%}
+.app .hero-sdg > img{width:11px;height:11px;flex:none}
+.app .hero-sdg b{font-weight:700}
+.app .hero-sdg .sdg-tag{font-size:9.5px;padding:1px 5px;margin:0}

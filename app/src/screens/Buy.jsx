@@ -4,7 +4,7 @@ import { searchFabrics } from "../lib/ai";
 import { placeOrder, addWant, closeWant, friendly } from "../lib/store";
 import { marketPrice, isDeal } from "../lib/market";
 import { rankListings, matchesForWant } from "../lib/match";
-import { bn, money } from "../lib/bn";
+import { bn, money, num } from "../lib/bn";
 import { useBack } from "../lib/back";
 import { Hero, Swatch, TagCard, icons, Pic, useToast } from "../ui";
 import PriceBoard from "./PriceBoard";
@@ -109,7 +109,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
             {l.thumb ? <img src={l.thumb} alt="" /> : <span className="feature-fill" />}
             <span className="feature-txt">
               <small>{l.area}</small>
-              <b>{l.fabricBn}, {bn(l.kgLeft)} {unitOf(l)}</b>
+              <b>{l.fabricBn}, {num(l.kgLeft)} {unitOf(l)}</b>
               <span className="feature-price">{money(l.price)}<small>/{unitOf(l)}</small></span>
             </span>
           </button>))}
@@ -169,14 +169,14 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
         <button className="close" onClick={onClose} aria-label="বন্ধ করুন">✕</button>
         <Swatch fabricId={l.fabricId} thumb={l.thumb} style={{ height: 200, marginBottom: 14 }} />
         <h2>{l.color} {l.fabricBn}</h2>
-        <p className="bigprice">{money(l.price)}<small> প্রতি {unitOf(l)}</small> <span className="badge">{bn(l.kgLeft)} {unitOf(l)} আছে</span></p>
+        <p className="bigprice">{money(l.price)}<small> প্রতি {unitOf(l)}</small> <span className="badge">{num(l.kgLeft)} {unitOf(l)} আছে</span></p>
         <dl className="facts">
           {catOf(l) === "fabric" && <><dt>টুকরো</dt><dd>{SIZE_BN[l.size]}, মান {l.grade}</dd></>}
           <dt>বিক্রেতা</dt><dd>{l.shop}, {l.area}</dd>
         </dl>
         {f && <p className="uses">বানানো যায়: {f.uses.join(", ")}</p>}
         <h2 style={{ marginTop: 14 }}>কত {unitOf(l)}?</h2>
-        <div className="stepper"><button onClick={() => step(-5)} aria-label="কমান">−</button><output>{bn(qty)} {unitOf(l)}</output><button onClick={() => step(5)} aria-label="বাড়ান">+</button></div>
+        <div className="stepper"><button onClick={() => step(-5)} aria-label="কমান">−</button><output>{num(qty)} {unitOf(l)}</output><button onClick={() => step(5)} aria-label="বাড়ান">+</button></div>
         <h2>পেমেন্ট</h2>
         <div className="pay">
           {[["bkash", "বিকাশ"], ["nagad", "নগদ"], ["cod", "ক্যাশ অন ডেলিভারি"]].map(([k, v]) => <button key={k} className="chip" aria-pressed={pay === k} onClick={() => setPay(k)}>{v}</button>)}

@@ -1,4 +1,4 @@
-import { bn, money } from "./lib/bn";
+import { bn, money, num } from "./lib/bn";
 import { unitOf } from "./data/fabrics";
 import { EMOJI } from "./emoji";
 
@@ -36,7 +36,7 @@ export function TagCard({ l, mine, deal, onClick }) {
       <span className="tc-body">
         {deal && <span className="deal">কম দাম</span>}
         <b>{l.fabricBn}{mine && <span className="badge mine">আপনার</span>}</b>
-        <span>{bn(l.kgLeft)} {unitOf(l)} আছে</span>
+        <span>{num(l.kgLeft)} {unitOf(l)} আছে</span>
         <span className="tc-area">{icons.pin}{l.area}</span>
       </span>
     </button>
@@ -121,14 +121,15 @@ export function jhutSaved(trades = []) {
 export function Hero({ children, kind = "seller", trades = [] }) {
   const t = timeOfDay();
   const { today, total } = jhutSaved(trades);
-  const fmt = n => bn(Math.round(n).toLocaleString("en-IN"));
+  const fmt = n => num(Math.round(n));
   return <section className={"hero hero-" + kind + " hero-" + t.art} style={{ backgroundImage: `url(/art/scene-${t.art}.webp)` }}>
     <div className="hero-top">
       {children(t)}
       <p className="hero-sdg" title="জাতিসংঘের টেকসই উন্নয়ন লক্ষ্য ১২.৫: বর্জ্য কমানো ও আবার ব্যবহার">
         <Pic name="recycle" size={13} />
-        {today > 0 ? <span>আজ <b>{fmt(today)} কেজি</b> <em className="w">ঝুট </em>বাঁচল</span>
-          : total > 0 ? <span>মোট <b>{fmt(total)} কেজি</b> <em className="w">ঝুট </em>বাঁচল</span>
+        {/* everyone together, not this person: their own figure is on the profile page */}
+        {today > 0 ? <span>আজ <b>{fmt(today)} কেজি</b> ঝুট পুনর্ব্যবহার হয়েছে</span>
+          : total > 0 ? <span>এ পর্যন্ত <b>{fmt(total)} কেজি</b> ঝুট পুনর্ব্যবহার হয়েছে</span>
           : <span>ঝুট ফেলবেন না</span>}
         <i className="sdg-tag">SDG ১২.৫</i>
       </p>

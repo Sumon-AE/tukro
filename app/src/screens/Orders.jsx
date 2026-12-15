@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { advanceOrder, declineOrder, friendly } from "../lib/store";
-import { bn, money } from "../lib/bn";
+import { bn, money, num } from "../lib/bn";
 import { Pic, useToast } from "../ui";
 import { itemById, unitOf } from "../data/fabrics";
 
@@ -43,7 +43,7 @@ function Order({ o, view }) {
       <div className="ord-head">
         <span className="ord-pic">{o.thumb ? <img src={o.thumb} alt="" /> : <Pic name={it?.cat || "fabric"} size={30} />}</span>
         <div className="ord-what">
-          <b>{o.color} {o.fabricBn}, {bn(o.qty)} {unitOf(o)}</b>
+          <b>{o.color} {o.fabricBn}, {num(o.qty)} {unitOf(o)}</b>
           <small>{view === "buyer" ? "বিক্রেতা" : "ক্রেতা"}: {other}{view === "seller" && o.buyerArea ? ", " + o.buyerArea : ""}</small>
         </div>
         <div className="ord-money"><b>{money(o.total)}</b><small>{PAY_BN[o.pay]}</small></div>

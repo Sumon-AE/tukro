@@ -7,7 +7,7 @@ import { wantsFor } from "../lib/match";
 import { findItems } from "../lib/fuzzy";
 import { shrink } from "../lib/image";
 import { startWavRecording } from "../lib/wav";
-import { bn, money } from "../lib/bn";
+import { bn, money, num } from "../lib/bn";
 import { Swatch, icons, Pic, useToast } from "../ui";
 
 const SIZE_BN = { than: "থান", large: "বড় টুকরো", small: "ছোট টুকরো" };
@@ -193,7 +193,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
       <div className={"step" + (f.kg && f.price && f.area ? " done" : "")}>
         <div className="step-head"><span className="step-num">২</span><h2>মুখে বলুন, ৩টা কথা</h2></div>
         <div className="say3">
-          <div className={f.kg ? "ok" : ""}><Pic name="scale" size={30} /><b>কত {unit}</b><span>{f.kg ? bn(f.kg) + " " + unit : "যেমন: দুইশো " + unit}</span></div>
+          <div className={f.kg ? "ok" : ""}><Pic name="scale" size={30} /><b>কত {unit}</b><span>{f.kg ? num(f.kg) + " " + unit : "যেমন: দুইশো " + unit}</span></div>
           <div className={f.price ? "ok" : ""}><Pic name="money" size={30} /><b>দাম প্রতি {unit}</b><span>{f.price ? "৳" + bn(f.price) : "যেমন: আড়াইশো টাকা"}</span></div>
           <div className={f.area ? "ok" : ""}><Pic name="pin" size={30} /><b>কোথায়</b><span>{f.area || "যেমন: মিরপুর দশ"}</span></div>
         </div>

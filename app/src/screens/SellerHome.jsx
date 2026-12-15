@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { itemById, unitOf } from "../data/fabrics";
-import { bn } from "../lib/bn";
+import { bn, num } from "../lib/bn";
 import { Hero, icons, Pic, TagCard } from "../ui";
 import { demandBoard } from "../lib/match";
 import PriceBoard from "./PriceBoard";
@@ -34,7 +34,7 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
         {guest ? <div className="hero-pill quiet"><span className="reveal-coin"><Pic name="recycle" size={20} /></span><span>ঝুট ফেলবেন না, ছবি তুলে বিক্রি করুন</span></div>
           : <button className={"hero-pill reveal" + (show ? " on" : "")} onClick={() => setShow(s => !s)} aria-label="আয় দেখুন">
             <span className="reveal-coin">৳</span>
-            <span>{show ? "মোট আয় ৳" + bn(earned.toLocaleString("en-IN")) : "আয় দেখতে ট্যাপ করুন"}</span>
+            <span>{show ? "মোট আয় ৳" + num(earned) : "আয় দেখতে ট্যাপ করুন"}</span>
           </button>}
       </>}</Hero>
 
@@ -56,7 +56,7 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
       <div className="impact">
         <span className="impact-ic"><Pic name="leaf" size={22} /></span>
         {saved > 0
-          ? <span><b>{bn(saved)} কেজি</b> ঝুট আপনি ফেলে না দিয়ে বিক্রি করেছেন। প্রায় <b>{bn(Math.round(saved * CO2_PER_KG))} কেজি</b> কার্বন দূষণ কম।</span>
+          ? <span><b>{num(saved)} কেজি</b> ঝুট আপনি ফেলে না দিয়ে বিক্রি করেছেন। প্রায় <b>{num(Math.round(saved * CO2_PER_KG))} কেজি</b> কার্বন দূষণ কম।</span>
           : <span>প্রতি কেজি ঝুট বিক্রি মানে প্রায় <b>৩ কেজি</b> কার্বন দূষণ কম। প্রথম বিক্রি থেকেই আপনার হিসাব এখানে দেখাবে।</span>}
       </div>
 

@@ -10,7 +10,7 @@ import Orders from "./screens/Orders";
 import Dashboard from "./screens/Dashboard";
 import Welcome from "./screens/Welcome";
 import { icons, useToast } from "./ui";
-import { bn } from "./lib/bn";
+import { bn, num } from "./lib/bn";
 import { useBack, exitGuard } from "./lib/back";
 
 // a person, like the profile button in bKash and Nagad
@@ -136,8 +136,8 @@ export default function App() {
   // three numbers on the profile page, from this person's own listings and orders
   const kgDone = list => list.filter(o => o.status >= 4 && (o.unit || "kg") === "kg").reduce((n, o) => n + (Number(o.qty) || 0), 0);
   const profileStats = role === "seller"
-    ? [[bn(mine.filter(l => l.kgLeft > 0).length), "মাল বাজারে"], [bn(sellOrders.filter(o => o.status >= 4).length), "বিক্রি হয়েছে"], [bn(Math.round(kgDone(sellOrders))) + " কেজি", "ঝুট বাঁচালেন"]]
-    : [[bn(buyOrders.length), "অর্ডার"], [bn(buyOrders.filter(o => o.status >= 4).length), "হাতে পেয়েছেন"], [bn(Math.round(kgDone(buyOrders))) + " কেজি", "ঝুট কাজে লাগালেন"]];
+    ? [[bn(mine.filter(l => l.kgLeft > 0).length), "মাল বাজারে"], [bn(sellOrders.filter(o => o.status >= 4).length), "বিক্রি হয়েছে"], [num(kgDone(sellOrders)) + " কেজি", "ঝুট বাঁচালেন"]]
+    : [[bn(buyOrders.length), "অর্ডার"], [bn(buyOrders.filter(o => o.status >= 4).length), "হাতে পেয়েছেন"], [num(kgDone(buyOrders)) + " কেজি", "ঝুট কাজে লাগালেন"]];
   return (
     <div className="app" data-look={look}>
       <header className="top">
