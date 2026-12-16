@@ -3,6 +3,7 @@
 import { auth, isLive } from "./firebase";
 import { markPaidLocal } from "./store";
 import { cover } from "./cover";
+import { hereIndex } from "./back";
 
 export const ONLINE = ["bkash", "nagad", "card"];
 
@@ -22,6 +23,7 @@ export async function startPayment(orderId) {
       cover(j.hint, "এখনই পেমেন্ট পেজ খুলছে…");
       await new Promise(r => setTimeout(r, 1400));
     }
+    try { sessionStorage.setItem("tukro-pay-from", String(hereIndex())); } catch {} // where to come back to
     location.href = j.url;     // the cover stays up until the payment page replaces this one
   } catch (e) { cover(""); throw e; }
 }

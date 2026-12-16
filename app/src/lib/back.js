@@ -28,13 +28,41 @@ let guard = null, lastWarn = 0;
 // A payment return keeps the start from before the payment; any other fresh load starts it here.
 let depth = 0, loadIdx = 0;
 function push(state) { history.pushState(state, ""); depth++; }
+// Back from a payment: the payment pages would stay in the back history, so we step back over them to the
+// page the buyer paid from and show the result there; the payment pages are left "ahead" where back never goes.
+export let jumping = false;
+const PAY_KEY = /[?&](paid|paycancel|payfail)=([^&]*)/;
 if (typeof window !== "undefined") {
   loadIdx = history.length - 1;
   try {
-    const payReturn = /[?&](paid|paycancel|payfail)=/.test(location.search);
-    if (!payReturn || sessionStorage.getItem("tukro-start") === null) sessionStorage.setItem("tukro-start", String(loadIdx));
+    const m = location.search.match(PAY_KEY);
+    const from = Number(sessionStorage.getItem("tukro-pay-from") ?? -1);
+    sessionStorage.removeItem("tukro-pay-from");
+    const pending = sessionStorage.getItem("tukro-pay-result");
+    const at = sessionStorage.getItem("tukro-idx");       // set when we hopped back: our true place, since the
+    if (m && at !== null) { loadIdx = Number(at); sessionStorage.removeItem("tukro-idx"); } // pages ahead still count in history.length
+    if (m && from >= 0 && from < loadIdx) {               // just back from paying: hop back, carry the result
+      sessionStorage.setItem("tukro-pay-result", m[1] + "=" + m[2]);
+      sessionStorage.setItem("tukro-idx", String(from));
+      jumping = true; history.go(-(loadIdx - from));
+    } else if (!m && pending) {                           // the page we hopped back to, loaded fresh: show the result
+      sessionStorage.removeItem("tukro-pay-result");
+      jumping = true; location.replace(location.pathname + "?" + pending);
+    }
+    // a fresh visit starts here; a payment return or the hop-back reload keeps the start from before the payment
+    if ((!m && !pending) || sessionStorage.getItem("tukro-start") === null) sessionStorage.setItem("tukro-start", String(loadIdx));
   } catch { /* storage blocked: plain back */ }
+  // the page we hopped back to, restored from the browser's memory: reload it with the result
+  window.addEventListener("pageshow", e => {
+    if (!e.persisted) return;
+    try {
+      const pending = sessionStorage.getItem("tukro-pay-result");
+      if (pending) { sessionStorage.removeItem("tukro-pay-result"); location.replace(location.pathname + "?" + pending); }
+    } catch {}
+  });
 }
+// our place in this tab's history, so a payment can come back here
+export const hereIndex = () => loadIdx + depth;
 function leave() {
   let start = -1;
   try { start = Number(sessionStorage.getItem("tukro-start")); } catch {}

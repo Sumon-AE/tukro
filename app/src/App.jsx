@@ -13,7 +13,7 @@ import Dashboard from "./screens/Dashboard";
 import Welcome from "./screens/Welcome";
 import { icons, useToast } from "./ui";
 import { bn, num } from "./lib/bn";
-import { useBack, exitGuard } from "./lib/back";
+import { useBack, exitGuard, jumping } from "./lib/back";
 import { cover } from "./lib/cover";
 
 // a person, like the profile button in bKash and Nagad
@@ -123,7 +123,7 @@ export default function App() {
   const home = role === "seller" ? "home" : "buy";
   // back from the payment page: say how it went and show the order
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || jumping) return;          // stepping back over the payment pages first (lib/back.js)
     const q = new URLSearchParams(location.search);
     const msg = q.has("paid") ? "টাকা জমা হয়েছে, ধন্যবাদ! বিক্রেতা এখন মাল পাঠাবেন। (পরীক্ষামূলক পেমেন্ট)"
       : q.has("paycancel") ? "পেমেন্ট বাতিল করেছেন। অর্ডারটা “আমার অর্ডার”-এ আছে, পরে টাকা দিতে পারবেন।"
