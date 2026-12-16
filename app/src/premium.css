@@ -746,4 +746,12 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .qrw-how small{color:#5D6478;font-size:12.5px;margin-left:4px}
 @media (prefers-reduced-motion:reduce){.qrw,.qrw-card{animation:none}}
 .qrw-sub small{display:block;font-size:12.5px;margin-top:2px}
-.pay-cover{transition:opacity .2s ease}.pay-cover.gone{opacity:0;pointer-events:none}
+.pay-cover{transition:opacity .25s ease}.pay-cover.gone{opacity:0;pointer-events:none}
+.pay-brand{display:none}
+/* the solid cover while someone logs in or out: looks like the app's own start-up screen, fades in and out */
+.pay-cover.solid{background:#F3F4F7;backdrop-filter:none;animation:cover-in .16s ease-out}
+.pay-cover.solid .pay-box{background:none;box-shadow:none;gap:14px}
+.pay-cover.solid .pay-brand{display:block;font-family:"Galada","Noto Sans Bengali",serif;font-size:52px;line-height:1.2;color:#1F3A93}
+.pay-cover.solid .pay-spin{width:28px;height:28px;border-top-color:#1F3A93}
+.pay-cover.solid b{font-weight:500;color:#5D6478;font-size:15px}
+@keyframes cover-in{from{opacity:0}to{opacity:1}}

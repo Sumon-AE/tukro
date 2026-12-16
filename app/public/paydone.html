@@ -36,13 +36,23 @@ h1{margin:6px 0 0;font-size:22px}p{margin:0;color:#5D6478;font-size:15px;line-he
     document.getElementById("s").textContent = ok ? "বিক্রেতা এখন মাল পাঠাবেন। টাকা টুকরো-তে জমা থাকবে, মাল বুঝে পেলে তবেই বিক্রেতা পাবেন।" : "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে আবার টাকা দিতে পারবেন।";
     document.getElementById("wait").hidden = true; document.getElementById("card").hidden = false;
   }
-  if ((own || (pend && pend.popup)) && !mine) {                            // the payment window the app opened: close it, the app shows the result
+  if (own) {
+    // the payment window the app opened: close it (the app shows the result at once). If the phone keeps it open,
+    // jump back to the window's first page (/paywait.html), which shows the result; from there Back or ✕ closes the
+    // window. So Back never goes through the old payment pages again.
+    try { sessionStorage.setItem("tukro-popup-result", k); } catch (e) {}
     try { window.close(); } catch (e) {}
-    setTimeout(card, 350);                                      // the phone kept it open: say how to get back
-  } else if (pend && pend.mode === "standalone" && !mine) {     // the installed app's separate payment window
-    card();
+    setTimeout(function () {
+      var at = 1; try { at = Number(sessionStorage.getItem("tukro-popup-at")) || 1; } catch (e) {}
+      var back = history.length - at;          // steps back to /paywait.html
+      if (back > 0) { history.go(-back); setTimeout(card, 1500); }
+      else card();
+    }, 250);
+  } else if (pend && (pend.popup || pend.mode === "standalone") && !mine) {   // a payment window that lost track of itself
+    try { window.close(); } catch (e) {}
+    setTimeout(card, 300);
   } else {
-    location.replace("/?" + k + "=" + encodeURIComponent(o));  // a normal browser tab: open the app with the result
+    location.replace("/?" + k + "=" + encodeURIComponent(o));  // the app's own window (no new window was possible): open the app with the result
   }
 })();
 </script></body></html>

@@ -1,49 +1,75 @@
 <!doctype html><html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1F3A93">
 <title>টুকরো · পেমেন্ট</title>
-<!-- The payment window opens on this page the moment the buyer taps "pay", while the app asks the server for the
-     payment page. The app then leaves the address in localStorage (shared by both windows, also in an installed
-     app's in-app browser) and this window goes on to bKash, PayStation or SSLCommerz by itself. The app's own window
-     never leaves the app, so its Back button never meets a payment page. -->
+<!-- The payment window. The app opens it on this page the moment the buyer taps "pay"; the app then leaves the
+     payment page's address in localStorage (shared with this window, also in an installed app's in-app browser) and
+     this page goes on to bKash, PayStation or SSLCommerz. This page stays first in the window's history, so:
+       - Back on the payment page comes here, and the next Back (or ✕) closes the window, back to the app;
+       - when the payment ends, /paydone.html jumps straight back here and this page closes the window, or shows the
+         result with "tap ✕ / Back" if the phone keeps it open.
+     So the buyer never lands on a stale payment page ("invalid page", "URL expired"), and the app never loads in
+     this window. -->
 <style>
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;
 background:#F3F4F7;color:#151A2C;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;text-align:center}
-i{display:block;width:30px;height:30px;border-radius:50%;border:3px solid #dfe3ec;border-top-color:#1F3A93;animation:s .8s linear infinite}
+.spin{display:block;width:30px;height:30px;border-radius:50%;border:3px solid #dfe3ec;border-top-color:#1F3A93;animation:s .8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}[hidden]{display:none!important}
-b{font-size:17px;font-weight:600;max-width:320px}p{margin:0;color:#5D6478;font-size:14px;line-height:1.6;max-width:300px}
-.x{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:12px 18px;border-radius:14px;background:#1F3A93;color:#fff;font-size:15px;font-weight:600}
+h1{margin:0;font-size:20px;font-weight:600;max-width:320px}p{margin:0;color:#5D6478;font-size:14px;line-height:1.6;max-width:300px}
+.mark{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:44px;color:#fff;background:#0E7C53;box-shadow:0 10px 30px rgba(14,124,83,.3)}
+.mark.no{background:#C8283E;box-shadow:0 10px 30px rgba(200,40,62,.3)}.mark.wait{background:#5D6478;box-shadow:none}
+.x{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:12px 18px;border-radius:14px;background:#1F3A93;color:#fff;font-size:15px;font-weight:600;border:0;font-family:inherit}
+.x b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#1F3A93;font-size:14px}
 </style></head><body>
-<i id="spin" aria-hidden="true"></i><b id="t">নিরাপদ পেমেন্ট পেজ খুলছে…</b><p id="s">অর্ডার জমা হয়ে গেছে। কয়েক সেকেন্ড লাগতে পারে।</p>
-<div id="x" class="x" hidden>উপরের ✕ চেপে অ্যাপে ফিরুন</div>
+<span id="spin" class="spin" aria-hidden="true"></span>
+<div id="mark" class="mark" hidden>✓</div>
+<h1 id="t">নিরাপদ পেমেন্ট পেজ খুলছে…</h1><p id="s">অর্ডার জমা হয়ে গেছে। কয়েক সেকেন্ড লাগতে পারে।</p>
+<button id="x" class="x" hidden type="button"><b>✕</b><span>উপরের ✕ বা Back চাপুন, অ্যাপে ফিরে যাবেন</span></button>
 <script>
 (function () {
-  var n = (new URLSearchParams(location.search).get("n") || "").replace(/[^\w-]/g, ""), gone = false, hinted = 0;
-  try { sessionStorage.setItem("tukro-popup", "1"); } catch (e) {}   // the result page, in this same window, closes it
+  var q = new URLSearchParams(location.search), n = (q.get("n") || "").replace(/[^\w-]/g, ""), hinted = 0, timer = 0, left = false;
   function $(id) { return document.getElementById(id); }
-  function stop(msg) {                       // nothing to pay here after all: close, or say how to get back
-    gone = true;
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  function ls(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  ss("tukro-popup", "1");                  // the result page, in this same window, knows it is the payment window
+  if (ss("tukro-popup-went") !== n) ss("tukro-popup-at", String(history.length));   // where this page is in the window's history
+
+  // the end: close the window (the app shows the result), or show it here if the phone keeps the window open
+  function end(k, msg) {
+    clearInterval(timer);
     try { window.close(); } catch (e) {}
     setTimeout(function () {
-      $("spin").hidden = true; $("t").textContent = msg || "অ্যাপে ফিরে যান"; $("s").textContent = ""; $("x").hidden = false;
-    }, 300);
+      var m = $("mark"); $("spin").hidden = true; m.hidden = false; $("x").hidden = false;
+      if (k === "paid") { m.textContent = "✓"; m.className = "mark"; $("t").textContent = "টাকা জমা হয়েছে"; $("s").textContent = "বিক্রেতা এখন মাল পাঠাবেন। টাকা টুকরো-তে জমা থাকবে, মাল বুঝে পেলে তবেই বিক্রেতা পাবেন।"; }
+      else if (k === "paycancel" || k === "payfail") { m.textContent = "!"; m.className = "mark no"; $("t").textContent = k === "paycancel" ? "পেমেন্ট বাতিল হয়েছে" : "পেমেন্ট হয়নি"; $("s").textContent = "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে আবার টাকা দিতে পারবেন।"; }
+      else { m.textContent = "…"; m.className = "mark wait"; $("t").textContent = msg || "পেমেন্ট শেষ হয়নি"; $("s").textContent = msg ? "" : "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে “পরিশোধ করুন” চেপে আবার দিন।"; }
+    }, 250);
   }
-  function look() {
-    if (gone) return;
-    var g = null;
-    try { g = JSON.parse(localStorage.getItem("tukro-pay-go") || "null"); } catch (e) {}
+  $("x").onclick = function () { try { window.close(); } catch (e) {} };
+
+  function decide() {
+    if (left) return;                       // on the way to the payment page
+    // been to the payment page already, and now back here (Back pressed, or the payment ended)
+    if (ss("tukro-popup-went") === n) {
+      var r = ss("tukro-popup-result"), d = ls("tukro-pay-done");
+      return end(r || (d && Date.now() - d.at < 30 * 60 * 1000 ? d.k : ""));
+    }
+    var g = ls("tukro-pay-go");
     if (!g || g.n !== n) return;
-    if (g.close) return stop(g.msg);
+    if (g.close) return end("", g.msg || "অ্যাপে ফিরে যান");
     if (!g.url || !/^https:\/\//.test(g.url)) return;
-    if (g.hint && !hinted) {                   // where to tap on the gateway's page, for a moment
+    if (g.hint && !hinted) {                // where to tap on the gateway's page, for a moment
       hinted = Date.now(); $("t").textContent = g.hint; $("s").textContent = "এখনই পেমেন্ট পেজ খুলছে…";
     }
     if (hinted && Date.now() - hinted < 1400) return;
-    gone = true; location.replace(g.url);
+    clearInterval(timer); left = true;
+    ss("tukro-popup-went", n);
+    location.assign(g.url);                 // assign, not replace: this page stays first in the window's history
   }
-  window.addEventListener("storage", look);
-  setInterval(look, 150); look();
-  // opened with no app behind it (a reload much later): go to the app instead of waiting forever
-  setTimeout(function () { if (!gone) stop("পেমেন্ট পেজ খোলা যায়নি। অ্যাপে ফিরে আবার চেষ্টা করুন।"); }, 45000);
+  window.addEventListener("storage", decide);
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { left = false; clearInterval(timer); timer = setInterval(decide, 150); decide(); } });
+  timer = setInterval(decide, 150); decide();
+  // opened with no app behind it (a reload much later): stop waiting
+  setTimeout(function () { if (ss("tukro-popup-went") !== n) end("", "পেমেন্ট পেজ খোলা যায়নি। অ্যাপে ফিরে আবার চেষ্টা করুন।"); }, 45000);
 })();
 </script>
 </body></html>

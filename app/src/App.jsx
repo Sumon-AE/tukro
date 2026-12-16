@@ -11,7 +11,7 @@ import Buy from "./screens/Buy";
 import Orders from "./screens/Orders";
 import Dashboard from "./screens/Dashboard";
 import Welcome from "./screens/Welcome";
-import { icons, useToast } from "./ui";
+import { icons, useToast, timeOfDay } from "./ui";
 import { bn, num } from "./lib/bn";
 import { useBack, exitGuard } from "./lib/back";
 import { pending as payPending, done as payDone, clearPay, MSG as PAY_MSG } from "./lib/payreturn";
@@ -157,7 +157,7 @@ export default function App() {
       const o = ordersRef.current.find(x => x.id === p.o);
       showPay(o?.paid ? "paid" : "unfinished", p.o);
     };
-    const onStore = e => { if (e.key === "tukro-pay-done" && e.newValue) check(true); };
+    const onStore = e => { if (e.key === "tukro-pay-done" && e.newValue) check(); };   // shown now if on screen, else when the app is shown again
     const onPay = e => { if (e.detail.k !== "opened") clearPay(); showPay(e.detail.k, e.detail.o); };
     const onShow = e => { if (e.persisted) setResume(n => n + 1); check(); };  // restored from cache: unstick buttons
     check();
@@ -171,13 +171,24 @@ export default function App() {
       clearInterval(watching.current);
     };
   }, [signedIn]);
-  // logging out or in: the cover stays until the next screen (front door, or the signed-in app) is drawn
-  useEffect(() => { if (atDoor) release("out"); }, [atDoor]);
-  useEffect(() => { if (signedIn && profileFor === user.uid) release("in"); }, [signedIn, profileFor]);
+  // Logging out or in: a solid screen stays until the next screen (the front door, or the signed-in app with this
+  // account's profile) is drawn and has finished sliding in, so nothing half-done ever shows.
+  const artReady = useRef(null);
+  useEffect(() => { if (atDoor) release("out", artReady.current); }, [atDoor]);
+  const inReady = signedIn && profileFor === user?.uid;
+  const inReadyRef = useRef(false); inReadyRef.current = inReady;
+  useEffect(() => { if (inReady) release("in"); }, [inReady]);
+  useEffect(() => {
+    const f = () => { if (inReadyRef.current) release("in"); };
+    window.addEventListener("tukro-held", f); return () => window.removeEventListener("tukro-held", f);
+  }, []);
   const logout = () => {
     cover("লগআউট হচ্ছে…", "", "out");
+    // the front door's picture, ready before the door shows, so it doesn't pop in afterwards
+    const img = new Image(); img.src = `/art/scene-${timeOfDay().art}.webp`;
+    artReady.current = Promise.race([img.decode?.() || Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
     signOut().catch(() => cover(""));
-    setTimeout(() => { if (held("out")) cover(""); }, 5000);
+    setTimeout(() => { if (held("out")) cover(""); }, 6000);
   };
   // the phone's back button: closes a sheet, then an inner screen, then home; a guest goes back to
   // the front door; on home (or the door) it asks before leaving the app

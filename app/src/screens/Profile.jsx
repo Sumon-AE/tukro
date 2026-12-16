@@ -146,13 +146,17 @@ export function LoginPanel({ startMode = "in", onDone }) {
   const [email, setEmail] = useState(""), [pass, setPass] = useState(""), [name, setName] = useState("");
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [sent, setSent] = useState(false), [show, setShow] = useState(false);
   const [join, setJoin] = useState(null); // Google picked, but this email already has a password account
+  // Every way of signing in goes through here. From the tap until the signed-in app is fully on screen, a solid
+  // "signing in" screen stays up (App.jsx lifts it when this account's profile has loaded), so the login buttons
+  // never flash and nothing jumps underneath. Failing, or closing Google's window, takes it away at once.
   const run = async f => {
     setBusy(true); setMsg("");
+    if (!held("in")) cover("লগইন হচ্ছে…");          // checking: a light veil, so a wrong password doesn't flash a screen
     try {
       await f();
-      // signed in: keep a "signing in" cover up until the app has drawn the signed-in screen (App.jsx lifts it),
-      // so the login buttons never flash and nothing jumps
-      cover("লগইন হচ্ছে…", "", "in"); setTimeout(() => { if (held("in")) cover(""); }, 6000);
+      cover("লগইন হচ্ছে…", "", "in");                // signed in: solid until the app is ready
+      window.dispatchEvent(new Event("tukro-held"));  // the app may be ready already
+      setTimeout(() => { if (held("in")) cover(""); }, 8000);   // never stuck, whatever happens
       onDone?.();
     }
     catch (e) {
@@ -189,16 +193,15 @@ export function LoginPanel({ startMode = "in", onDone }) {
       {join.cred && <p className="note small">“শুধু Google দিয়ে ঢুকি” চাপলে পুরনো পাসওয়ার্ড আর কাজ করবে না। পরে প্রোফাইল থেকে নতুন পাসওয়ার্ড যোগ করা যাবে।</p>}
     </div>
   );
-  // Google's sign-in opens in its own window. From the tap until the signed-in app is on screen a cover says what is
-  // happening, so the login sheet never flashes between Google's window and the app. If the buyer closes Google's
-  // window, Firebase notices only after a few seconds, so once they are back the cover lifts by itself.
+  // Google's sign-in opens in its own window. If the person closes it, Firebase notices only after a few seconds,
+  // so once they are back here and nothing has happened for a while, the cover lifts by itself.
   const google = () => {
     let done = false;
-    cover("Google খুলছে…", "Google-এর পেজে আপনার অ্যাকাউন্ট বেছে নিন।");
+    cover("Google খুলছে…", "Google-এর পেজে আপনার অ্যাকাউন্ট বেছে নিন।", "in");
     const back = () => {
-      if (done) return;
-      cover("লগইন হচ্ছে…");
-      setTimeout(() => { if (!done && !held("in")) { cover(""); setBusy(false); } }, 4000);
+      if (done || !held("in")) return;
+      cover("লগইন হচ্ছে…", "", "in");
+      setTimeout(() => { if (!done && held("in")) { cover(""); setBusy(false); } }, 5000);
     };
     window.addEventListener("focus", back, { once: true });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) back(); }, { once: true });
