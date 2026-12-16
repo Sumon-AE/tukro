@@ -726,3 +726,21 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .app .sheet.on{animation:view-fade .2s ease-out}
 .app .stage{overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){.app .view,.app .view-fwd,.app .view-back,.app .sheet.on,.app .sheet.on .sheet-body{animation:none}}
+
+/* after scanning the QR code: install or continue in the browser */
+.qrw{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,24,40,.5);animation:view-fade .2s ease-out;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+.qrw-card{width:100%;max-width:440px;background:#fff;color:#151A2C;border-radius:24px 24px 0 0;padding:28px 20px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;animation:view-fwd .3s cubic-bezier(.2,.8,.2,1)}
+.qrw-icon{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 24px rgba(31,58,147,.25)}
+.qrw-card h2{margin:14px 0 4px;font-size:22px;font-weight:700}
+.qrw-sub{margin:0 0 20px;color:#5D6478;font-size:14px}
+.qrw-btn{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:10px;padding:13px 16px;border-radius:14px;border:1.5px solid #E1E4EB;background:#fff;color:#151A2C;font:inherit;cursor:pointer}
+.qrw-btn b{font-size:16px;font-weight:600}
+.qrw-btn small{font-size:12.5px;color:#5D6478}
+.qrw-btn.main{background:#1F3A93;border-color:#1F3A93;color:#fff}
+.qrw-btn.main small{color:#DCE4FA}
+.qrw-btn:active{transform:scale(.98)}
+.qrw-btn:focus-visible{outline:3px solid #F2A93B;outline-offset:2px}
+.qrw-how{text-align:left;margin:0 0 6px;padding-left:22px;font-size:15px;line-height:1.7}
+.qrw-how small{color:#5D6478;font-size:12.5px;margin-left:4px}
+@media (prefers-reduced-motion:reduce){.qrw,.qrw-card{animation:none}}
+.qrw-sub small{display:block;font-size:12.5px;margin-top:2px}

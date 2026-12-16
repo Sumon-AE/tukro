@@ -15,6 +15,17 @@
 <title>টুকরো (Tukro): ঝুট কাপড়ের AI বাজার</title>
 </head>
 <body>
+<!-- first paint: the Tukro mark until the app knows who is signed in (removed by App.jsx) -->
+<style>
+.boot{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#F3F4F7;transition:opacity .25s ease}
+.boot.gone{opacity:0;pointer-events:none}
+.boot img{width:88px;height:88px;border-radius:22px;box-shadow:0 10px 30px rgba(31,58,147,.25)}
+.boot i{width:26px;height:26px;border-radius:50%;border:3px solid #dfe3ec;border-top-color:#1F3A93;animation:bootspin .8s linear infinite}
+@keyframes bootspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.boot i{animation-duration:2.4s}.boot{transition:none}}
+</style>
+<div id="boot" class="boot" role="status" aria-label="টুকরো খুলছে"><img src="/icons/icon-192.png" alt=""><i></i></div>
+<script>setTimeout(function(){var b=document.getElementById("boot");if(b)b.remove()},8000)</script>
 <div id="root" style="display:contents"></div>
 <script type="module" src="/src/main.jsx"></script>
 </body>

@@ -1,6 +1,6 @@
 // Online payment (bKash, Nagad, cards), sandbox mode: no real money moves.
-// Two gateways, same flow: SSLCommerz first (our mentor's pick); if its sandbox does not answer in time,
-// PayStation's sandbox takes over, so a slow gateway never blocks a demo or a buyer.
+// bKash orders go straight to bKash's own page (_bkash.js). Other methods, or bKash if it fails, go through
+// PayStation or SSLCommerz (mentor's pick), in the order PAY_GATEWAY sets, so a slow gateway never blocks a buyer.
 // Flow: the app places the order, then asks here to start a payment -> we open a gateway session and send
 // the buyer to its page -> the gateway sends the buyer back here -> we ask the gateway ourselves whether the
 // payment went through, for this order and this amount, and only then mark the order paid. The money waits
@@ -10,6 +10,7 @@
 //      PAY_GATEWAY = which to try, in order (default "sslcommerz,paystation"; "paystation,sslcommerz" puts
 //      PayStation first; one name alone uses only that one); FIREBASE_SERVICE_ACCOUNT.
 import { db, auth, FieldValue } from "./_admin.js";
+import { bkStart, bkSettle } from "./_bkash.js";
 
 const LIVE = process.env.SSLC_LIVE === "1";
 const HOST = LIVE ? "https://securepay.sslcommerz.com" : "https://sandbox.sslcommerz.com";
@@ -128,11 +129,22 @@ export default async function handler(req, res) {
       // invoice first, so the buyer is never asked to pay twice
       if (String(o.tranId || "").endsWith("p") && (await psMarkPaid(o.tranId).catch(() => ({}))).ok)
         return res.status(200).json({ paid: true });
+      if (o.bkPaymentId && String(o.tranId || "").endsWith("b") && (await bkSettle(o.bkPaymentId, { execute: false }).catch(() => ({}))).ok)
+        return res.status(200).json({ paid: true });
       const base = origin(req) + "/api/pay?step=";
       // try each gateway in turn; each try gets its own transaction number so a late answer can't pay twice
       let last = "";
-      for (const g of GATEWAYS.length ? GATEWAYS : ["sslcommerz", "paystation"]) {
+      const order = GATEWAYS.length ? GATEWAYS : ["sslcommerz", "paystation"];
+      // a bKash order tries bKash's own page first (set BKASH_DIRECT=0 in Vercel to switch this off)
+      const tries = o.pay === "bkash" && process.env.BKASH_DIRECT !== "0" ? ["bkash", ...order] : order;
+      for (const g of tries) {
         try {
+          if (g === "bkash") {
+            const invoice = orderId + "-" + Date.now() + "b";
+            const b = await bkStart(o, invoice, origin(req) + "/api/bkash");
+            await ref.update({ tranId: invoice, bkPaymentId: b.paymentID });
+            return res.status(200).json({ url: b.url, via: g });
+          }
           if (g === "sslcommerz") {
             const tranId = orderId + "-" + Date.now();
             await ref.update({ tranId });

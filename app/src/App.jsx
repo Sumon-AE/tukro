@@ -79,6 +79,12 @@ export default function App() {
   useEffect(() => { if (!user) return; return watchTrades(setTrades); }, [user?.uid]);
 
   const scroller = useRef(null);
+  // the start-up mark (index.html) fades out once we know who is signed in
+  useEffect(() => {
+    if (user === undefined) return;
+    const b = document.getElementById("boot"); if (!b) return;
+    b.classList.add("gone"); const t = setTimeout(() => b.remove(), 300); return () => clearTimeout(t);
+  }, [user]);
   useEffect(() => { scroller.current?.scrollTo(0, 0); }, [screen, role, editing]); // every new screen starts at the top
   // Screen changes slide like a phone app: deeper screens come in from the right, going back comes in from the left
   const viewKey = editing ? "profile" : screen;
