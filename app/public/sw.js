@@ -2,7 +2,7 @@
 // Rules: the page itself is fetched fresh when online (so updates show at once) and from the cache when offline;
 // built files (/assets, fonts, art, icons, the photo model) are cached on first use since their names change
 // with every build; anything else (Firebase, Gemini, payments, /api) always goes to the network, never cached.
-const VERSION = "tukro-v1";
+const VERSION = "tukro-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", e => {
@@ -20,9 +20,11 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/")) return; // network only
 
-  if (req.mode === "navigate") {           // the page: fresh when online, cached copy when offline
-    e.respondWith(fetch(req).then(res => {
-      const copy = res.clone(); caches.open(VERSION).then(c => c.put("/", copy)); return res;
+  if (req.mode === "navigate") {
+    if (url.pathname !== "/") return;      // other pages (the payment hand-off page) always come from the network
+    e.respondWith(fetch(req).then(res => {  // the app: fresh when online, cached copy when offline
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put("/", copy)); }
+      return res;
     }).catch(() => caches.match("/")));
     return;
   }

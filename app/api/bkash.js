@@ -1,7 +1,7 @@
 // bKash sends the buyer back here after its page: /api/bkash?paymentID=...&status=success|failure|cancel
 // We answer at once with a small Tukro page ("confirming your payment…") so the buyer never stares at a frozen
-// bKash screen; that page then asks us (?settle=1) to execute and check the payment with bKash, and opens the
-// app with the result. We never trust the status in the address: a "success" is checked with bKash first.
+// bKash screen; that page then asks us (?settle=1) to execute and check the payment with bKash, and opens
+// /paydone.html with the result. We never trust the status in the address: a "success" is checked with bKash first.
 import { bkSettle } from "./_bkash.js";
 
 const page = (paymentID, status) => `<!doctype html><html lang="bn"><head><meta charset="utf-8">
@@ -16,8 +16,8 @@ b{font-size:18px}small{color:#5D6478;font-size:14px}@keyframes s{to{transform:ro
 <script>
 var q = "?settle=1&paymentID=" + encodeURIComponent(${JSON.stringify(paymentID)}) + "&status=" + encodeURIComponent(${JSON.stringify(status)});
 fetch("/api/bkash" + q).then(function (r) { return r.json(); })
-  .then(function (j) { location.replace("/?" + j.key + encodeURIComponent(j.orderId || "")); })
-  .catch(function () { location.replace("/?payfail="); });
+  .then(function (j) { location.replace("/paydone.html?k=" + j.k + "&o=" + encodeURIComponent(j.orderId || "")); })
+  .catch(function () { location.replace("/paydone.html?k=payfail&o="); });
 </script></body></html>`;
 
 export default async function handler(req, res) {
@@ -35,5 +35,5 @@ export default async function handler(req, res) {
   let r = { ok: false, orderId: "" };
   try { r = await bkSettle(paymentID, { execute: status === "success" }); } catch (e) { console.error("bkash", e); }
   res.setHeader("Cache-Control", "no-store");
-  return res.status(200).json({ key: r.ok ? "paid=" : status === "cancel" ? "paycancel=" : "payfail=", orderId: r.orderId || "" });
+  return res.status(200).json({ k: r.ok ? "paid" : status === "cancel" ? "paycancel" : "payfail", orderId: r.orderId || "" });
 }

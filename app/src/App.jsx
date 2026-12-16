@@ -13,7 +13,8 @@ import Dashboard from "./screens/Dashboard";
 import Welcome from "./screens/Welcome";
 import { icons, useToast } from "./ui";
 import { bn, num } from "./lib/bn";
-import { useBack, exitGuard, jumping } from "./lib/back";
+import { useBack, exitGuard } from "./lib/back";
+import { pending as payPending, done as payDone, clearPay, MSG as PAY_MSG } from "./lib/payreturn";
 import { cover } from "./lib/cover";
 
 // a person, like the profile button in bKash and Nagad
@@ -121,16 +122,35 @@ export default function App() {
     setEditing(false); setAfter(null); setLogin(null); setGuest(false); store.set("tukro-guest", null, true);
   }, [signedIn, user]);
   const home = role === "seller" ? "home" : "buy";
-  // back from the payment page: say how it went and show the order
+  // Back from a payment page. Two ways in: this page opened with the result in its address (a normal browser
+  // tab), or this app window is shown again after the installed app's separate payment window closed. Either way:
+  // open "আমার অর্ডার" in place, say how it went, never reload. If there is no result yet (the buyer closed the
+  // payment window early), wait a moment for the order's live status before saying anything.
+  const ordersRef = useRef(buyOrders); ordersRef.current = buyOrders;
+  const [resume, setResume] = useState(0);            // remounts the screen, so no button stays stuck "busy"
+  const showPay = key => {
+    cover(""); toast(PAY_MSG[key] || PAY_MSG.payfail); pickRole("buyer"); setScreen("myorders"); setResume(n => n + 1);
+  };
   useEffect(() => {
-    if (!signedIn || jumping) return;          // stepping back over the payment pages first (lib/back.js)
+    if (!signedIn) return;
     const q = new URLSearchParams(location.search);
-    const msg = q.has("paid") ? "টাকা জমা হয়েছে, ধন্যবাদ! বিক্রেতা এখন মাল পাঠাবেন। (পরীক্ষামূলক পেমেন্ট)"
-      : q.has("paycancel") ? "পেমেন্ট বাতিল করেছেন। অর্ডারটা “আমার অর্ডার”-এ আছে, পরে টাকা দিতে পারবেন।"
-      : q.has("payfail") ? "পেমেন্ট হয়নি। “আমার অর্ডার” থেকে আবার চেষ্টা করুন।" : "";
-    if (!msg) return;
-    toast(msg); pickRole("buyer"); setScreen("myorders");
-    history.replaceState(null, "", location.pathname);
+    const key = ["paid", "paycancel", "payfail"].find(k => q.has(k));
+    if (key) { clearPay(); history.replaceState(history.state, "", location.pathname); showPay(key); }
+    const check = () => {
+      if (document.hidden) return;
+      const d = payDone(), p = payPending();
+      if (d) { clearPay(); showPay(d.k); return; }
+      if (!p || Date.now() - p.at < 1500) return;     // nothing outstanding, or we are only just leaving for it
+      clearPay(); cover(""); pickRole("buyer"); setScreen("myorders"); setResume(n => n + 1);
+      setTimeout(() => {
+        const o = ordersRef.current.find(x => x.id === p.o);
+        toast(o?.paid ? PAY_MSG.paid : PAY_MSG.unfinished);
+      }, 2500);
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", check);
+    return () => { document.removeEventListener("visibilitychange", check); window.removeEventListener("pageshow", check); };
   }, [signedIn]);
   // the phone's back button: closes a sheet, then an inner screen, then home; a guest goes back to
   // the front door; on home (or the door) it asks before leaving the app
@@ -204,7 +224,7 @@ export default function App() {
 
       <div className="stage">
         <section className="screen on" ref={scroller}>
-          <div key={viewKey} className={"view view-" + dir.current}>
+          <div key={viewKey + "-" + resume} className={"view view-" + dir.current}>
           {user === undefined ? <p className="note">লোড হচ্ছে…</p> : editing ? (
             <ProfileForm user={user} initial={profile} role={role} stats={profileStats}
               onLogout={signedIn ? () => { cover("লগআউট হচ্ছে…"); setEditing(false); leaveGuest(); signOut().finally(() => setTimeout(() => cover(""), 450)); } : null}

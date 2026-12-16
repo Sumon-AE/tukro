@@ -223,7 +223,7 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
         <div className="pay">
           {[["bkash", "বিকাশ"], ["nagad", "নগদ"], ["card", "কার্ড"], ["cod", "ক্যাশ অন ডেলিভারি"]].map(([k, v]) => <button key={k} className="chip" aria-pressed={pay === k} onClick={() => setPay(k)}>{v}</button>)}
         </div>
-        <p className="note">{pay === "cod" ? "কাপড় হাতে পেয়ে কুরিয়ারকে নগদ টাকা দেবেন। কুরিয়ার সেই টাকা বিক্রেতার কাছে পৌঁছে দেবে।" : "SSLCommerz-এর নিরাপদ পেজে টাকা দেবেন। টাকা টুকরো-তে জমা থাকবে, কাপড় বুঝে পাওয়ার পর তবেই বিক্রেতা পাবেন। (পরীক্ষামূলক: আসল টাকা কাটা হয় না)"}</p>
+        <p className="note">{pay === "cod" ? "কাপড় হাতে পেয়ে কুরিয়ারকে নগদ টাকা দেবেন। কুরিয়ার সেই টাকা বিক্রেতার কাছে পৌঁছে দেবে।" : ({ bkash: "বিকাশের নিরাপদ পেজে টাকা দেবেন।", nagad: "নিরাপদ পেমেন্ট পেজে নগদ দিয়ে টাকা দেবেন।", card: "নিরাপদ পেমেন্ট পেজে ভিসা বা মাস্টারকার্ড দিয়ে টাকা দেবেন।" }[pay] || "নিরাপদ পেমেন্ট পেজে টাকা দেবেন।") + " টাকা টুকরো-তে জমা থাকবে, কাপড় বুঝে পাওয়ার পর তবেই বিক্রেতা পাবেন। (পরীক্ষামূলক: আসল টাকা কাটা হয় না)"}</p>
         <div className="total"><span>মোট (কুরিয়ার চার্জ আলাদা)</span><span>{money(qty * l.price)}</span></div>
         {l.sellerId === buyer.uid ? <p className="wait">এটা আপনার নিজের লিস্টিং। অন্য অ্যাকাউন্ট থেকে অর্ডার দিয়ে দেখুন।</p> :
           <button className="big sm" disabled={busy || qty < 1} onClick={order}>{ONLINE.includes(pay) ? `অর্ডার দিন ও ${money(qty * l.price)} পরিশোধ করুন` : "অর্ডার অনুরোধ পাঠান"}</button>}

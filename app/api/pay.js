@@ -24,6 +24,8 @@ const PS_HOST = "https://sandbox.paystation.com.bd";
 const PS_ID = process.env.PS_MERCHANT_ID || "104-1653730183";      // PayStation's published sandbox merchant
 const PS_PASS = process.env.PS_PASSWORD || "gamecoderstorepass";
 
+// every gateway sends the buyer back through /paydone.html, which hands the result to the app (see that page)
+const done = (k, orderId) => "/paydone.html?k=" + k + "&o=" + encodeURIComponent(orderId || "");
 const origin = req => (req.headers["x-forwarded-proto"] || "https") + "://" + req.headers.host;
 
 // Ask SSLCommerz whether a payment really went through, and that it is for this order and amount
@@ -162,22 +164,22 @@ export default async function handler(req, res) {
     if (step === "ipn") { const r = await markPaid(req.body || {}); return res.status(200).json(r); }
     if (step === "success") {
       const r = await markPaid(req.body || {});
-      res.writeHead(303, { Location: "/?" + (r.ok ? "paid=" : "payfail=") + encodeURIComponent(r.orderId || "") }); return res.end();
+      res.writeHead(303, { Location: done(r.ok ? "paid" : "payfail", r.orderId) }); return res.end();
     }
     if (step === "ps") {            // PayStation sends the buyer back here, paid or not; we check for ourselves
       console.log("paystation return", JSON.stringify({ inv: req.query.inv, status: req.query.status, trx: req.query.trx_id }));
       const r = await psMarkPaid(req.query.inv);
       const cancelled = /cancel/i.test(String(req.query.status || ""));
-      res.writeHead(303, { Location: "/?" + (r.ok ? "paid=" : cancelled ? "paycancel=" : "payfail=") + encodeURIComponent(r.orderId || "") }); return res.end();
+      res.writeHead(303, { Location: done(r.ok ? "paid" : cancelled ? "paycancel" : "payfail", r.orderId) }); return res.end();
     }
     if (step === "fail" || step === "cancel") {
       const orderId = String((req.body || {}).tran_id || "").split("-")[0];
-      res.writeHead(303, { Location: "/?" + (step === "cancel" ? "paycancel=" : "payfail=") + encodeURIComponent(orderId) }); return res.end();
+      res.writeHead(303, { Location: done(step === "cancel" ? "paycancel" : "payfail", orderId) }); return res.end();
     }
     return res.status(400).json({ error: "unknown step" });
   } catch (e) {
     console.error(e);
     if (step === "init") return res.status(500).json({ error: String(e.message || e) });
-    res.writeHead(303, { Location: "/?payfail=" }); return res.end();
+    res.writeHead(303, { Location: done("payfail", "") }); return res.end();
   }
 }
