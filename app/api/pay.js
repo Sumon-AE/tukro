@@ -81,7 +81,7 @@ async function psMarkPaid(invoice) {
   const d = j.data || {};
   // one log line per check (no card or wallet data is ever in this response), so a failed payment can be traced
   console.log("paystation status", JSON.stringify({ code: j.status_code, msg: j.message, inv: d.invoice_number, trx: d.trx_status, amt: d.payment_amount, want: o.total, method: d.payment_method }));
-  const ok = String(j.status_code) === "200" && String(d.trx_status || "").toLowerCase() === "success"
+  const ok = String(j.status_code) === "200" && ["success", "successful"].includes(String(d.trx_status || "").toLowerCase())  // PayStation answers "successful"
     && d.invoice_number === invoice && Math.abs(Number(d.payment_amount) - Number(o.total)) < 1;
   if (!ok) return { ok: false, orderId };
   await ref.update({ paid: true, payRef: d.trx_id || invoice, payVia: d.payment_method || "", paidAt: FieldValue.serverTimestamp() });
@@ -124,6 +124,10 @@ export default async function handler(req, res) {
       if (o.buyerId !== me.uid) return res.status(403).json({ error: "not your order" });
       if (o.paid) return res.status(400).json({ error: "already paid" });
       if (o.status !== 0 || !ONLINE.includes(o.pay)) return res.status(400).json({ error: "this order is not for online payment" });
+      // paid on PayStation before but the app missed it (the buyer closed the tab, or a slow return): check that
+      // invoice first, so the buyer is never asked to pay twice
+      if (String(o.tranId || "").endsWith("p") && (await psMarkPaid(o.tranId).catch(() => ({}))).ok)
+        return res.status(200).json({ paid: true });
       const base = origin(req) + "/api/pay?step=";
       // try each gateway in turn; each try gets its own transaction number so a late answer can't pay twice
       let last = "";
