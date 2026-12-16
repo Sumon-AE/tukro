@@ -9,8 +9,8 @@ export const standalone = () => typeof window !== "undefined" &&
   (window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
 
 // before going to the payment page
-export function markPending(orderId) {
-  try { localStorage.removeItem(DONE); localStorage.setItem(PEND, JSON.stringify({ o: orderId, mode: standalone() ? "standalone" : "browser", at: Date.now() })); } catch {}
+export function markPending(orderId, popup = false) {
+  try { localStorage.removeItem(DONE); localStorage.setItem(PEND, JSON.stringify({ o: orderId, mode: standalone() ? "standalone" : "browser", popup, at: Date.now() })); } catch {}
 }
 export const pending = () => read(PEND);
 export const done = () => read(DONE);

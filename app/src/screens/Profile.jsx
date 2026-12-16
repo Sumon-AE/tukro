@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useInstall } from "../lib/install";
-import { cover } from "../lib/cover";
+import { cover, held } from "../lib/cover";
 import { saveProfile, removeMyData } from "../lib/store";
 import { signInGoogle, signInEmail, signUpEmail, resetPassword, changePassword, addPassword, joinGoogle, googleOnly, deleteAccount, authError } from "../lib/auth";
 import { icons, Pic, useToast } from "../ui";
@@ -148,8 +148,15 @@ export function LoginPanel({ startMode = "in", onDone }) {
   const [join, setJoin] = useState(null); // Google picked, but this email already has a password account
   const run = async f => {
     setBusy(true); setMsg("");
-    try { await f(); onDone?.(); }
+    try {
+      await f();
+      // signed in: keep a "signing in" cover up until the app has drawn the signed-in screen (App.jsx lifts it),
+      // so the login buttons never flash and nothing jumps
+      cover("লগইন হচ্ছে…", "", "in"); setTimeout(() => { if (held("in")) cover(""); }, 6000);
+      onDone?.();
+    }
     catch (e) {
+      cover("");
       if (e?.code === "tukro/has-password") { setJoin(e); setEmail(e.email || email); setPass(""); }
       else if (e?.code === "auth/invalid-credential" && mode === "in") setMsg("ইমেইল বা পাসওয়ার্ড মেলেনি। Google দিয়ে অ্যাকাউন্ট খুলে থাকলে উপরের “Google দিয়ে চালিয়ে যান” চাপুন।");
       else if (e?.code !== "auth/popup-closed-by-user" && e?.code !== "auth/cancelled-popup-request") setMsg(authError(e));
@@ -182,20 +189,20 @@ export function LoginPanel({ startMode = "in", onDone }) {
       {join.cred && <p className="note small">“শুধু Google দিয়ে ঢুকি” চাপলে পুরনো পাসওয়ার্ড আর কাজ করবে না। পরে প্রোফাইল থেকে নতুন পাসওয়ার্ড যোগ করা যাবে।</p>}
     </div>
   );
-  // Google's window closed without signing in: Firebase notices only after a few seconds, so as soon as the
-  // person is back on this page, unlock the buttons (a sign-in that does finish still goes through)
-  // Back from Google's window: cover the screen with "signing in" while Firebase finishes, so the page doesn't
-  // flash the login buttons and then jump; a closed window just lifts the cover.
+  // Google's sign-in opens in its own window. From the tap until the signed-in app is on screen a cover says what is
+  // happening, so the login sheet never flashes between Google's window and the app. If the buyer closes Google's
+  // window, Firebase notices only after a few seconds, so once they are back the cover lifts by itself.
   const google = () => {
     let done = false;
+    cover("Google খুলছে…", "Google-এর পেজে আপনার অ্যাকাউন্ট বেছে নিন।");
     const back = () => {
       if (done) return;
       cover("লগইন হচ্ছে…");
-      setTimeout(() => { if (!done) { cover(""); setBusy(false); } }, 4000);
+      setTimeout(() => { if (!done && !held("in")) { cover(""); setBusy(false); } }, 4000);
     };
     window.addEventListener("focus", back, { once: true });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) back(); }, { once: true });
-    run(signInGoogle).finally(() => { done = true; setTimeout(() => cover(""), 350); });
+    run(signInGoogle).finally(() => { done = true; });
   };
   const submit = e => {
     e.preventDefault();

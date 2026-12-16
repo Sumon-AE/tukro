@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { advanceOrder, declineOrder, friendly } from "../lib/store";
 import { bn, money, num } from "../lib/bn";
 import { Pic, useToast } from "../ui";
 import { itemById, unitOf, kgEquiv } from "../data/fabrics";
 import { orderFee, payoutOf } from "../lib/fee";
-import { startPayment, ONLINE } from "../lib/pay";
+import { startPayment, openPayWindow, ONLINE } from "../lib/pay";
 
 const PAY_BN = { bkash: "বিকাশ", nagad: "নগদ", card: "কার্ড", cod: "ক্যাশ অন ডেলিভারি" };
 // Who acts at each step: seller accepts (0->1) and ships (1->2), buyer confirms receipt (2->3), seller confirms money (3->4)
@@ -45,7 +45,7 @@ function Order({ o, view }) {
   const going = useRef(false); // ignore a double tap while the first one is still working
   const act = async f => { if (going.current) return; going.current = true; setBusy(true); try { await f(o); } catch (e) { toast(friendly(e)); } going.current = false; setBusy(false); };
   return (
-    <article className={"ord tone-" + say.tone}>
+    <article className={"ord tone-" + say.tone} data-flip={o.id}>
       <div className="ord-head">
         <span className="ord-pic">{o.thumb ? <img src={o.thumb} alt="" /> : <Pic name={it?.cat || "fabric"} size={30} />}</span>
         <div className="ord-what">
@@ -69,7 +69,7 @@ function Order({ o, view }) {
           {STEPS.map((s, i) => <li key={s} className={i <= o.status ? "done" : i === o.status + 1 ? "now" : ""}><i />{s}</li>)}
         </ol>}
       {online && !paid && !off && o.status === 0 && o.fee != null && (view === "buyer"
-        ? <button className="big sm pay-now" disabled={busy} onClick={() => act(x => startPayment(x.id))}>{PAY_BN[o.pay]} দিয়ে {money(o.total)} পরিশোধ করুন</button>
+        ? <button className="big sm pay-now" disabled={busy} onClick={() => act(x => startPayment(x.id, openPayWindow()))}>{PAY_BN[o.pay]} দিয়ে {money(o.total)} পরিশোধ করুন</button>
         : <p className="ord-fee">ক্রেতা এখনো টাকা দেননি। টাকা জমা হলে এখানে “পরিশোধিত” লেখা আসবে।</p>)}
       {myTurn && <button className="big sm" disabled={busy} onClick={() => act(advanceOrder)}>{say.btn}</button>}
       {myTurn && view === "seller" && o.status === 0 && <button className="linkish ord-no" disabled={busy} onClick={() => act(declineOrder)}>মাল নেই, অর্ডার নেব না</button>}
@@ -96,14 +96,41 @@ export default function Orders({ orders, view }) {
   const off = orders.filter(fresh).sort((a, b) => t(b) - t(a));
   const going = orders.filter(o => o.status >= 0 && o.status < 4 && !mine(o)).sort((a, b) => t(b) - t(a));
   const closed = orders.filter(o => (o.status >= 4 || o.status < 0) && !fresh(o)).sort((a, b) => t(b) - t(a));
-  return <>
-    {off.length > 0 && <><div className="sec"><h2>বাতিল হয়েছে</h2><span className="sec-note">{bn(off.length)}টা</span></div>{off.map(o => <Order key={o.id} o={o} view={view} />)}</>}
-    {todo.length > 0 && <><div className="sec"><h2>আপনার কাজ বাকি</h2><span className="sec-note">{bn(todo.length)}টা</span></div>{todo.map(o => <Order key={o.id} o={o} view={view} />)}</>}
-    {going.length > 0 && <><div className="sec"><h2>চলছে</h2><span className="sec-note">{bn(going.length)}টা</span></div>{going.map(o => <Order key={o.id} o={o} view={view} />)}</>}
-    {closed.length > 0 && <>
-      <button className="sec sec-btn" onClick={() => setShowDone(s => !s)} aria-expanded={showDone}><h2>আগের অর্ডার</h2><span className="sec-note">{bn(closed.length)}টা {showDone ? "▲" : "▼"}</span></button>
-      {done.length > 0 && <p className="ord-history">এ পর্যন্ত {bn(done.length)}টা লেনদেন সম্পন্ন · মোট {money(done.reduce((n, o) => n + (Number(o.total) || 0), 0))}{doneKg > 0 ? ` · ${num(doneKg)} কেজি ঝুট ${view === "buyer" ? "কাজে লাগালেন" : "বিক্রি করলেন"}` : ""}</p>}
-      {showDone && closed.map(o => <Order key={o.id} o={o} view={view} />)}
-    </>}
-  </>;
+  // One list with the section titles in it, every card keyed by its order: when an order moves to another section
+  // (the seller taps "কুরিয়ারে পাঠিয়েছি"), the same card glides to its new place instead of vanishing and reappearing.
+  const rows = [];
+  const part = (key, title, list) => {
+    if (!list.length) return;
+    rows.push(<div key={"h-" + key} className="sec" data-flip={"h-" + key}><h2>{title}</h2><span className="sec-note">{bn(list.length)}টা</span></div>);
+    list.forEach(o => rows.push(<Order key={o.id} o={o} view={view} />));
+  };
+  part("off", "বাতিল হয়েছে", off);
+  part("todo", "আপনার কাজ বাকি", todo);
+  part("going", "চলছে", going);
+  if (closed.length) {
+    rows.push(<button key="h-closed" data-flip="h-closed" className="sec sec-btn" onClick={() => setShowDone(s => !s)} aria-expanded={showDone}><h2>আগের অর্ডার</h2><span className="sec-note">{bn(closed.length)}টা {showDone ? "▲" : "▼"}</span></button>);
+    if (done.length) rows.push(<p key="h-sum" data-flip="h-sum" className="ord-history">এ পর্যন্ত {bn(done.length)}টা লেনদেন সম্পন্ন · মোট {money(done.reduce((n, o) => n + (Number(o.total) || 0), 0))}{doneKg > 0 ? ` · ${num(doneKg)} কেজি ঝুট ${view === "buyer" ? "কাজে লাগালেন" : "বিক্রি করলেন"}` : ""}</p>);
+    if (showDone) closed.forEach(o => rows.push(<Order key={o.id} o={o} view={view} />));
+  }
+  return <FlipList>{rows}</FlipList>;
+}
+
+// Moves its children smoothly when their order changes (the "FLIP" trick: note where each one was, let React put it
+// in its new place, then slide it from the old place to the new). Nothing moves on the first draw.
+function FlipList({ children }) {
+  const box = useRef(null), last = useRef(null);
+  useLayoutEffect(() => {
+    const el = box.current; if (!el) return;
+    const now = new Map();
+    for (const c of el.children) if (c.dataset.flip) now.set(c.dataset.flip, c.offsetTop);
+    const before = last.current; last.current = now;
+    if (!before || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const c of el.children) {
+      const id = c.dataset.flip; if (!id) continue;
+      if (!before.has(id)) { c.animate?.([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.22,1,.36,1)" }); continue; }
+      const dy = before.get(id) - now.get(id);
+      if (dy) c.animate?.([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" });
+    }
+  });
+  return <div className="ord-list" ref={box}>{children}</div>;
 }

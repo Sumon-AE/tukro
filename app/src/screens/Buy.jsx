@@ -6,7 +6,7 @@ import { marketPrice, isDeal } from "../lib/market";
 import { rankListings, matchesForWant } from "../lib/match";
 import { bn, money, num } from "../lib/bn";
 import { useBack } from "../lib/back";
-import { startPayment, ONLINE } from "../lib/pay";
+import { startPayment, openPayWindow, closePayWindow, showResult, ONLINE } from "../lib/pay";
 import { Hero, Swatch, TagCard, icons, Pic, useToast } from "../ui";
 import PriceBoard from "./PriceBoard";
 
@@ -64,7 +64,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
     } catch (e) { toast("রাখা যায়নি। " + friendly(e)); }
   }
 
-  const sheet = open && <OrderSheet l={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} needAccount={needAccount} />;
+  const sheet = open && <OrderSheet l={open} onClose={() => setOpen(null)} onDone={quiet => { setOpen(null); if (!quiet) toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} needAccount={needAccount} />;
 
   if (view === "market") {
     // The market: every lot on sale, by kind, sorted the way the buyer wants
@@ -197,12 +197,20 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
     if (going.current) return;
     if (!needAccount("অর্ডার দিতে লগইন করুন। বিক্রেতা জানবেন কে কিনছেন।")) return;
     going.current = true; setBusy(true);
+    // bKash, Nagad or card: the payment window must open inside this tap, before anything is awaited
+    const pw = ONLINE.includes(pay) ? openPayWindow() : null;
     try {
       const id = await placeOrder(l, buyer, qty, pay);
-      // bKash, Nagad or card: go to the payment page now; the order waits in "আমার অর্ডার" if the buyer comes back
-      if (ONLINE.includes(pay)) { toast("টাকা দেওয়ার পেজ খুলছে…"); try { await startPayment(id); return; } catch (e) { toast("অর্ডার জমা হয়েছে, কিন্তু টাকা দেওয়ার পেজ খোলেনি। \"আমার অর্ডার\" থেকে আবার পরিশোধ করুন।"); onDone(); } }
+      // pay now; if the buyer comes back without paying, the order waits in "আমার অর্ডার"
+      if (ONLINE.includes(pay)) {
+        try {
+          const how = await startPayment(id, pw);
+          if (how === "popup") showResult("opened", id);  // this window waits on "আমার অর্ডার" for the result
+          return;
+        } catch (e) { toast("অর্ডার জমা হয়েছে, কিন্তু টাকা দেওয়ার পেজ খোলেনি। \"আমার অর্ডার\" থেকে আবার পরিশোধ করুন।"); onDone(true); }
+      }
       else onDone();
-    } catch (e) { toast(friendly(e)); }
+    } catch (e) { closePayWindow(pw, "অর্ডার জমা হয়নি। অ্যাপে ফিরে আবার চেষ্টা করুন।"); toast(friendly(e)); }
     going.current = false; setBusy(false);
   }
   return (

@@ -15,7 +15,7 @@ import { icons, useToast } from "./ui";
 import { bn, num } from "./lib/bn";
 import { useBack, exitGuard } from "./lib/back";
 import { pending as payPending, done as payDone, clearPay, MSG as PAY_MSG } from "./lib/payreturn";
-import { cover } from "./lib/cover";
+import { cover, held, release } from "./lib/cover";
 
 // a person, like the profile button in bKash and Nagad
 const BELL = <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.4 15.5a2.5 2.5 0 0 0 4.8 0Z" fill="currentColor"/></svg>;
@@ -122,36 +122,63 @@ export default function App() {
     setEditing(false); setAfter(null); setLogin(null); setGuest(false); store.set("tukro-guest", null, true);
   }, [signedIn, user]);
   const home = role === "seller" ? "home" : "buy";
-  // Back from a payment page. Two ways in: this page opened with the result in its address (a normal browser
-  // tab), or this app window is shown again after the installed app's separate payment window closed. Either way:
-  // open "আমার অর্ডার" in place, say how it went, never reload. If there is no result yet (the buyer closed the
-  // payment window early), wait a moment for the order's live status before saying anything.
+  // Back from a payment page. The payment normally runs in its own window (lib/pay.js), so this window never left
+  // the app: the result arrives the moment that window writes it (a "storage" event) or this window is shown again.
+  // If the phone opened the payment in this window instead, the result comes in the address (/?paid=ID).
+  // Either way: "আমার অর্ডার" in place, the result said at once, never a reload. Closed without a result: say so at
+  // once, and keep watching the order for a short while in case the money still arrives.
   const ordersRef = useRef(buyOrders); ordersRef.current = buyOrders;
   const [resume, setResume] = useState(0);            // remounts the screen, so no button stays stuck "busy"
-  const showPay = key => {
-    cover(""); toast(PAY_MSG[key] || PAY_MSG.payfail); pickRole("buyer"); setScreen("myorders"); setResume(n => n + 1);
+  const watching = useRef(0);
+  const showPay = (key, orderId) => {
+    cover(""); pickRole("buyer"); setScreen("myorders");
+    if (key === "opened") return;                     // the payment window is open: wait on "আমার অর্ডার"
+    toast(PAY_MSG[key] || PAY_MSG.payfail);
+    clearInterval(watching.current);
+    if (key === "paid" || !orderId) return;
+    const until = Date.now() + 20000;
+    watching.current = setInterval(() => {
+      const o = ordersRef.current.find(x => x.id === orderId);
+      if (o?.paid) toast(PAY_MSG.paid);
+      if (o?.paid || Date.now() > until) clearInterval(watching.current);
+    }, 600);
   };
   useEffect(() => {
     if (!signedIn) return;
     const q = new URLSearchParams(location.search);
     const key = ["paid", "paycancel", "payfail"].find(k => q.has(k));
-    if (key) { clearPay(); history.replaceState(history.state, "", location.pathname); showPay(key); }
-    const check = () => {
-      if (document.hidden) return;
+    if (key) { clearPay(); history.replaceState(history.state, "", location.pathname); showPay(key, q.get(key)); }
+    const check = force => {
+      if (document.hidden && force !== true) return;
       const d = payDone(), p = payPending();
-      if (d) { clearPay(); showPay(d.k); return; }
+      if (d) { clearPay(); showPay(d.k, d.o); return; }
       if (!p || Date.now() - p.at < 1500) return;     // nothing outstanding, or we are only just leaving for it
-      clearPay(); cover(""); pickRole("buyer"); setScreen("myorders"); setResume(n => n + 1);
-      setTimeout(() => {
-        const o = ordersRef.current.find(x => x.id === p.o);
-        toast(o?.paid ? PAY_MSG.paid : PAY_MSG.unfinished);
-      }, 2500);
+      clearPay();
+      const o = ordersRef.current.find(x => x.id === p.o);
+      showPay(o?.paid ? "paid" : "unfinished", p.o);
     };
+    const onStore = e => { if (e.key === "tukro-pay-done" && e.newValue) check(true); };
+    const onPay = e => { if (e.detail.k !== "opened") clearPay(); showPay(e.detail.k, e.detail.o); };
+    const onShow = e => { if (e.persisted) setResume(n => n + 1); check(); };  // restored from cache: unstick buttons
     check();
     document.addEventListener("visibilitychange", check);
-    window.addEventListener("pageshow", check);
-    return () => { document.removeEventListener("visibilitychange", check); window.removeEventListener("pageshow", check); };
+    window.addEventListener("pageshow", onShow);
+    window.addEventListener("storage", onStore);
+    window.addEventListener("tukro-pay", onPay);
+    return () => {
+      document.removeEventListener("visibilitychange", check); window.removeEventListener("pageshow", onShow);
+      window.removeEventListener("storage", onStore); window.removeEventListener("tukro-pay", onPay);
+      clearInterval(watching.current);
+    };
   }, [signedIn]);
+  // logging out or in: the cover stays until the next screen (front door, or the signed-in app) is drawn
+  useEffect(() => { if (atDoor) release("out"); }, [atDoor]);
+  useEffect(() => { if (signedIn && profileFor === user.uid) release("in"); }, [signedIn, profileFor]);
+  const logout = () => {
+    cover("লগআউট হচ্ছে…", "", "out");
+    signOut().catch(() => cover(""));
+    setTimeout(() => { if (held("out")) cover(""); }, 5000);
+  };
   // the phone's back button: closes a sheet, then an inner screen, then home; a guest goes back to
   // the front door; on home (or the door) it asks before leaving the app
   useBack(guest && !signedIn, leaveGuest);
@@ -227,7 +254,7 @@ export default function App() {
           <div key={viewKey + "-" + resume} className={"view view-" + dir.current}>
           {user === undefined ? <p className="note">লোড হচ্ছে…</p> : editing ? (
             <ProfileForm user={user} initial={profile} role={role} stats={profileStats}
-              onLogout={signedIn ? () => { cover("লগআউট হচ্ছে…"); setEditing(false); leaveGuest(); signOut().finally(() => setTimeout(() => cover(""), 450)); } : null}
+              onLogout={signedIn ? logout : null}
               onSwitch={() => { setEditing(false); pickRole(role === "seller" ? "buyer" : "seller"); }}
               onCancel={profile ? () => setEditing(false) : () => { setEditing(false); setAfter(null); setSkipProfile(true); }}
               onSaved={p => setProfile(p)}

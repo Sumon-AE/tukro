@@ -1,0 +1,49 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1F3A93">
+<title>টুকরো · পেমেন্ট</title>
+<!-- The payment window opens on this page the moment the buyer taps "pay", while the app asks the server for the
+     payment page. The app then leaves the address in localStorage (shared by both windows, also in an installed
+     app's in-app browser) and this window goes on to bKash, PayStation or SSLCommerz by itself. The app's own window
+     never leaves the app, so its Back button never meets a payment page. -->
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;
+background:#F3F4F7;color:#151A2C;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;text-align:center}
+i{display:block;width:30px;height:30px;border-radius:50%;border:3px solid #dfe3ec;border-top-color:#1F3A93;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}[hidden]{display:none!important}
+b{font-size:17px;font-weight:600;max-width:320px}p{margin:0;color:#5D6478;font-size:14px;line-height:1.6;max-width:300px}
+.x{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:12px 18px;border-radius:14px;background:#1F3A93;color:#fff;font-size:15px;font-weight:600}
+</style></head><body>
+<i id="spin" aria-hidden="true"></i><b id="t">নিরাপদ পেমেন্ট পেজ খুলছে…</b><p id="s">অর্ডার জমা হয়ে গেছে। কয়েক সেকেন্ড লাগতে পারে।</p>
+<div id="x" class="x" hidden>উপরের ✕ চেপে অ্যাপে ফিরুন</div>
+<script>
+(function () {
+  var n = (new URLSearchParams(location.search).get("n") || "").replace(/[^\w-]/g, ""), gone = false, hinted = 0;
+  try { sessionStorage.setItem("tukro-popup", "1"); } catch (e) {}   // the result page, in this same window, closes it
+  function $(id) { return document.getElementById(id); }
+  function stop(msg) {                       // nothing to pay here after all: close, or say how to get back
+    gone = true;
+    try { window.close(); } catch (e) {}
+    setTimeout(function () {
+      $("spin").hidden = true; $("t").textContent = msg || "অ্যাপে ফিরে যান"; $("s").textContent = ""; $("x").hidden = false;
+    }, 300);
+  }
+  function look() {
+    if (gone) return;
+    var g = null;
+    try { g = JSON.parse(localStorage.getItem("tukro-pay-go") || "null"); } catch (e) {}
+    if (!g || g.n !== n) return;
+    if (g.close) return stop(g.msg);
+    if (!g.url || !/^https:\/\//.test(g.url)) return;
+    if (g.hint && !hinted) {                   // where to tap on the gateway's page, for a moment
+      hinted = Date.now(); $("t").textContent = g.hint; $("s").textContent = "এখনই পেমেন্ট পেজ খুলছে…";
+    }
+    if (hinted && Date.now() - hinted < 1400) return;
+    gone = true; location.replace(g.url);
+  }
+  window.addEventListener("storage", look);
+  setInterval(look, 150); look();
+  // opened with no app behind it (a reload much later): go to the app instead of waiting forever
+  setTimeout(function () { if (!gone) stop("পেমেন্ট পেজ খোলা যায়নি। অ্যাপে ফিরে আবার চেষ্টা করুন।"); }, 45000);
+})();
+</script>
+</body></html>

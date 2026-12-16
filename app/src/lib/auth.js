@@ -136,6 +136,7 @@ export async function resetPassword(email) {
   return sendPasswordResetEmail(auth, email);
 }
 export async function signOut() {
-  if (!isLive) { try { localStorage.removeItem(LOCAL_ACC); localStorage.removeItem(LOCAL_UID); } catch {} location.reload(); return; }
+  // local mode behaves like the real one: a moment later a fresh guest session, no reload
+  if (!isLive) { try { localStorage.removeItem(LOCAL_ACC); localStorage.removeItem(LOCAL_UID); } catch {} await new Promise(r => setTimeout(r, 300)); emitLocal(); return; }
   return fbSignOut(auth); // a new guest session starts by itself
 }

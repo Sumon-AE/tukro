@@ -2,8 +2,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1F3A93">
 <title>টুকরো · পেমেন্ট</title>
 <!-- After every payment page (bKash, PayStation, SSLCommerz) the buyer lands here for a moment.
-     It saves the result where the app can read it. Inside an installed app's separate payment window it shows the
-     result with "tap ✕"; in a normal browser tab it opens the app straight away. -->
+     It saves the result where the app can read it. In the payment window the app opened, it closes itself (the app
+     shows the result at once); if the phone keeps it open, or in an installed app's separate payment window, it
+     shows the result with "tap ✕". In a normal browser tab that the payment took over, it opens the app. -->
 <style>
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;
 background:#F3F4F7;color:#151A2C;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;text-align:center}
@@ -18,7 +19,7 @@ h1{margin:6px 0 0;font-size:22px}p{margin:0;color:#5D6478;font-size:15px;line-he
 </style></head><body>
 <div id="wait" class="wait"><i></i></div>
 <div id="card" hidden><div id="mark" class="mark">✓</div><h1 id="t"></h1><p id="s"></p>
-<div class="x"><b>✕</b><span>উপরের ✕ চেপে অ্যাপে ফিরুন</span></div></div>
+<div class="x"><b>✕</b><span>উপরের ✕ চেপে বা এই পেজ বন্ধ করে অ্যাপে ফিরুন</span></div></div>
 <script>
 (function () {
   var q = new URLSearchParams(location.search), k = q.get("k") || "payfail", o = (q.get("o") || "").replace(/[^\w-]/g, "");
@@ -26,13 +27,20 @@ h1{margin:6px 0 0;font-size:22px}p{margin:0;color:#5D6478;font-size:15px;line-he
   var pend = null;
   try { pend = JSON.parse(localStorage.getItem("tukro-pay") || "null"); localStorage.setItem("tukro-pay-done", JSON.stringify({ k: k, o: o, at: Date.now() })); } catch (e) {}
   var mine = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  if (pend && pend.mode === "standalone" && !mine) {          // the installed app's separate payment window
+  var own = false; try { own = sessionStorage.getItem("tukro-popup") === "1"; } catch (e) {}
+  function card() {
     var ok = k === "paid";
     document.getElementById("mark").textContent = ok ? "✓" : "!";
     if (!ok) document.getElementById("mark").className = "mark no";
     document.getElementById("t").textContent = ok ? "টাকা জমা হয়েছে" : k === "paycancel" ? "পেমেন্ট বাতিল হয়েছে" : "পেমেন্ট হয়নি";
     document.getElementById("s").textContent = ok ? "বিক্রেতা এখন মাল পাঠাবেন। টাকা টুকরো-তে জমা থাকবে, মাল বুঝে পেলে তবেই বিক্রেতা পাবেন।" : "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে আবার টাকা দিতে পারবেন।";
     document.getElementById("wait").hidden = true; document.getElementById("card").hidden = false;
+  }
+  if ((own || (pend && pend.popup)) && !mine) {                            // the payment window the app opened: close it, the app shows the result
+    try { window.close(); } catch (e) {}
+    setTimeout(card, 350);                                      // the phone kept it open: say how to get back
+  } else if (pend && pend.mode === "standalone" && !mine) {     // the installed app's separate payment window
+    card();
   } else {
     location.replace("/?" + k + "=" + encodeURIComponent(o));  // a normal browser tab: open the app with the result
   }

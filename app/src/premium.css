@@ -25,7 +25,9 @@
   color:var(--ink);background:var(--bg);
 }
 .app .stage{background:var(--bg)}
-.app button{transition:transform .1s ease,background-color .15s ease}
+.app button{transition:transform .1s ease,background-color .15s ease,opacity .18s ease}
+/* a button that is busy only dims if the work takes a moment, so a quick tap never flickers */
+.app button:disabled{transition:transform .1s ease,background-color .15s ease,opacity .2s ease .18s}
 .app button:active:not(:disabled){transform:scale(.98)}
 .app h1{font-size:24px;font-weight:700;letter-spacing:-.2px}
 .app h2{font-size:18px;font-weight:700;margin:0}
@@ -717,12 +719,12 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 @media (prefers-reduced-motion:reduce){.pay-spin{animation-duration:2.4s}}
 
 /* screen changes slide like a native app; sheets fade their backdrop in */
-.app .view{animation:view-fade .22s ease-out backwards}
-.app .view-fwd{animation:view-fwd .28s cubic-bezier(.2,.8,.2,1) backwards}
-.app .view-back{animation:view-back .28s cubic-bezier(.2,.8,.2,1) backwards}
-@keyframes view-fade{from{opacity:0}to{opacity:1}}
-@keyframes view-fwd{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
-@keyframes view-back{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.app .view{animation:view-fade .24s ease-out backwards}
+.app .view-fwd{animation:view-fwd .34s cubic-bezier(.22,1,.36,1) backwards}
+.app .view-back{animation:view-back .34s cubic-bezier(.22,1,.36,1) backwards}
+@keyframes view-fade{from{opacity:.001}to{opacity:1}}
+@keyframes view-fwd{from{opacity:.001;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes view-back{from{opacity:.001;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
 .app .sheet.on{animation:view-fade .2s ease-out}
 .app .stage{overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){.app .view,.app .view-fwd,.app .view-back,.app .sheet.on,.app .sheet.on .sheet-body{animation:none}}

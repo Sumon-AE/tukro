@@ -59,7 +59,8 @@ export async function removeMyData(uid) {
 export function watchListings(cb) {
   if (!isLive) { const f = () => cb(readLocal().listings.filter(l => l.kgLeft > 0)); f(); subs.add(f); return () => subs.delete(f); }
   const q = query(collection(db, "listings"), where("kgLeft", ">", 0));
-  return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))
+  // "estimate": a brand-new order gets its time straight away instead of a blank one, so it never jumps in the list
+  return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))
     .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))));
 }
 export async function addListing(l) {
@@ -72,7 +73,8 @@ export async function addListing(l) {
 export function watchOrders(uid, field, cb) {
   if (!isLive) { const f = () => cb(readLocal().orders.filter(o => o[field] === uid)); f(); subs.add(f); return () => subs.delete(f); }
   const q = query(collection(db, "orders"), where(field, "==", uid));
-  return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))
+  // "estimate": a brand-new order gets its time straight away instead of a blank one, so it never jumps in the list
+  return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))
     .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))));
 }
 // Placing an order reserves the kilograms in the same transaction, so two buyers cannot buy the same stock
@@ -136,7 +138,8 @@ export function watchTrades(cb) {
 export function watchWants(cb) {
   if (!isLive) { const f = () => cb(readLocal().wants.filter(w => w.open)); f(); subs.add(f); return () => subs.delete(f); }
   const q = query(collection(db, "wants"), where("open", "==", true));
-  return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
+  // "estimate": a brand-new order gets its time straight away instead of a blank one, so it never jumps in the list
+  return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), () => cb([]));
 }
 export async function addWant(w) {
   const rec = { ...w, open: true };
