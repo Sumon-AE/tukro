@@ -4,7 +4,7 @@ import { searchFabrics } from "../lib/ai";
 import { placeOrder, addWant, closeWant, friendly } from "../lib/store";
 import { marketPrice, isDeal } from "../lib/market";
 import { rankListings, matchesForWant } from "../lib/match";
-import { bn, money, num } from "../lib/bn";
+import { bn, money, num, digitsOnly } from "../lib/bn";
 import { useBack } from "../lib/back";
 import { startPayment, openPayWindow, closePayWindow, showResult, ONLINE, PAY_OFF } from "../lib/pay";
 import { stepOf, minOrder, bulkOf, unitPrice } from "../lib/qty";
@@ -156,7 +156,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
           <small>বিক্রেতারা দেখবেন কী খুঁজছেন। মানানসই মাল এলেই আপনাকে দেখাব।</small>
           {wUnits.length > 1 && <div className="pay want-units">{wUnits.map(u => <button key={u} type="button" className="chip" aria-pressed={wUnit === u} onClick={() => setWantUnit(u)}>{unitName(wItem, u)}</button>)}</div>}
           <div className="row">
-            <label className="qty">কত {unitName(wItem, wUnit)}<input inputMode="numeric" value={wantQty} onChange={e => setWantQty(e.target.value.replace(/[^\d]/g, ""))} /></label>
+            <label className="qty">কত {unitName(wItem, wUnit)}<input inputMode="numeric" value={wantQty} onChange={e => setWantQty(digitsOnly(e.target.value))} /></label>
             <button className="big sm" onClick={saveWant}>চাহিদা রাখুন</button>
           </div>
         </div>

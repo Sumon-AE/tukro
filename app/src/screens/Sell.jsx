@@ -8,7 +8,7 @@ import { qtyText, STEP } from "../lib/qty";
 import { findItems } from "../lib/fuzzy";
 import { shrink } from "../lib/image";
 import { startWavRecording } from "../lib/wav";
-import { bn, money, num } from "../lib/bn";
+import { bn, money, num, digitsOnly } from "../lib/bn";
 import { Swatch, icons, Pic, useToast } from "../ui";
 
 const SIZE_BN = { than: "থান", large: "বড় টুকরো", small: "ছোট টুকরো" };
@@ -249,8 +249,8 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
       <div className="step">
         <div className="step-head"><span className="step-num">৩</span><h2>মিলিয়ে নিন</h2></div>
         <div className="edit">
-          <label>পরিমাণ ({unit})<input value={f.kg} inputMode="numeric" onChange={e => set("kg", e.target.value.replace(/[^\d.]/g, ""))} /></label>
-          <label>দাম (প্রতি {unit}, টাকা)<input value={f.price} inputMode="numeric" onChange={e => set("price", e.target.value.replace(/[^\d.]/g, ""))} /></label>
+          <label>পরিমাণ ({unit})<input value={f.kg} inputMode="numeric" onChange={e => set("kg", digitsOnly(e.target.value, true))} /></label>
+          <label>দাম (প্রতি {unit}, টাকা)<input value={f.price} inputMode="numeric" onChange={e => set("price", digitsOnly(e.target.value, true))} /></label>
           {sug && <div className={"fair" + (check ? " " + check.level : "")}>
             <b>ন্যায্য দাম {sug.openHigh ? money(sug.low) + "+" : money(sug.low) + "–" + bn(sug.high)} / {unit}</b>
             <small>{sug.why}</small>
@@ -260,15 +260,11 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
           {!sug && fabric && <p className="note">{unit} হিসেবে এই মালের বাজারদর আমাদের কাছে নেই। নিজের দাম দিন।</p>}
           <label>জায়গা<input value={f.area} onChange={e => set("area", e.target.value)} /></label>
           <div className="bulk">
-            <b>বেশি নিলে ছাড় (চাইলে দিন)</b>
-            <div className="bulk-row">
-              <input aria-label={"কত " + unit + " বা বেশি নিলে"} placeholder="২০" value={f.bulkMin} inputMode="numeric" onChange={e => set("bulkMin", e.target.value.replace(/[^\d]/g, ""))} />
-              <span>{unit} বা বেশি নিলে প্রতি {unit}</span>
-              <input aria-label="কত টাকা কম" placeholder="১০" value={f.bulkOff} inputMode="numeric" onChange={e => set("bulkOff", e.target.value.replace(/[^\d]/g, ""))} />
-              <span>টাকা কম</span>
-            </div>
+            <b>বেশি নিলে ছাড় (না চাইলে খালি রাখুন)</b>
+            <label>কত {unit} বা বেশি নিলে ছাড় পাবে<input value={f.bulkMin} inputMode="numeric" placeholder={"যেমন: " + bn(least * 4)} onChange={e => set("bulkMin", digitsOnly(e.target.value))} /></label>
+            <label>প্রতি {unit}-এ কত টাকা কম<input value={f.bulkOff} inputMode="numeric" placeholder="যেমন: ১০" onChange={e => set("bulkOff", digitsOnly(e.target.value))} /></label>
             {bulkErr ? <p className="note warn">{bulkErr}</p>
-              : bMin && bOff && Number(f.price) > 0 ? <p className="note">{num(bMin)} {unit} বা বেশি নিলে ক্রেতা পাবেন ৳{bn(Number(f.price) - bOff)} / {unit}</p>
+              : bMin && bOff && Number(f.price) > 0 ? <p className="note ok">✓ {num(bMin)} {unit} বা বেশি নিলে ক্রেতা পাবেন ৳{bn(Number(f.price) - bOff)} / {unit} (৳{bn(f.price)}-এর বদলে)</p>
               : <p className="note">পাইকারি ক্রেতারা বেশি নেন, ছাড় দিলে তাড়াতাড়ি বিক্রি হয়।</p>}
           </div>
         </div>

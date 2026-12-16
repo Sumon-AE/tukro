@@ -1,6 +1,8 @@
 // Bangla digits and number words
 export const bn = v => String(v).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 export const toLatin = s => String(s).replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+// what someone types in a number box, on a Bangla or an English keyboard: "২০" and "20" both give "20"
+export const digitsOnly = (s, dot = false) => toLatin(s).replace(dot ? /[^\d.]/g : /[^\d]/g, "");
 export const money = n => "৳" + bn(Math.round(n).toLocaleString("en-IN"));
 // a quantity in Bangla digits with the thousands comma: 1000 -> ১,০০০, 12.5 -> ১২.৫
 export const num = n => bn((Math.round(Number(n) * 10) / 10 || 0).toLocaleString("en-IN", { maximumFractionDigits: 1 }));
