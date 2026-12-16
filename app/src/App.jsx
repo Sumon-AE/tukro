@@ -14,6 +14,7 @@ import Welcome from "./screens/Welcome";
 import { icons, useToast } from "./ui";
 import { bn, num } from "./lib/bn";
 import { useBack, exitGuard } from "./lib/back";
+import { cover } from "./lib/cover";
 
 // a person, like the profile button in bKash and Nagad
 const BELL = <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.4 15.5a2.5 2.5 0 0 0 4.8 0Z" fill="currentColor"/></svg>;
@@ -206,7 +207,7 @@ export default function App() {
           <div key={viewKey} className={"view view-" + dir.current}>
           {user === undefined ? <p className="note">লোড হচ্ছে…</p> : editing ? (
             <ProfileForm user={user} initial={profile} role={role} stats={profileStats}
-              onLogout={signedIn ? () => { setEditing(false); leaveGuest(); signOut(); } : null}
+              onLogout={signedIn ? () => { cover("লগআউট হচ্ছে…"); setEditing(false); leaveGuest(); signOut().finally(() => setTimeout(() => cover(""), 450)); } : null}
               onSwitch={() => { setEditing(false); pickRole(role === "seller" ? "buyer" : "seller"); }}
               onCancel={profile ? () => setEditing(false) : () => { setEditing(false); setAfter(null); setSkipProfile(true); }}
               onSaved={p => setProfile(p)}

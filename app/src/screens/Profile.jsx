@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useInstall } from "../lib/install";
+import { cover } from "../lib/cover";
 import { saveProfile, removeMyData } from "../lib/store";
 import { signInGoogle, signInEmail, signUpEmail, resetPassword, changePassword, addPassword, joinGoogle, googleOnly, deleteAccount, authError } from "../lib/auth";
 import { icons, Pic, useToast } from "../ui";
@@ -183,11 +184,18 @@ export function LoginPanel({ startMode = "in", onDone }) {
   );
   // Google's window closed without signing in: Firebase notices only after a few seconds, so as soon as the
   // person is back on this page, unlock the buttons (a sign-in that does finish still goes through)
+  // Back from Google's window: cover the screen with "signing in" while Firebase finishes, so the page doesn't
+  // flash the login buttons and then jump; a closed window just lifts the cover.
   const google = () => {
-    const back = () => setTimeout(() => setBusy(false), 800);
+    let done = false;
+    const back = () => {
+      if (done) return;
+      cover("লগইন হচ্ছে…");
+      setTimeout(() => { if (!done) { cover(""); setBusy(false); } }, 4000);
+    };
     window.addEventListener("focus", back, { once: true });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) back(); }, { once: true });
-    run(signInGoogle);
+    run(signInGoogle).finally(() => { done = true; setTimeout(() => cover(""), 350); });
   };
   const submit = e => {
     e.preventDefault();

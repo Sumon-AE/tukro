@@ -744,3 +744,4 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .qrw-how small{color:#5D6478;font-size:12.5px;margin-left:4px}
 @media (prefers-reduced-motion:reduce){.qrw,.qrw-card{animation:none}}
 .qrw-sub small{display:block;font-size:12.5px;margin-top:2px}
+.pay-cover{transition:opacity .2s ease}.pay-cover.gone{opacity:0;pointer-events:none}
