@@ -755,3 +755,25 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .pay-cover.solid .pay-spin{width:28px;height:28px;border-top-color:#1F3A93}
 .pay-cover.solid b{font-weight:500;color:#5D6478;font-size:15px}
 @keyframes cover-in{from{opacity:0}to{opacity:1}}
+/* order sheet: how much can be ordered, and the seller's bulk discount */
+.app .qty-rules{list-style:none;margin:8px 0 14px;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.app .qty-rules li::before{content:"• ";color:var(--line)}
+.app .qty-rules li.got{color:var(--ok);font-weight:600}
+.app .qty-rules li.got::before{content:""}
+.app .qty-limit{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#FFF4E5;color:#8A4B00;font-size:14px;animation:qty-in .25s cubic-bezier(.22,1,.36,1)}
+@keyframes qty-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.app .total.saved{color:var(--ok);font-weight:600}
+.app .total s{color:var(--muted);font-weight:400;margin-right:8px;font-size:.85em}
+.app .chip-off{opacity:.7}.app .chip-off small{font-size:11px;color:var(--muted)}
+.app .pay-off{background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.app .ord-money .ord-off{color:var(--ok);font-weight:600}
+.app .tc-bulk{color:var(--ok);font-weight:600;font-size:12.5px}
+.app .bulk-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.app .bulk-row input{width:72px}
+.app .total.saved{border-top:0;padding-top:0;margin:6px 0 0;font-size:15px}
+.app .total.saved + .total{margin-top:6px}
+.app .edit .bulk{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.app .edit .bulk b{font-size:15px}
+.app .edit .bulk .note{margin:0}
+.app .note.warn{color:#8A4B00}
+.app .edit .bulk-row input{width:64px;flex:none;padding:8px 10px;text-align:center}

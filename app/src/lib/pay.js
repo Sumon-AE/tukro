@@ -10,6 +10,11 @@ import { cover } from "./cover";
 import { markPending } from "./payreturn";
 
 export const ONLINE = ["bkash", "nagad", "card"];
+// Nagad opens its test (sandbox) payments only to merchants it has approved, with a phone number it registers.
+// Until Tukro's own merchant account is ready, Nagad is shown but switched off, with the reason, instead of failing.
+export const PAY_OFF = {
+  nagad: "নগদের টেস্ট পেমেন্ট চালু করতে নগদের নিজের অনুমোদন লাগে, যা শুধু মার্চেন্ট অ্যাকাউন্টে দেয়। টুকরো-র মার্চেন্ট অ্যাকাউন্ট হলেই নগদ চালু হবে। এখন বিকাশ, কার্ড বা ক্যাশ অন ডেলিভারি বেছে নিন।"
+};
 const GO = "tukro-pay-go";
 const tell = v => { try { localStorage.setItem(GO, JSON.stringify({ ...v, at: Date.now() })); } catch {} };
 // the app's own window learns the result through this event (App.jsx shows it)

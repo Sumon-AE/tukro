@@ -26,11 +26,19 @@ export function cover(title, note = "", hold = "") {
   const s = el.querySelector("small"); s.textContent = note; s.hidden = !note;
 }
 export const held = tag => { const el = document.getElementById("pay-cover"); return !!el && !el.classList.contains("gone") && el.dataset.hold === tag; };
-// lift a held cover once the next screen is painted and its slide-in is over, never before
+// pictures on the new screen (the account photo, listing photos) that are still loading: wait for them a little,
+// so they don't pop in just after the cover lifts
+const pictures = () => Promise.race([
+  Promise.all([...document.querySelectorAll(".app img")].filter(i => !i.complete && i.getBoundingClientRect().top < innerHeight)
+    .map(i => new Promise(r => { i.addEventListener("load", r, { once: true }); i.addEventListener("error", r, { once: true }); }))),
+  new Promise(r => setTimeout(r, 900))
+]);
+// lift a held cover once the next screen is painted, its pictures are in and its slide-in is over, never before
 export function release(tag, after = Promise.resolve()) {
   if (!held(tag)) return;
   Promise.resolve(after).catch(() => {}).then(() =>
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (held(tag)) cover(""); }, 320))));
+    requestAnimationFrame(() => requestAnimationFrame(() => pictures().then(() =>
+      setTimeout(() => { if (held(tag)) cover(""); }, 300)))));
 }
 // coming back with the browser's back button (page restored from cache): never leave a cover up
 if (typeof window !== "undefined") window.addEventListener("pageshow", e => { if (e.persisted) document.getElementById("pay-cover")?.remove(); });

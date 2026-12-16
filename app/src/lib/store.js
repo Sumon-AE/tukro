@@ -6,6 +6,7 @@ import {
   serverTimestamp, runTransaction, increment, getDocs, deleteDoc
 } from "firebase/firestore";
 import { feeOf } from "./fee.js";
+import { unitPrice } from "./qty.js";
 
 export const ORDER_STEPS = ["অনুরোধ পাঠানো", "বিক্রেতা গ্রহণ করেছেন", "কুরিয়ারে পাঠানো", "ক্রেতা বুঝে পেয়েছেন", "টাকা পৌঁছেছে, সম্পন্ন"];
 
@@ -79,11 +80,12 @@ export function watchOrders(uid, field, cb) {
 }
 // Placing an order reserves the kilograms in the same transaction, so two buyers cannot buy the same stock
 export async function placeOrder(listing, buyer, qty, pay) {
+  const price = unitPrice(listing, qty), off = listing.price - price;   // the seller's bulk discount, if reached
   const o = {
     listingId: listing.id, sellerId: listing.sellerId, sellerName: listing.shop || listing.sellerName,
     sellerPhone: listing.phone || "", buyerPhone: buyer.phone || "", buyerArea: buyer.area || "",
     buyerId: buyer.uid, buyerName: buyer.shop || buyer.name, fabricId: listing.fabricId, fabricBn: listing.fabricBn,
-    color: listing.color, thumb: listing.thumb || null, qty, price: listing.price, total: qty * listing.price, fee: feeOf(qty * listing.price), pay, status: 0,
+    color: listing.color, thumb: listing.thumb || null, qty, price, off, listPrice: listing.price, total: qty * price, fee: feeOf(qty * price), pay, status: 0,
     size: listing.size || null, grade: listing.grade || null, area: listing.area || "", unit: listing.unit || "kg", kind: listing.kind || null
   };
   if (!isLive) {
@@ -125,7 +127,7 @@ export async function advanceOrder(order) {
 
 /* ---------- trades: finished deals, public and anonymous, the price engine's strongest signal ---------- */
 async function addTrade(o) {
-  const t = { sellerId: o.sellerId, fabricId: o.fabricId, price: o.price, qty: o.qty, size: o.size || null, grade: o.grade || null, area: o.area || "", unit: o.unit || "kg", kind: o.kind || null };
+  const t = { sellerId: o.sellerId, fabricId: o.fabricId, price: o.listPrice || o.price, qty: o.qty, size: o.size || null, grade: o.grade || null, area: o.area || "", unit: o.unit || "kg", kind: o.kind || null };
   if (!isLive) { const d = readLocal(); d.trades.unshift({ ...t, id: lid(), createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return; }
   await addDoc(collection(db, "trades"), { ...t, createdAt: serverTimestamp() });
 }

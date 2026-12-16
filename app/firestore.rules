@@ -18,10 +18,21 @@ service cloud.firestore {
       allow write: if account() && me() == uid;
     }
 
+    // the seller's own bulk discount, if any: "bulkMin or more: bulkOff taka less per unit", less than the price
+    function bulkOk(l) {
+      return !('bulkOff' in l) || (l.bulkMin is number && l.bulkOff is number && l.bulkMin > 0 && l.bulkOff > 0 && l.bulkOff < l.price);
+    }
+    // an order is at the listing's price, or, from the bulk amount up, at the price less the seller's discount
+    function priceOk(o, l) {
+      return (o.price == l.price && o.get('off', 0) == 0)
+        || (l.get('bulkMin', 0) > 0 && o.qty >= l.get('bulkMin', 0) && o.get('off', 0) == l.get('bulkOff', -1)
+            && o.price == l.price - l.bulkOff && o.price > 0);
+    }
+
     match /listings/{id} {
       allow read: if signedIn();
       allow create: if account() && request.resource.data.sellerId == me()
-        && request.resource.data.kg > 0 && request.resource.data.price > 0;
+        && request.resource.data.kg > 0 && request.resource.data.price > 0 && bulkOk(request.resource.data);
       // the seller can edit; a buyer's order may only lower kgLeft
       allow update: if account() && (resource.data.sellerId == me()
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kgLeft'])
@@ -31,10 +42,11 @@ service cloud.firestore {
 
     match /orders/{id} {
       allow read: if signedIn() && (resource.data.buyerId == me() || resource.data.sellerId == me());
-      // the buyer orders at the listing's own price, the total adds up, the 3% fee is right, and nobody
+      // the buyer orders at the listing's own price (less the seller's bulk discount, if the order is big enough),
+      // the total adds up, the 3% fee is right, and nobody
       // can mark their own order as paid (only the server does that, after the payment gateway confirms)
       allow create: if account() && request.resource.data.buyerId == me() && request.resource.data.status == 0
-        && request.resource.data.price == get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.price
+        && priceOk(request.resource.data, get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data)
         && request.resource.data.total == request.resource.data.qty * request.resource.data.price
         && request.resource.data.fee == math.round(request.resource.data.total * 0.03)
         && !request.resource.data.keys().hasAny(['paid', 'payRef', 'paidAt', 'tranId']);

@@ -6,7 +6,8 @@ import { marketPrice, isDeal } from "../lib/market";
 import { rankListings, matchesForWant } from "../lib/match";
 import { bn, money, num } from "../lib/bn";
 import { useBack } from "../lib/back";
-import { startPayment, openPayWindow, closePayWindow, showResult, ONLINE } from "../lib/pay";
+import { startPayment, openPayWindow, closePayWindow, showResult, ONLINE, PAY_OFF } from "../lib/pay";
+import { stepOf, minOrder, bulkOf, unitPrice } from "../lib/qty";
 import { Hero, Swatch, TagCard, icons, Pic, useToast } from "../ui";
 import PriceBoard from "./PriceBoard";
 
@@ -186,13 +187,21 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
 function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
   const toast = useToast();
   const f = itemById(l.fabricId);
-  // one tap adds a sensible amount for how it is sold: 5 kg, 1 gross, 50 pieces, 1 sack...
-  const by = { kg: 5, gaz: 10, gross: 1, dozen: 5, piece: 50, cone: 10, roll: 1, bosta: 1 }[l.unit || itemById(l.fabricId)?.unit] || 5;
+  // one tap adds a sensible amount for how it is sold: 5 kg, 1 gross, 50 pieces, 1 sack... and that is also the
+  // smallest order (or all that is left). The seller may give a bulk discount from some amount up.
+  const by = stepOf(l), least = minOrder(l), bulk = bulkOf(l), u = unitOf(l);
   const [qty, setQty] = useState(Math.min(by * 2, l.kgLeft));
+  const [limit, setLimit] = useState("");      // said right under the stepper when a tap goes past the limits
   const [pay, setPay] = useState("cod");
   const [busy, setBusy] = useState(false);
   const going = useRef(false); // a second tap before React re-renders must not place a second order
-  const step = n => setQty(q => Math.max(Math.min(by, l.kgLeft), Math.min(l.kgLeft, q + n * by)));
+  const step = n => {
+    const next = qty + n * by;
+    if (next < least) { setLimit(least < by ? `শুধু ${num(l.kgLeft)} ${u} বাকি আছে, এটুকুই নেওয়া যাবে।` : `সর্বনিম্ন ${num(least)} ${u} অর্ডার করতে হয়, এর কম অর্ডার করা যায় না।`); setQty(least); return; }
+    if (next > l.kgLeft) { setLimit(`বিক্রেতার কাছে ${num(l.kgLeft)} ${u}-ই আছে, এর বেশি অর্ডার করা যাবে না।`); setQty(l.kgLeft); return; }
+    setLimit(""); setQty(next);
+  };
+  const price = unitPrice(l, qty), saved = (l.price - price) * qty, total = qty * price;
   async function order() {
     if (going.current) return;
     if (!needAccount("অর্ডার দিতে লগইন করুন। বিক্রেতা জানবেন কে কিনছেন।")) return;
@@ -226,15 +235,23 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
         </dl>
         {f && <p className="uses">বানানো যায়: {f.uses.join(", ")}</p>}
         <h2 style={{ marginTop: 14 }}>কত {unitOf(l)}?</h2>
-        <div className="stepper"><button onClick={() => step(-1)} aria-label="কমান">−</button><output>{num(qty)} {unitOf(l)}</output><button onClick={() => step(1)} aria-label="বাড়ান">+</button></div>
+        <div className="stepper"><button onClick={() => step(-1)} aria-label="কমান">−</button><output>{num(qty)} {u}</output><button onClick={() => step(1)} aria-label="বাড়ান">+</button></div>
+        {limit && <p className="qty-limit" role="alert" key={limit + qty}>{limit}</p>}
+        <ul className="qty-rules">
+          <li>সর্বনিম্ন অর্ডার {num(least)} {u}{least < by ? " (এটুকুই বাকি)" : ""}</li>
+          {bulk && <li className={qty >= bulk.min ? "got" : ""}>{qty >= bulk.min
+            ? `✓ ছাড় পাচ্ছেন: ${num(bulk.min)} ${u} বা বেশি নিলে প্রতি ${u} ৳${bn(bulk.off)} কম`
+            : `${num(bulk.min)} ${u} বা বেশি নিলে প্রতি ${u} ৳${bn(bulk.off)} কম${bulk.min <= l.kgLeft ? ` (আর ${num(bulk.min - qty)} ${u} বাড়ালেই)` : ""}`}</li>}
+        </ul>
         <h2>পেমেন্ট</h2>
         <div className="pay">
-          {[["bkash", "বিকাশ"], ["nagad", "নগদ"], ["card", "কার্ড"], ["cod", "ক্যাশ অন ডেলিভারি"]].map(([k, v]) => <button key={k} className="chip" aria-pressed={pay === k} onClick={() => setPay(k)}>{v}</button>)}
+          {[["bkash", "বিকাশ"], ["nagad", "নগদ"], ["card", "কার্ড"], ["cod", "ক্যাশ অন ডেলিভারি"]].map(([k, v]) => <button key={k} className={"chip" + (PAY_OFF[k] ? " chip-off" : "")} aria-pressed={pay === k} onClick={() => setPay(k)}>{v}{PAY_OFF[k] && <small> শিগগির</small>}</button>)}
         </div>
-        <p className="note">{pay === "cod" ? "কাপড় হাতে পেয়ে কুরিয়ারকে নগদ টাকা দেবেন। কুরিয়ার সেই টাকা বিক্রেতার কাছে পৌঁছে দেবে।" : ({ bkash: "বিকাশের নিরাপদ পেজে টাকা দেবেন।", nagad: "নিরাপদ পেমেন্ট পেজে নগদ দিয়ে টাকা দেবেন।", card: "নিরাপদ পেমেন্ট পেজে ভিসা বা মাস্টারকার্ড দিয়ে টাকা দেবেন।" }[pay] || "নিরাপদ পেমেন্ট পেজে টাকা দেবেন।") + " টাকা টুকরো-তে জমা থাকবে, কাপড় বুঝে পাওয়ার পর তবেই বিক্রেতা পাবেন। (পরীক্ষামূলক: আসল টাকা কাটা হয় না)"}</p>
-        <div className="total"><span>মোট (কুরিয়ার চার্জ আলাদা)</span><span>{money(qty * l.price)}</span></div>
+        {PAY_OFF[pay] ? <p className="note pay-off">{PAY_OFF[pay]}</p> : <p className="note">{pay === "cod" ? "কাপড় হাতে পেয়ে কুরিয়ারকে নগদ টাকা দেবেন। কুরিয়ার সেই টাকা বিক্রেতার কাছে পৌঁছে দেবে।" : ({ bkash: "বিকাশের নিরাপদ পেজে টাকা দেবেন।", nagad: "নিরাপদ পেমেন্ট পেজে নগদ দিয়ে টাকা দেবেন।", card: "নিরাপদ পেমেন্ট পেজে ভিসা বা মাস্টারকার্ড দিয়ে টাকা দেবেন।" }[pay] || "নিরাপদ পেমেন্ট পেজে টাকা দেবেন।") + " টাকা টুকরো-তে জমা থাকবে, কাপড় বুঝে পাওয়ার পর তবেই বিক্রেতা পাবেন। (পরীক্ষামূলক: আসল টাকা কাটা হয় না)"}</p>}
+        {saved > 0 && <div className="total saved"><span>ছাড় ({num(qty)} {u} × ৳{bn(l.price - price)})</span><span>−{money(saved)}</span></div>}
+        <div className="total"><span>মোট (কুরিয়ার চার্জ আলাদা)</span><span>{saved > 0 && <s>{money(qty * l.price)}</s>}{money(total)}</span></div>
         {l.sellerId === buyer.uid ? <p className="wait">এটা আপনার নিজের লিস্টিং। অন্য অ্যাকাউন্ট থেকে অর্ডার দিয়ে দেখুন।</p> :
-          <button className="big sm" disabled={busy || qty < 1} onClick={order}>{ONLINE.includes(pay) ? `অর্ডার দিন ও ${money(qty * l.price)} পরিশোধ করুন` : "অর্ডার অনুরোধ পাঠান"}</button>}
+          <button className="big sm" disabled={busy || qty < 1 || PAY_OFF[pay]} onClick={order}>{ONLINE.includes(pay) ? `অর্ডার দিন ও ${money(total)} পরিশোধ করুন` : "অর্ডার অনুরোধ পাঠান"}</button>}
       </div>
     </div>
   );

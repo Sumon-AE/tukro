@@ -33,16 +33,15 @@ h1{margin:0;font-size:20px;font-weight:600;max-width:320px}p{margin:0;color:#5D6
   ss("tukro-popup", "1");                  // the result page, in this same window, knows it is the payment window
   if (ss("tukro-popup-went") !== n) ss("tukro-popup-at", String(history.length));   // where this page is in the window's history
 
-  // the end: close the window (the app shows the result), or show it here if the phone keeps the window open
+  // the end: show the result straight away (no spinner first, so nothing flickers), then close the window; if
+  // the phone allows it the window just goes and the app shows the result, otherwise this card stays
   function end(k, msg) {
     clearInterval(timer);
-    try { window.close(); } catch (e) {}
-    setTimeout(function () {
-      var m = $("mark"); $("spin").hidden = true; m.hidden = false; $("x").hidden = false;
-      if (k === "paid") { m.textContent = "✓"; m.className = "mark"; $("t").textContent = "টাকা জমা হয়েছে"; $("s").textContent = "বিক্রেতা এখন মাল পাঠাবেন। টাকা টুকরো-তে জমা থাকবে, মাল বুঝে পেলে তবেই বিক্রেতা পাবেন।"; }
-      else if (k === "paycancel" || k === "payfail") { m.textContent = "!"; m.className = "mark no"; $("t").textContent = k === "paycancel" ? "পেমেন্ট বাতিল হয়েছে" : "পেমেন্ট হয়নি"; $("s").textContent = "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে আবার টাকা দিতে পারবেন।"; }
-      else { m.textContent = "…"; m.className = "mark wait"; $("t").textContent = msg || "পেমেন্ট শেষ হয়নি"; $("s").textContent = msg ? "" : "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে “পরিশোধ করুন” চেপে আবার দিন।"; }
-    }, 250);
+    var m = $("mark"); $("spin").hidden = true; m.hidden = false; $("x").hidden = false;
+    if (k === "paid") { m.textContent = "✓"; m.className = "mark"; $("t").textContent = "টাকা জমা হয়েছে"; $("s").textContent = "বিক্রেতা এখন মাল পাঠাবেন। টাকা টুকরো-তে জমা থাকবে, মাল বুঝে পেলে তবেই বিক্রেতা পাবেন।"; }
+    else if (k === "paycancel" || k === "payfail") { m.textContent = "!"; m.className = "mark no"; $("t").textContent = k === "paycancel" ? "পেমেন্ট বাতিল হয়েছে" : "পেমেন্ট হয়নি"; $("s").textContent = "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে আবার টাকা দিতে পারবেন।"; }
+    else { m.textContent = "…"; m.className = "mark wait"; $("t").textContent = msg || "পেমেন্ট শেষ হয়নি"; $("s").textContent = msg ? "" : "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে “পরিশোধ করুন” চেপে আবার দিন।"; }
+    setTimeout(function () { try { window.close(); } catch (e) {} }, 0);
   }
   $("x").onclick = function () { try { window.close(); } catch (e) {} };
 

@@ -4,7 +4,7 @@ import { classifyPhoto, parseSpeech, loadFabricModel, modelReady } from "../lib/
 import { addListing, friendly } from "../lib/store";
 import { marketPrice, priceCheck } from "../lib/market";
 import { wantsFor } from "../lib/match";
-import { qtyText } from "../lib/qty";
+import { qtyText, STEP } from "../lib/qty";
 import { findItems } from "../lib/fuzzy";
 import { shrink } from "../lib/image";
 import { startWavRecording } from "../lib/wav";
@@ -12,7 +12,7 @@ import { bn, money, num } from "../lib/bn";
 import { Swatch, icons, Pic, useToast } from "../ui";
 
 const SIZE_BN = { than: "থান", large: "বড় টুকরো", small: "ছোট টুকরো" };
-const blank = { fabricId: "", color: "", size: "large", grade: "B", kg: "", price: "", area: "", unit: "", kind: "" };
+const blank = { fabricId: "", color: "", size: "large", grade: "B", kg: "", price: "", area: "", unit: "", kind: "", bulkMin: "", bulkOff: "" };
 // What a seller would say, per unit: an example sentence for the voice step
 // (example numbers only, not prices: the fair price box shows the real range)
 const SAY_NUM = { kg: ["দুইশো", "আড়াইশো"], gaz: ["পাঁচশো", "বিশ"], gross: ["দশ", "দুইশো"], dozen: ["পঞ্চাশ", "একশো"],
@@ -115,7 +115,12 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
   }
 
 
-  const ready = f.fabricId && (confirmed || !ai) && Number(f.kg) > 0 && Number(f.price) > 0 && f.area;
+  // optional bulk discount: "X or more: Y taka less per unit". Both boxes, or neither.
+  const least = STEP[unitId] || 5, bMin = Number(f.bulkMin) || 0, bOff = Number(f.bulkOff) || 0;
+  const bulkErr = !bMin && !bOff ? "" : !bMin || !bOff ? "ছাড় দিতে দুটো ঘরই পূরণ করুন, না চাইলে দুটোই খালি রাখুন।"
+    : bMin <= least ? `ছাড়ের পরিমাণ সর্বনিম্ন অর্ডারের (${num(least)} ${unit}) চেয়ে বেশি দিন।`
+    : Number(f.price) > 0 && bOff >= Number(f.price) ? "ছাড় দামের চেয়ে কম হতে হবে।" : "";
+  const ready = f.fabricId && (confirmed || !ai) && Number(f.kg) > 0 && Number(f.price) > 0 && f.area && !bulkErr;
   async function publish() {
     setBusy(true);
     try {
@@ -123,6 +128,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
         sellerId: uid, sellerName: profile.name, shop: profile.shop || profile.name, phone: profile.phone || "",
         fabricId: f.fabricId, fabricBn: fullName(fabric, f.kind), kind: f.kind || null, color: f.color || "", size: f.size, grade: f.grade,
         kg: Number(f.kg), price: Number(f.price), area: f.area, thumb, tags: fabric.uses, cat: fabric.cat, unit: unitId,
+        ...(bMin && bOff ? { bulkMin: bMin, bulkOff: bOff } : {}),
         market: sug ? { mid: sug.mid, n: sug.n } : null,
         ai: ai ? { fabricId: ai.fabricId, confidence: ai.confidence, how: ai.how, own: ai.own, server: ai.server, finalId: f.fabricId, corrected: ai.fabricId !== f.fabricId } : null
       });
@@ -253,9 +259,21 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
           </div>}
           {!sug && fabric && <p className="note">{unit} হিসেবে এই মালের বাজারদর আমাদের কাছে নেই। নিজের দাম দিন।</p>}
           <label>জায়গা<input value={f.area} onChange={e => set("area", e.target.value)} /></label>
+          <div className="bulk">
+            <b>বেশি নিলে ছাড় (চাইলে দিন)</b>
+            <div className="bulk-row">
+              <input aria-label={"কত " + unit + " বা বেশি নিলে"} placeholder="২০" value={f.bulkMin} inputMode="numeric" onChange={e => set("bulkMin", e.target.value.replace(/[^\d]/g, ""))} />
+              <span>{unit} বা বেশি নিলে প্রতি {unit}</span>
+              <input aria-label="কত টাকা কম" placeholder="১০" value={f.bulkOff} inputMode="numeric" onChange={e => set("bulkOff", e.target.value.replace(/[^\d]/g, ""))} />
+              <span>টাকা কম</span>
+            </div>
+            {bulkErr ? <p className="note warn">{bulkErr}</p>
+              : bMin && bOff && Number(f.price) > 0 ? <p className="note">{num(bMin)} {unit} বা বেশি নিলে ক্রেতা পাবেন ৳{bn(Number(f.price) - bOff)} / {unit}</p>
+              : <p className="note">পাইকারি ক্রেতারা বেশি নেন, ছাড় দিলে তাড়াতাড়ি বিক্রি হয়।</p>}
+          </div>
         </div>
         <button className="big sm" style={{ marginTop: 14 }} disabled={!ready || busy} onClick={publish}>বাজারে তুলুন</button>
-        {!ready && <p className="note center" style={{ marginTop: 8 }}>{!f.fabricId ? "আগে মাল বেছে দিন" : ai && !confirmed ? "উপরে “ঠিক আছে” চাপুন" : "এখনো বাকি: " + [!(Number(f.kg) > 0) && "পরিমাণ", !(Number(f.price) > 0) && "দাম", !f.area && "জায়গা"].filter(Boolean).join(", ")}</p>}
+        {!ready && <p className="note center" style={{ marginTop: 8 }}>{!f.fabricId ? "আগে মাল বেছে দিন" : ai && !confirmed ? "উপরে “ঠিক আছে” চাপুন" : (bulkErr && Number(f.kg) > 0 && Number(f.price) > 0 && f.area ? "ছাড়ের ঘর দুটো ঠিক করুন" : "এখনো বাকি: " + [!(Number(f.kg) > 0) && "পরিমাণ", !(Number(f.price) > 0) && "দাম", !f.area && "জায়গা"].filter(Boolean).join(", "))}</p>}
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 import { bn, money, num } from "./lib/bn";
 import { unitOf, kgEquiv } from "./data/fabrics";
 import { EMOJI } from "./emoji";
+import { bulkOf } from "./lib/qty";
 
 // A colour picture icon (Fluent Emoji). Drawn as an image so the icons' inner ids never clash.
 const emojiUrl = {};
@@ -37,6 +38,7 @@ export function TagCard({ l, mine, deal, note, onClick }) {
         {deal && <span className="deal">কম দাম</span>}
         <b>{l.fabricBn}{mine && <span className="badge mine">আপনার</span>}</b>
         <span>{num(l.kgLeft)} {unitOf(l)} আছে</span>
+        {bulkOf(l) && <span className="tc-bulk">{num(l.bulkMin)}+ {unitOf(l)} নিলে ছাড়</span>}
         <span className="tc-area">{icons.pin}{l.area}</span>
         {note && <small className="tc-note">{note}</small>}
       </span>

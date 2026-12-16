@@ -1,25 +1,24 @@
 <!doctype html><html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1F3A93">
 <title>টুকরো · পেমেন্ট</title>
-<!-- After every payment page (bKash, PayStation, SSLCommerz) the buyer lands here for a moment.
-     It saves the result where the app can read it. In the payment window the app opened, it closes itself (the app
-     shows the result at once); if the phone keeps it open, or in an installed app's separate payment window, it
-     shows the result with "tap ✕". In a normal browser tab that the payment took over, it opens the app. -->
+<!-- After every payment page (bKash, PayStation, SSLCommerz) the buyer lands here for a moment. It saves the result
+     where the app can read it, then:
+       - in the payment window the app opened: shows the result at once (the same card /paywait.html shows), closes
+         the window, or if the phone keeps it open, jumps back to the window's first page (/paywait.html) so that one
+         Back or ✕ returns to the app and Back never goes through old payment pages;
+       - in the app's own window (when no new window was possible): opens the app with the result. -->
 <style>
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;
 background:#F3F4F7;color:#151A2C;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;text-align:center}
+[hidden]{display:none!important}
+h1{margin:0;font-size:20px;font-weight:600;max-width:320px}p{margin:0;color:#5D6478;font-size:14px;line-height:1.6;max-width:300px}
 .mark{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:44px;color:#fff;background:#0E7C53;box-shadow:0 10px 30px rgba(14,124,83,.3)}
 .mark.no{background:#C8283E;box-shadow:0 10px 30px rgba(200,40,62,.3)}
-h1{margin:6px 0 0;font-size:22px}p{margin:0;color:#5D6478;font-size:15px;line-height:1.6;max-width:300px}
-#card{display:flex;flex-direction:column;align-items:center;gap:12px}
-.x{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:12px 18px;border-radius:14px;background:#1F3A93;color:#fff;font-size:15px;font-weight:600}
-.x b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:#1F3A93;font-size:16px}
-.wait i{display:block;width:26px;height:26px;border-radius:50%;border:3px solid #dfe3ec;border-top-color:#1F3A93;animation:s .8s linear infinite}
-@keyframes s{to{transform:rotate(360deg)}}[hidden]{display:none!important}
+.x{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:12px 18px;border-radius:14px;background:#1F3A93;color:#fff;font-size:15px;font-weight:600;border:0;font-family:inherit}
+.x b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#1F3A93;font-size:14px}
 </style></head><body>
-<div id="wait" class="wait"><i></i></div>
-<div id="card" hidden><div id="mark" class="mark">✓</div><h1 id="t"></h1><p id="s"></p>
-<div class="x"><b>✕</b><span>উপরের ✕ চেপে বা এই পেজ বন্ধ করে অ্যাপে ফিরুন</span></div></div>
+<div id="card" hidden style="display:contents"><div id="mark" class="mark">✓</div><h1 id="t"></h1><p id="s"></p>
+<button id="x" class="x" type="button"><b>✕</b><span>উপরের ✕ বা Back চাপুন, অ্যাপে ফিরে যাবেন</span></button></div>
 <script>
 (function () {
   var q = new URLSearchParams(location.search), k = q.get("k") || "payfail", o = (q.get("o") || "").replace(/[^\w-]/g, "");
@@ -29,30 +28,27 @@ h1{margin:6px 0 0;font-size:22px}p{margin:0;color:#5D6478;font-size:15px;line-he
   var mine = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   var own = false; try { own = sessionStorage.getItem("tukro-popup") === "1"; } catch (e) {}
   function card() {
-    var ok = k === "paid";
-    document.getElementById("mark").textContent = ok ? "✓" : "!";
-    if (!ok) document.getElementById("mark").className = "mark no";
+    var ok = k === "paid", m = document.getElementById("mark");
+    m.textContent = ok ? "✓" : "!"; if (!ok) m.className = "mark no";
     document.getElementById("t").textContent = ok ? "টাকা জমা হয়েছে" : k === "paycancel" ? "পেমেন্ট বাতিল হয়েছে" : "পেমেন্ট হয়নি";
     document.getElementById("s").textContent = ok ? "বিক্রেতা এখন মাল পাঠাবেন। টাকা টুকরো-তে জমা থাকবে, মাল বুঝে পেলে তবেই বিক্রেতা পাবেন।" : "অর্ডারটা “আমার অর্ডার”-এ আছে, চাইলে আবার টাকা দিতে পারবেন।";
-    document.getElementById("wait").hidden = true; document.getElementById("card").hidden = false;
+    document.getElementById("card").hidden = false;
   }
+  document.getElementById("x").onclick = function () { try { window.close(); } catch (e) {} };
   if (own) {
-    // the payment window the app opened: close it (the app shows the result at once). If the phone keeps it open,
-    // jump back to the window's first page (/paywait.html), which shows the result; from there Back or ✕ closes the
-    // window. So Back never goes through the old payment pages again.
     try { sessionStorage.setItem("tukro-popup-result", k); } catch (e) {}
+    card();                                   // the result at once, the same card the first page will show
     try { window.close(); } catch (e) {}
-    setTimeout(function () {
+    setTimeout(function () {                  // still open: back to /paywait.html, the window's first page
       var at = 1; try { at = Number(sessionStorage.getItem("tukro-popup-at")) || 1; } catch (e) {}
-      var back = history.length - at;          // steps back to /paywait.html
-      if (back > 0) { history.go(-back); setTimeout(card, 1500); }
-      else card();
-    }, 250);
+      var back = history.length - at;
+      if (back > 0) history.go(-back);
+    }, 150);
   } else if (pend && (pend.popup || pend.mode === "standalone") && !mine) {   // a payment window that lost track of itself
+    card();
     try { window.close(); } catch (e) {}
-    setTimeout(card, 300);
   } else {
-    location.replace("/?" + k + "=" + encodeURIComponent(o));  // the app's own window (no new window was possible): open the app with the result
+    location.replace("/?" + k + "=" + encodeURIComponent(o));  // the app's own window: open the app with the result
   }
 })();
 </script></body></html>

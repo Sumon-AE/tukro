@@ -4,7 +4,7 @@ import { bn, money, num } from "../lib/bn";
 import { Pic, useToast } from "../ui";
 import { itemById, unitOf, kgEquiv } from "../data/fabrics";
 import { orderFee, payoutOf } from "../lib/fee";
-import { startPayment, openPayWindow, ONLINE } from "../lib/pay";
+import { startPayment, openPayWindow, ONLINE, PAY_OFF } from "../lib/pay";
 
 const PAY_BN = { bkash: "বিকাশ", nagad: "নগদ", card: "কার্ড", cod: "ক্যাশ অন ডেলিভারি" };
 // Who acts at each step: seller accepts (0->1) and ships (1->2), buyer confirms receipt (2->3), seller confirms money (3->4)
@@ -52,7 +52,7 @@ function Order({ o, view }) {
           <b>{o.color} {o.fabricBn}, {num(o.qty)} {unitOf(o)}</b>
           <small>{view === "buyer" ? "বিক্রেতা" : "ক্রেতা"}: {other}{view === "seller" && o.buyerArea ? ", " + o.buyerArea : ""}</small>
         </div>
-        <div className="ord-money"><b>{money(o.total)}</b><small>{PAY_BN[o.pay]}</small>
+        <div className="ord-money"><b>{money(o.total)}</b>{o.off > 0 && <small className="ord-off">ছাড় {money(o.off * o.qty)}</small>}<small>{PAY_BN[o.pay]}</small>
           {online && !off && (paid || (o.fee != null && o.status < 4)) && <small className={paid ? "paid yes" : "paid no"}>{paid ? "✓ পরিশোধিত" : "টাকা বাকি"}</small>}</div>
       </div>
       {view === "seller" && !off && <p className="ord-fee">আপনি পাবেন <b>{money(payoutOf(o))}</b> · টুকরো ফি ৩% {money(orderFee(o))}{o.pay === "cod" ? " (মাস শেষে দেবেন)" : ""}</p>}
@@ -69,7 +69,7 @@ function Order({ o, view }) {
           {STEPS.map((s, i) => <li key={s} className={i <= o.status ? "done" : i === o.status + 1 ? "now" : ""}><i />{s}</li>)}
         </ol>}
       {online && !paid && !off && o.status === 0 && o.fee != null && (view === "buyer"
-        ? <button className="big sm pay-now" disabled={busy} onClick={() => act(x => startPayment(x.id, openPayWindow()))}>{PAY_BN[o.pay]} দিয়ে {money(o.total)} পরিশোধ করুন</button>
+        ? PAY_OFF[o.pay] ? <p className="ord-fee">{PAY_OFF[o.pay]}</p> : <button className="big sm pay-now" disabled={busy} onClick={() => act(x => startPayment(x.id, openPayWindow()))}>{PAY_BN[o.pay]} দিয়ে {money(o.total)} পরিশোধ করুন</button>
         : <p className="ord-fee">ক্রেতা এখনো টাকা দেননি। টাকা জমা হলে এখানে “পরিশোধিত” লেখা আসবে।</p>)}
       {myTurn && <button className="big sm" disabled={busy} onClick={() => act(advanceOrder)}>{say.btn}</button>}
       {myTurn && view === "seller" && o.status === 0 && <button className="linkish ord-no" disabled={busy} onClick={() => act(declineOrder)}>মাল নেই, অর্ডার নেব না</button>}
