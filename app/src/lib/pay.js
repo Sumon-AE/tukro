@@ -29,6 +29,10 @@ export async function startPayment(orderId) {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.url) throw new Error("টাকা দেওয়ার পেজ খোলা যায়নি। একটু পরে আবার চেষ্টা করুন, বা ক্যাশ অন ডেলিভারি বেছে নিন।");
+    if (j.hint) {             // where to tap on the gateway's page; shown for a moment before it opens
+      const b = document.querySelector("#pay-cover b"); if (b) b.textContent = j.hint;
+      await new Promise(r => setTimeout(r, 1400));
+    }
     location.href = j.url;     // the cover stays up until the payment page replaces this one
   } catch (e) { cover(false); throw e; }
 }

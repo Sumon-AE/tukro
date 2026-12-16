@@ -79,6 +79,8 @@ async function psMarkPaid(invoice) {
   const r = await fetch(PS_HOST + "/transaction-status", { method: "POST", headers: { merchantId: PS_ID, Accept: "application/json" }, body: new URLSearchParams({ invoice_number: invoice }), signal: AbortSignal.timeout(15000) });
   const j = await r.json().catch(() => ({}));
   const d = j.data || {};
+  // one log line per check (no card or wallet data is ever in this response), so a failed payment can be traced
+  console.log("paystation status", JSON.stringify({ code: j.status_code, msg: j.message, inv: d.invoice_number, trx: d.trx_status, amt: d.payment_amount, want: o.total, method: d.payment_method }));
   const ok = String(j.status_code) === "200" && String(d.trx_status || "").toLowerCase() === "success"
     && d.invoice_number === invoice && Math.abs(Number(d.payment_amount) - Number(o.total)) < 1;
   if (!ok) return { ok: false, orderId };
@@ -95,7 +97,9 @@ async function sslStart(o, tranId, orderId, me, base) {
     shipping_method: "NO", num_of_item: "1",
     cus_name: String(o.buyerName || "Tukro buyer").slice(0, 50), cus_email: me.email || "buyer@tukro.app",
     cus_phone: o.buyerPhone || "01700000000", cus_add1: o.buyerArea || "Dhaka", cus_city: "Dhaka", cus_postcode: "1216", cus_country: "Bangladesh",
-    value_a: orderId
+    value_a: orderId,
+    // open straight on the method the buyer chose in the app (SSLCommerz has no Nagad key, so Nagad shows all wallets)
+    multi_card_name: { bkash: "bkash", nagad: "mobilebank", card: "visacard,mastercard,amexcard" }[o.pay] || ""
   });
   // 6 seconds: long enough for a normal answer, short enough to switch gateways before the buyer gives up
   const r = await fetch(HOST + "/gwprocess/v4/api.php", { method: "POST", body: form, signal: AbortSignal.timeout(6000) });
@@ -132,7 +136,9 @@ export default async function handler(req, res) {
           }
           const invoice = orderId + "-" + Date.now() + "p";
           await ref.update({ tranId: invoice });
-          return res.status(200).json({ url: await psStart(o, invoice, me, base), via: g });
+          // PayStation always shows every method, so tell the buyer where their choice is on that page
+          const hint = { bkash: "পরের পেজে M-Banking → বিকাশ চাপুন", nagad: "পরের পেজে M-Banking → নগদ চাপুন", card: "পরের পেজে Cards চাপুন" }[o.pay] || "";
+          return res.status(200).json({ url: await psStart(o, invoice, me, base), via: g, hint });
         } catch (e) { console.error(g, e); last = String(e.message || e); }
       }
       return res.status(502).json({ error: "gateway: " + last });
@@ -143,6 +149,7 @@ export default async function handler(req, res) {
       res.writeHead(303, { Location: "/?" + (r.ok ? "paid=" : "payfail=") + encodeURIComponent(r.orderId || "") }); return res.end();
     }
     if (step === "ps") {            // PayStation sends the buyer back here, paid or not; we check for ourselves
+      console.log("paystation return", JSON.stringify({ inv: req.query.inv, status: req.query.status, trx: req.query.trx_id }));
       const r = await psMarkPaid(req.query.inv);
       const cancelled = /cancel/i.test(String(req.query.status || ""));
       res.writeHead(303, { Location: "/?" + (r.ok ? "paid=" : cancelled ? "paycancel=" : "payfail=") + encodeURIComponent(r.orderId || "") }); return res.end();
