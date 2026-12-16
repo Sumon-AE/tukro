@@ -39,6 +39,8 @@ if (typeof window !== "undefined") {
     const from = Number(sessionStorage.getItem("tukro-pay-from") ?? -1);
     sessionStorage.removeItem("tukro-pay-from");
     const pending = sessionStorage.getItem("tukro-pay-result");
+    const open = sessionStorage.getItem("tukro-pay-open");   // an order whose payment page we sent the buyer to
+    if (m) sessionStorage.removeItem("tukro-pay-open");
     const at = sessionStorage.getItem("tukro-idx");       // set when we hopped back: our true place, since the
     if (m && at !== null) { loadIdx = Number(at); sessionStorage.removeItem("tukro-idx"); } // pages ahead still count in history.length
     if (m && from >= 0 && from < loadIdx) {               // just back from paying: hop back, carry the result
@@ -48,16 +50,21 @@ if (typeof window !== "undefined") {
     } else if (!m && pending) {                           // the page we hopped back to, loaded fresh: show the result
       sessionStorage.removeItem("tukro-pay-result");
       jumping = true; location.replace(location.pathname + "?" + pending);
+    } else if (!m && open) {                              // came back from the payment page with back, unpaid:
+      sessionStorage.removeItem("tukro-pay-open");        // treat it as cancelled and show the order
+      if (from >= 0) sessionStorage.setItem("tukro-idx", String(from));
+      jumping = true; location.replace(location.pathname + "?paycancel=" + encodeURIComponent(open));
     }
     // a fresh visit starts here; a payment return or the hop-back reload keeps the start from before the payment
-    if ((!m && !pending) || sessionStorage.getItem("tukro-start") === null) sessionStorage.setItem("tukro-start", String(loadIdx));
+    if ((!m && !pending && !open) || sessionStorage.getItem("tukro-start") === null) sessionStorage.setItem("tukro-start", String(loadIdx));
   } catch { /* storage blocked: plain back */ }
   // the page we hopped back to, restored from the browser's memory: reload it with the result
   window.addEventListener("pageshow", e => {
     if (!e.persisted) return;
     try {
-      const pending = sessionStorage.getItem("tukro-pay-result");
-      if (pending) { sessionStorage.removeItem("tukro-pay-result"); location.replace(location.pathname + "?" + pending); }
+      const pending = sessionStorage.getItem("tukro-pay-result"), open = sessionStorage.getItem("tukro-pay-open");
+      if (pending) { sessionStorage.removeItem("tukro-pay-result"); sessionStorage.removeItem("tukro-pay-open"); location.replace(location.pathname + "?" + pending); }
+      else if (open) { sessionStorage.removeItem("tukro-pay-open"); sessionStorage.setItem("tukro-idx", String(loadIdx + depth)); location.replace(location.pathname + "?paycancel=" + encodeURIComponent(open)); }
     } catch {}
   });
 }
