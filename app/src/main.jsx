@@ -14,3 +14,7 @@ import "./premium.css";
 import App from "./App";
 import { ToastProvider } from "./ui";
 createRoot(document.getElementById("root")).render(<ToastProvider><App /></ToastProvider>);
+// Installable app + fast, offline-tolerant start (production only, so local testing always sees fresh code)
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}

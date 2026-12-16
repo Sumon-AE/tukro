@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useInstall } from "../lib/install";
 import { saveProfile, removeMyData } from "../lib/store";
 import { signInGoogle, signInEmail, signUpEmail, resetPassword, changePassword, addPassword, joinGoogle, googleOnly, deleteAccount, authError } from "../lib/auth";
 import { icons, Pic, useToast } from "../ui";
@@ -250,6 +251,7 @@ const phoneOk = v => !v.trim() || /^(\+?880)?01[3-9]\d{8}$/.test(toEn(v));
 
 export function ProfileForm({ user, initial, role = "seller", stats, onDone, onSaved, onCancel, onLogout, onSwitch }) {
   const [mode, setMode] = useState(initial ? "view" : "edit");
+  const app = useInstall();
   useEffect(() => { document.querySelector(".screen.on")?.scrollTo(0, 0); }, [mode]); // each page opens at its top
   useBack(!!initial && mode !== "view", () => { setP(initial); setMode("view"); }); // back from editing, password or delete shows the details again
   const [p, setP] = useState(initial || { name: user.name || "", role, shop: "", area: "", phone: "" });
@@ -315,6 +317,7 @@ export function ProfileForm({ user, initial, role = "seller", stats, onDone, onS
       <div className="help">{HELP.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
       <div className="me-sec"><h2>অন্যান্য</h2></div>
       <div className="me-actions tight">
+        {app.can && <button className="me-row" onClick={app.install}><Pic name="mobile" size={26} /><span><b>ফোনে অ্যাপ হিসেবে রাখুন</b><small>হোম স্ক্রিনে আইকন, এক চাপে খুলবে</small></span><i className="go">›</i></button>}
         {onSwitch && <button className="me-row" onClick={onSwitch}><Pic name={seller ? "bag" : "scrap"} size={26} />
           <span><b>{seller ? "ক্রেতা হিসেবে ঢুকুন" : "বিক্রেতা হিসেবে ঢুকুন"}</b><small>{seller ? "কাপড় বা এক্সেসরিজ কিনতে" : "নিজের ঝুট বিক্রি করতে"}</small></span><i className="go">›</i></button>}
         {onLogout && <button className="me-row out" onClick={onLogout}><Pic name="door" size={26} /><span><b>লগআউট</b><small>অন্য অ্যাকাউন্টে ঢুকতে</small></span><i className="go">›</i></button>}
