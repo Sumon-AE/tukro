@@ -118,10 +118,21 @@ export async function declineOrder(order) {
     t.update(doc(db, "orders", order.id), { status: -1, atOff: serverTimestamp() });
   });
 }
-// extra: when the seller ships (step 1 -> 2), which courier and its tracking number, so the buyer can follow it
+// the courier details a seller gives when shipping: which courier (its name, if "other"), and a tracking link or number
+const shipFields = x => ({
+  courier: String(x.courier || "").slice(0, 30), courierName: x.courier === "other" ? String(x.courierName || "").trim().slice(0, 30) : "",
+  trackNo: String(x.trackNo || "").slice(0, 40), trackUrl: /^https:\/\//.test(x.trackUrl || "") ? String(x.trackUrl).slice(0, 300) : ""
+});
+// while the goods are on the way, the seller can add or correct the courier details
+export async function updateShipping(order, extra) {
+  const ship = shipFields(extra);
+  if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) Object.assign(x, ship); writeLocal(d); return; }
+  await updateDoc(doc(db, "orders", order.id), ship);
+}
+// extra: when the seller ships (step 1 -> 2), which courier and its tracking link or number, so the buyer can follow it
 export async function advanceOrder(order, extra = {}) {
   const status = Math.min(order.status + 1, ORDER_STEPS.length - 1);
-  const ship = status === 2 ? { courier: String(extra.courier || "").slice(0, 30), trackNo: String(extra.trackNo || "").trim().slice(0, 40) } : {};
+  const ship = status === 2 ? shipFields(extra) : {};
   if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) { Object.assign(x, ship); x.status = status; x["at" + status] = { seconds: Date.now() / 1000 }; } writeLocal(d); }
   else await updateDoc(doc(db, "orders", order.id), { status, [`at${status}`]: serverTimestamp(), ...ship });
   // The jhut has been reused once the buyer has it in hand: that is when it counts for "আজ কত কেজি ঝুট",

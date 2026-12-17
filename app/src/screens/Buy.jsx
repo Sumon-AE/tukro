@@ -278,11 +278,12 @@ function OrderSheet({ l, trust, onClose, onDone, buyer, needAccount = () => true
         </dl>
         {/* how far to trust this seller: buyers' stars, sales that reached a buyer, and the badge (app records only) */}
         <div className="seller-trust">
-          {trust?.count ? <span className="st-stars">★ {num(trust.avg)}<small> ({bn(trust.count)}টা রেটিং)</small></span> : <span className="st-none">এখনো রেটিং নেই</span>}
-          {trust?.deals > 0 && <span>{bn(trust.deals)}টা লেনদেন</span>}
-          {trust?.trusted && <span className="trusted" title={TRUST_RULE}>✓ বিশ্বস্ত বিক্রেতা</span>}
+          {trust?.count ? <span className="st-stars">★ {num(trust.avg)} <small>· {bn(trust.count)} জন ক্রেতার রেটিং</small></span>
+            : <span className="st-none">{trust?.deals ? "এখনো রেটিং নেই" : "নতুন বিক্রেতা, এখনো রেটিং নেই"}</span>}
+          {trust?.deals > 0 && <span className="st-deals">{bn(trust.deals)} বার মাল পৌঁছে দিয়েছেন</span>}
+          {trust?.trusted && <span className="trusted">✓ বিশ্বস্ত বিক্রেতা</span>}
         </div>
-        {trust?.trusted && <p className="note st-why">বিশ্বস্ত বিক্রেতা মানে টুকরো-তে {TRUST_RULE}।</p>}
+        {trust?.trusted && <p className="note st-why">“বিশ্বস্ত বিক্রেতা” মানে টুকরো-তে {TRUST_RULE}।</p>}
         {f && <p className="uses">বানানো যায়: {f.uses.join(", ")}</p>}
         <h2 style={{ marginTop: 14 }}>কত {unitOf(l)}?</h2>
         <div className="stepper"><button onClick={() => step(-1)} aria-label="কমান">−</button><output>{num(qty)} {u}</output><button onClick={() => step(1)} aria-label="বাড়ান">+</button></div>

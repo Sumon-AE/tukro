@@ -806,13 +806,14 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .app .ord-courier small{font-size:12.5px;color:var(--muted);line-height:1.5}
 .app .ord-courier-do{display:flex;gap:6px}
 .app .ord-courier-do .chip{text-decoration:none}
-.app .ship-form{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;animation:qty-in .25s cubic-bezier(.22,1,.36,1)}
+.app .ship-form{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px}
 .app .ship-form b{font-size:15px}
 .app .ship-form .chips{display:flex;flex-wrap:wrap;gap:8px}
 .app .ship-form label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
 .app .ship-form input{font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 .app .ship-form .note{margin:0}
-.app .seller-trust{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-4px 0 8px;font-size:14px;color:var(--muted)}
+.app .seller-trust{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:-2px 0 10px;padding:9px 12px;border-radius:12px;background:var(--surface-2);font-size:14px;color:var(--muted)}
+.app .seller-trust .st-deals{color:var(--ink)}
 .app .seller-trust .st-stars{color:var(--ink);font-weight:700}.app .seller-trust .st-stars{color:#B87F00}
 .app .seller-trust small{font-weight:400;color:var(--muted)}
 .app .trusted,.app .tc-trust i{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--ok-soft,#E3F4EC);color:var(--ok,#0E7C53);font-weight:700;font-size:12.5px;font-style:normal}
@@ -824,6 +825,24 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .app .photo-two .big svg{width:22px;height:22px;flex:none}
 .app .photo-two .big.ghost{background:var(--surface);color:var(--denim);border:1.5px solid var(--denim)}
 .app .photo-again{display:flex;flex-wrap:wrap;gap:4px 16px}
-.app .my-trust{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:#FFF8E6;font-size:14px;color:var(--ink)}
+.app .my-trust{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:10px 0 2px;padding:8px 12px;border-radius:12px;background:#FFF8E6;font-size:13.5px;color:var(--ink)}
 .app .my-trust .st-stars{color:#B87F00;font-weight:700}
 .app .my-trust small{color:var(--muted);font-size:12.5px;line-height:1.5}
+
+/* smooth open/close: height grows from nothing, so nothing below jumps */
+.app .slide-open{display:grid;grid-template-rows:0fr;grid-template-columns:minmax(0,1fr);opacity:0;transition:grid-template-rows .32s cubic-bezier(.22,1,.36,1),opacity .22s ease}
+.app .slide-open.on{grid-template-rows:1fr;opacity:1}
+.app .slide-open > div{overflow:hidden;min-height:0;min-width:0}
+@media (prefers-reduced-motion: reduce){.app .slide-open{transition:none}}
+/* chips answer the tap smoothly */
+.app .chip{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .1s ease}
+.app .chip:active{transform:scale(.96)}
+.app .ship-form .note.ok{color:var(--ok);font-weight:600}
+.app .ship-form label input{width:100%;box-sizing:border-box}
+.app .ord-courier-do{flex-wrap:wrap}
+/* rating: pick stars, then confirm */
+.app .ord-rate.open{flex-direction:column;align-items:stretch;gap:8px}
+.app .ord-rate.open .stars{justify-content:center}
+.app .rate-do{display:flex;flex-direction:column;align-items:center;gap:4px}
+.app .rate-do .big{width:100%;margin:0}
+.app .ord-rate .linkish{font-size:13.5px}

@@ -48,12 +48,6 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
         <span className="cc-go" aria-hidden="true">{icons.back}</span>
       </button>
 
-      {!guest && (me.count > 0 || me.deals > 0) && <div className="my-trust">
-        {me.count > 0 ? <span className="st-stars">★ {num(me.avg)} <small>({bn(me.count)}টা রেটিং)</small></span> : <span>এখনো রেটিং নেই</span>}
-        <span>{bn(me.deals)}টা লেনদেন</span>
-        {me.trusted ? <span className="trusted">✓ বিশ্বস্ত বিক্রেতা</span> : <small>{TRUST_RULE} হলে “বিশ্বস্ত বিক্রেতা” ব্যাজ পাবেন</small>}
-      </div>}
-
       <div className="tiles">
         {tiles.map(x => (
           <button key={x.t} className={"tile " + x.c} onClick={x.go}>
@@ -69,6 +63,13 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
           ? <span><b>{num(saved)} কেজি</b> ঝুট আপনি ফেলে না দিয়ে বিক্রি করেছেন। প্রায় <b>{num(Math.round(saved * CO2_PER_KG))} কেজি</b> কার্বন দূষণ কম।</span>
           : <span>প্রতি কেজি ঝুট বিক্রি মানে প্রায় <b>৩ কেজি</b> কার্বন দূষণ কম। প্রথম বিক্রি থেকেই আপনার হিসাব এখানে দেখাবে।</span>}
       </div>
+
+      {/* the seller's own standing, as buyers see it: one slim line, below the main buttons */}
+      {!guest && (me.count > 0 || me.deals > 0) && <div className="my-trust">
+        <span className="st-stars">{me.count > 0 ? <>★ {num(me.avg)} <small>({bn(me.count)} জন ক্রেতা)</small></> : <small>এখনো রেটিং নেই</small>}</span>
+        <span className="mt-deals">{bn(me.deals)} বার মাল পৌঁছে দিয়েছেন</span>
+        {me.trusted ? <span className="trusted">✓ বিশ্বস্ত বিক্রেতা</span> : <small className="mt-hint">বিশ্বস্ত ব্যাজ: ৩ বার পৌঁছানো আর গড় ৪ তারা হলে</small>}
+      </div>}
 
       <div id="demand" />
       {board.length > 0 && <>

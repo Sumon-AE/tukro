@@ -50,20 +50,22 @@ service cloud.firestore {
         && request.resource.data.total == request.resource.data.qty * request.resource.data.price
         && request.resource.data.fee == math.round(request.resource.data.total * 0.03)
         && !request.resource.data.keys().hasAny(['paid', 'payRef', 'paidAt', 'tranId']);
-      // only the status (and its time) may change, one step at a time, by the side whose turn it is
-      allow update: if account()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'at1', 'at2', 'at3', 'at4', 'atOff', 'courier', 'trackNo'])
-        // the courier and its tracking number are set only by the seller, when shipping (step 1 -> 2)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['courier', 'trackNo'])
-            || (resource.data.status == 1 && request.resource.data.status == 2
-                && request.resource.data.get('courier', '') is string && request.resource.data.get('courier', '').size() <= 30
-                && request.resource.data.get('trackNo', '') is string && request.resource.data.get('trackNo', '').size() <= 40))
-        && (
-        (request.resource.data.status == resource.data.status + 1
-          && ((resource.data.status in [0, 1, 3] && resource.data.sellerId == me())
-              || (resource.data.status == 2 && resource.data.buyerId == me())))
-        // the seller can turn down a new order (the stock goes back on the listing)
-        || (resource.data.status == 0 && request.resource.data.status == -1 && resource.data.sellerId == me()));
+      // only the status (and its time) may change, one step at a time, by the side whose turn it is;
+      // when the seller ships (step 1 -> 2) the courier details come with it, and while the goods are on the way
+      // (step 2) the seller may add or correct them
+      allow update: if account() && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'at1', 'at2', 'at3', 'at4', 'atOff', 'courier', 'courierName', 'trackNo', 'trackUrl'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['courier', 'courierName', 'trackNo', 'trackUrl'])
+              || (resource.data.status == 1 && request.resource.data.status == 2 && shipOk(request.resource.data)))
+          && (
+          (request.resource.data.status == resource.data.status + 1
+            && ((resource.data.status in [0, 1, 3] && resource.data.sellerId == me())
+                || (resource.data.status == 2 && resource.data.buyerId == me())))
+          // the seller can turn down a new order (the stock goes back on the listing)
+          || (resource.data.status == 0 && request.resource.data.status == -1 && resource.data.sellerId == me())))
+        || (resource.data.status == 2 && resource.data.sellerId == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courier', 'courierName', 'trackNo', 'trackUrl'])
+          && shipOk(request.resource.data)));
     }
 
     // finished deals, used by the price engine (no names, only item, price, qty, area)
@@ -78,6 +80,14 @@ service cloud.firestore {
         && request.resource.data.sellerId == orderOf(id).sellerId
         && request.resource.data.qty == orderOf(id).qty
         && request.resource.data.fabricId == orderOf(id).fabricId;
+    }
+    // courier details: short text, and a tracking link only if it is an https link
+    function shipOk(d) {
+      return d.get('courier', '') is string && d.get('courier', '').size() <= 30
+        && d.get('courierName', '') is string && d.get('courierName', '').size() <= 30
+        && d.get('trackNo', '') is string && d.get('trackNo', '').size() <= 40
+        && d.get('trackUrl', '') is string && d.get('trackUrl', '').size() <= 300
+        && (d.get('trackUrl', '') == '' || d.get('trackUrl', '').matches('https://.+'));
     }
     function orderOf(id) { return get(/databases/$(db)/documents/orders/$(id)).data; }
 
