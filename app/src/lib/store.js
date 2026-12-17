@@ -23,7 +23,7 @@ export function friendly(e) {
 const LS = "tukro-local-v1";
 const subs = new Set();
 function readLocal() {
-  const empty = { listings: [], orders: [], users: {}, wants: [], trades: [] };
+  const empty = { listings: [], orders: [], users: {}, wants: [], trades: [], ratings: [] };
   try { return { ...empty, ...JSON.parse(localStorage.getItem(LS)) }; }
   catch { return empty; }
 }
@@ -118,10 +118,12 @@ export async function declineOrder(order) {
     t.update(doc(db, "orders", order.id), { status: -1, atOff: serverTimestamp() });
   });
 }
-export async function advanceOrder(order) {
+// extra: when the seller ships (step 1 -> 2), which courier and its tracking number, so the buyer can follow it
+export async function advanceOrder(order, extra = {}) {
   const status = Math.min(order.status + 1, ORDER_STEPS.length - 1);
-  if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) { x.status = status; x["at" + status] = { seconds: Date.now() / 1000 }; } writeLocal(d); }
-  else await updateDoc(doc(db, "orders", order.id), { status, [`at${status}`]: serverTimestamp() });
+  const ship = status === 2 ? { courier: String(extra.courier || "").slice(0, 30), trackNo: String(extra.trackNo || "").trim().slice(0, 40) } : {};
+  if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) { Object.assign(x, ship); x.status = status; x["at" + status] = { seconds: Date.now() / 1000 }; } writeLocal(d); }
+  else await updateDoc(doc(db, "orders", order.id), { status, [`at${status}`]: serverTimestamp(), ...ship });
   // The jhut has been reused once the buyer has it in hand: that is when it counts for "আজ কত কেজি ঝুট",
   // for everyone, and teaches the price engine. An order that reached that step before this rule is counted when
   // it closes. The trade is filed under the order's own id, so one order is never counted twice.
@@ -140,6 +142,19 @@ export function watchTrades(cb) {
   if (!isLive) { const f = () => cb(readLocal().trades); f(); subs.add(f); return () => subs.delete(f); }
   // "estimate": a sale just made counts today at once, on every phone, not only after the server's clock answers
   return onSnapshot(collection(db, "trades"), s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), () => cb([]));
+}
+
+/* ---------- ratings: once the goods are in hand, the buyer gives the seller 1 to 5 stars ---------- */
+// One rating per order, filed under the order's id; the buyer can change it later. Everyone can read them, so
+// every listing can show its seller's average.
+export async function rateOrder(order, stars) {
+  const r = { sellerId: order.sellerId, buyerId: order.buyerId, stars: Math.max(1, Math.min(5, Math.round(stars))) };
+  if (!isLive) { const d = readLocal(); d.ratings = (d.ratings || []).filter(x => x.id !== order.id); d.ratings.unshift({ ...r, id: order.id, createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return; }
+  await setDoc(doc(db, "ratings", order.id), { ...r, createdAt: serverTimestamp() });
+}
+export function watchRatings(cb) {
+  if (!isLive) { const f = () => cb(readLocal().ratings || []); f(); subs.add(f); return () => subs.delete(f); }
+  return onSnapshot(collection(db, "ratings"), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
 }
 
 /* ---------- wants: what buyers are looking for and could not find yet ---------- */

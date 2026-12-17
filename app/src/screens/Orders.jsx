@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { advanceOrder, declineOrder, friendly } from "../lib/store";
+import { advanceOrder, declineOrder, rateOrder, friendly } from "../lib/store";
+import { COURIERS, courierOf } from "../lib/courier";
 import { bn, money, num } from "../lib/bn";
 import { Pic, useToast } from "../ui";
 import { itemById, unitOf, kgEquiv } from "../data/fabrics";
@@ -30,9 +31,19 @@ const SAY = {
 const enDigits = s => (s || "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[^\d+]/g, "");
 const waNumber = s => { const d = enDigits(s).replace(/^\+/, ""); return d.startsWith("880") ? d : d.startsWith("0") ? "88" + d : d; };
 
-function Order({ o, view }) {
+// 1 to 5 stars; tapping one sets the rating (read-only when onRate is missing)
+function Stars({ value = 0, onRate, busy }) {
+  return <span className={"stars" + (onRate ? " can" : "")} role={onRate ? "radiogroup" : "img"} aria-label={value ? `${bn(value)} তারা` : "রেটিং দিন"}>
+    {[1, 2, 3, 4, 5].map(n => onRate
+      ? <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${bn(n)} তারা`} disabled={busy} className={n <= value ? "on" : ""} onClick={() => onRate(n)}>★</button>
+      : <i key={n} className={n <= value ? "on" : ""}>★</i>)}
+  </span>;
+}
+
+function Order({ o, view, rating }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [ship, setShip] = useState(null);     // the seller's "which courier, which number" form, while open
   const off = o.status < 0;
   const online = ONLINE.includes(o.pay), paid = !!o.paid;
   let say = off ? { chip: "বাতিল", tone: "off", line: view === "seller" ? "আপনি অর্ডারটা নেননি। মাল আবার বাজারে আছে।" : "বিক্রেতা এই অর্ডার নিতে পারেননি। অন্য দোকান থেকে দেখুন।" + (paid ? " আপনার টাকা টুকরো ফেরত দেবে।" : "") } : SAY[view][o.status];
@@ -43,6 +54,7 @@ function Order({ o, view }) {
   const phone = view === "buyer" ? o.sellerPhone : o.buyerPhone;
   const it = itemById(o.fabricId);
   const going = useRef(false); // ignore a double tap while the first one is still working
+  const copy = (t, quiet) => { try { navigator.clipboard?.writeText(t); if (!quiet) toast("নম্বর কপি হয়েছে"); } catch {} };
   const act = async f => { if (going.current) return; going.current = true; setBusy(true); try { await f(o); } catch (e) { toast(friendly(e)); } going.current = false; setBusy(false); };
   return (
     <article className={"ord tone-" + say.tone} data-flip={o.id}>
@@ -71,7 +83,32 @@ function Order({ o, view }) {
       {online && !paid && !off && o.status === 0 && o.fee != null && (view === "buyer"
         ? PAY_OFF[o.pay] ? <p className="ord-fee">{PAY_OFF[o.pay]}</p> : <button className="big sm pay-now" disabled={busy} onClick={() => act(x => startPayment(x.id, openPayWindow()))}>{PAY_BN[o.pay]} দিয়ে {money(o.total)} পরিশোধ করুন</button>
         : <p className="ord-fee">ক্রেতা এখনো টাকা দেননি। টাকা জমা হলে এখানে “পরিশোধিত” লেখা আসবে।</p>)}
-      {myTurn && <button className="big sm" disabled={busy} onClick={() => act(advanceOrder)}>{say.btn}</button>}
+      {/* shipped: which courier and its number, for both sides; the buyer can copy it and open the courier's site */}
+      {!off && o.status >= 2 && o.courier && <div className="ord-courier">
+        <Pic name="truck" size={22} />
+        <div>
+          <b>{courierOf(o.courier)?.bn || o.courier}{o.trackNo ? ` · নম্বর ${o.trackNo}` : ""}</b>
+          {view === "buyer" && courierOf(o.courier)?.note && o.trackNo && <small>{courierOf(o.courier).note}</small>}
+        </div>
+        {o.trackNo && <span className="ord-courier-do">
+          <button type="button" className="chip" onClick={() => copy(o.trackNo)}>কপি</button>
+          {courierOf(o.courier)?.url && <a className="chip on" href={courierOf(o.courier).url} target="_blank" rel="noreferrer" onClick={() => copy(o.trackNo, true)}>ট্র্যাক করুন</a>}
+        </span>}
+      </div>}
+      {myTurn && view === "seller" && o.status === 1 && ship
+        ? <div className="ship-form">
+          <b>কোন কুরিয়ারে পাঠালেন?</b>
+          <div className="chips">{COURIERS.map(c => <button key={c.id} type="button" className="chip" aria-pressed={ship.courier === c.id} onClick={() => setShip(s => ({ ...s, courier: c.id }))}>{c.bn}</button>)}</div>
+          <label>ট্র্যাকিং বা কনসাইনমেন্ট নম্বর (রসিদে থাকে)<input value={ship.trackNo} inputMode="text" autoComplete="off" placeholder="যেমন: 15BAEB8A" onChange={e => setShip(s => ({ ...s, trackNo: e.target.value.replace(/[^\w\-০-৯]/g, "").slice(0, 40) }))} /></label>
+          <p className="note">নম্বর দিলে ক্রেতা নিজেই মাল কোথায় আছে দেখে নিতে পারবেন।</p>
+          <button className="big sm" disabled={busy || !ship.courier} onClick={() => act(x => advanceOrder(x, { ...ship, trackNo: ship.trackNo.replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)) }))}>{ship.courier ? "পাঠানো নিশ্চিত করুন" : "আগে কুরিয়ার বেছে নিন"}</button>
+          <button type="button" className="linkish ord-no" disabled={busy} onClick={() => setShip(null)}>পরে করব</button>
+        </div>
+        : myTurn && <button className="big sm" disabled={busy} onClick={() => view === "seller" && o.status === 1 ? setShip({ courier: "", trackNo: "" }) : act(advanceOrder)}>{say.btn}</button>}
+      {/* once the goods are in hand: the buyer rates the seller (and can change it); the seller sees the stars */}
+      {!off && o.status >= 3 && (view === "buyer"
+        ? <div className="ord-rate"><span>{rating ? "আপনার রেটিং" : "বিক্রেতা কেমন ছিলেন? তারা দিন"}</span><Stars value={rating?.stars || 0} busy={busy} onRate={n => act(x => rateOrder(x, n).then(() => toast(`ধন্যবাদ! ${bn(n)} তারা দিয়েছেন।`)))} /></div>
+        : rating ? <div className="ord-rate"><span>ক্রেতার রেটিং</span><Stars value={rating.stars} /></div> : null)}
       {myTurn && view === "seller" && o.status === 0 && <button className="linkish ord-no" disabled={busy} onClick={() => act(declineOrder)}>মাল নেই, অর্ডার নেব না</button>}
       {phone && !off && o.status < 4 && <div className="ord-contact">
         <a className="contact" href={"tel:" + enDigits(phone)}><Pic name="phone" size={20} />কল করুন</a>
@@ -81,7 +118,8 @@ function Order({ o, view }) {
   );
 }
 
-export default function Orders({ orders, view }) {
+export default function Orders({ orders, view, ratings = [] }) {
+  const rateOf = id => ratings.find(r => r.id === id);
   const [showDone, setShowDone] = useState(false);
   // the whole history stays here: every finished deal, with the money and kilos added up
   const done = orders.filter(o => o.status >= 4);
@@ -102,7 +140,7 @@ export default function Orders({ orders, view }) {
   const part = (key, title, list) => {
     if (!list.length) return;
     rows.push(<div key={"h-" + key} className="sec" data-flip={"h-" + key}><h2>{title}</h2><span className="sec-note">{bn(list.length)}টা</span></div>);
-    list.forEach(o => rows.push(<Order key={o.id} o={o} view={view} />));
+    list.forEach(o => rows.push(<Order key={o.id} o={o} view={view} rating={rateOf(o.id)} />));
   };
   part("off", "বাতিল হয়েছে", off);
   part("todo", "আপনার কাজ বাকি", todo);
@@ -110,7 +148,7 @@ export default function Orders({ orders, view }) {
   if (closed.length) {
     rows.push(<button key="h-closed" data-flip="h-closed" className="sec sec-btn" onClick={() => setShowDone(s => !s)} aria-expanded={showDone}><h2>আগের অর্ডার</h2><span className="sec-note">{bn(closed.length)}টা {showDone ? "▲" : "▼"}</span></button>);
     if (done.length) rows.push(<p key="h-sum" data-flip="h-sum" className="ord-history">এ পর্যন্ত {bn(done.length)}টা লেনদেন সম্পন্ন · মোট {money(done.reduce((n, o) => n + (Number(o.total) || 0), 0))}{doneKg > 0 ? ` · ${num(doneKg)} কেজি ঝুট ${view === "buyer" ? "কাজে লাগালেন" : "বিক্রি করলেন"}` : ""}</p>);
-    if (showDone) closed.forEach(o => rows.push(<Order key={o.id} o={o} view={view} />));
+    if (showDone) closed.forEach(o => rows.push(<Order key={o.id} o={o} view={view} rating={rateOf(o.id)} />));
   }
   return <FlipList>{rows}</FlipList>;
 }

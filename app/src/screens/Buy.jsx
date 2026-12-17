@@ -9,6 +9,7 @@ import { bn, money, num, digitsOnly } from "../lib/bn";
 import { useBack } from "../lib/back";
 import { startPayment, openPayWindow, closePayWindow, showResult, ONLINE, PAY_OFF } from "../lib/pay";
 import { stepOf, minOrder, bulkOf, unitPrice } from "../lib/qty";
+import { trustMap, TRUST_RULE } from "../lib/trust";
 import { Hero, Swatch, TagCard, icons, Pic, useToast } from "../ui";
 import PriceBoard from "./PriceBoard";
 
@@ -17,8 +18,9 @@ const PRODUCTS = [["বাচ্চাদের জামা", "frock"], ["শ�
   ["ব্যাগ", "bag"], ["জ্যাকেট-হুডি", "hoodie"], ["বোতাম, চেইন", "acc"], ["বালিশের ভরাট", "bed"]];
 const catOf = l => l.cat || itemById(l.fabricId)?.cat || "fabric";
 
-export default function Buy({ listings, profile, uid, trades = [], wants = [], needAccount = () => true, view = "home", onMarket }) {
+export default function Buy({ listings, profile, uid, trades = [], ratings = [], wants = [], needAccount = () => true, view = "home", onMarket }) {
   const toast = useToast();
+  const trust = useMemo(() => trustMap(ratings, trades), [ratings, trades]);   // each seller's stars and sales
   const [q, setQ] = useState("");
   const [res, setRes] = useState(null);   // {fabricIds, mode, why_bn}
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,11 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
     try {
       const [small, thumb] = await Promise.all([shrink(file, 640), shrink(file, 160, 0.7)]);
       setQ(""); 
-      const r = await classifyPhoto(small);
+      // the first answer is enough for a search: don't wait for the second opinion of the in-phone model
+      const r = await new Promise(done => {
+        let sent = false; const once = x => { if (!sent) { sent = true; done(x); } };
+        classifyPhoto(small, once).then(once, () => once(null));
+      });
       const f = r && itemById(r.fabricId);
       if (!f) { setRes({ fabricIds: [], mode: "none", photo: thumb, q: "" }); return; }
       const ids = [f.id, ...(r.choices || []).filter(id => id !== f.id && itemById(id))].slice(0, 3);
@@ -89,7 +95,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
     } catch (e) { toast("রাখা যায়নি। " + friendly(e)); }
   }
 
-  const sheet = open && <OrderSheet l={open} onClose={() => setOpen(null)} onDone={quiet => { setOpen(null); if (!quiet) toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} needAccount={needAccount} />;
+  const sheet = open && <OrderSheet l={open} trust={trust[open.sellerId]} onClose={() => setOpen(null)} onDone={quiet => { setOpen(null); if (!quiet) toast("অর্ডার অনুরোধ গেছে। “আমার অর্ডার”-এ দেখুন।"); }} buyer={{ uid, ...profile }} needAccount={needAccount} />;
 
   if (view === "market") {
     // The market: every lot on sale, by kind, sorted the way the buyer wants
@@ -109,7 +115,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
             <button key={k} className="chip" aria-pressed={sort === k} onClick={() => setSort(k)}>{v}</button>)}
         </div>
         {list.length === 0 ? <div className="empty">এই ধরনের মাল এখন বাজারে নেই। হোম থেকে খুঁজে চাহিদা রেখে যান, মাল এলে জানাব।</div> :
-          <div className="grid">{list.map(({ l, deal }) => <TagCard key={l.id} l={l} mine={l.sellerId === uid} deal={deal} onClick={() => setOpen(l)} />)}</div>}
+          <div className="grid">{list.map(({ l, deal }) => <TagCard key={l.id} l={l} mine={l.sellerId === uid} deal={deal} trust={trust[l.sellerId]} onClick={() => setOpen(l)} />)}</div>}
         {sheet}
       </section>
     );
@@ -203,7 +209,7 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
 
       {!res && cat === "all" && near.length > 0 && <>
         <div className="sec"><h2>আপনার এলাকায় নতুন</h2><span className="sec-note">{profile.area}</span></div>
-        <div className="rail">{near.map(l => <TagCard key={l.id} l={l} mine={l.sellerId === uid} onClick={() => setOpen(l)} />)}</div>
+        <div className="rail">{near.map(l => <TagCard key={l.id} l={l} mine={l.sellerId === uid} trust={trust[l.sellerId]} onClick={() => setOpen(l)} />)}</div>
       </>}
 
       {!res && <button className="todo-card to-market" onClick={onMarket}><Pic name="shop" size={28} /><span><b>বাজারের সব মাল দেখুন</b><small>{bn(listings.length)}টা মাল বিক্রি হচ্ছে, ধরন আর দাম দিয়ে সাজানো যায়</small></span><span className="cc-go" aria-hidden="true">›</span></button>}
@@ -214,14 +220,14 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         <div className="grid">{ranked.map(({ l, why, best, deal }) => (
           <div key={l.id} className={"slot" + (best ? " best" : "")}>
             {best && <span className="best-tag">সেরা মিল</span>}
-            <TagCard l={l} mine={l.sellerId === uid} deal={deal} note={why.join(" · ")} onClick={() => setOpen(l)} />
+            <TagCard l={l} mine={l.sellerId === uid} deal={deal} trust={trust[l.sellerId]} note={why.join(" · ")} onClick={() => setOpen(l)} />
           </div>))}</div>}
       {sheet}
     </>
   );
 }
 
-function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
+function OrderSheet({ l, trust, onClose, onDone, buyer, needAccount = () => true }) {
   const toast = useToast();
   const f = itemById(l.fabricId);
   // one tap adds a sensible amount for how it is sold: 5 kg, 1 gross, 50 pieces, 1 sack... and that is also the
@@ -270,6 +276,13 @@ function OrderSheet({ l, onClose, onDone, buyer, needAccount = () => true }) {
           {catOf(l) === "fabric" && <><dt>টুকরো</dt><dd>{SIZE_BN[l.size]}, মান {l.grade}</dd></>}
           <dt>বিক্রেতা</dt><dd>{l.shop}, {l.area}</dd>
         </dl>
+        {/* how far to trust this seller: buyers' stars, sales that reached a buyer, and the badge (app records only) */}
+        <div className="seller-trust">
+          {trust?.count ? <span className="st-stars">★ {num(trust.avg)}<small> ({bn(trust.count)}টা রেটিং)</small></span> : <span className="st-none">এখনো রেটিং নেই</span>}
+          {trust?.deals > 0 && <span>{bn(trust.deals)}টা লেনদেন</span>}
+          {trust?.trusted && <span className="trusted" title={TRUST_RULE}>✓ বিশ্বস্ত বিক্রেতা</span>}
+        </div>
+        {trust?.trusted && <p className="note st-why">বিশ্বস্ত বিক্রেতা মানে টুকরো-তে {TRUST_RULE}।</p>}
         {f && <p className="uses">বানানো যায়: {f.uses.join(", ")}</p>}
         <h2 style={{ marginTop: 14 }}>কত {unitOf(l)}?</h2>
         <div className="stepper"><button onClick={() => step(-1)} aria-label="কমান">−</button><output>{num(qty)} {u}</output><button onClick={() => step(1)} aria-label="বাড়ান">+</button></div>

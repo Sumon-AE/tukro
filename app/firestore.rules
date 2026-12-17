@@ -52,7 +52,12 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny(['paid', 'payRef', 'paidAt', 'tranId']);
       // only the status (and its time) may change, one step at a time, by the side whose turn it is
       allow update: if account()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'at1', 'at2', 'at3', 'at4', 'atOff'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'at1', 'at2', 'at3', 'at4', 'atOff', 'courier', 'trackNo'])
+        // the courier and its tracking number are set only by the seller, when shipping (step 1 -> 2)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['courier', 'trackNo'])
+            || (resource.data.status == 1 && request.resource.data.status == 2
+                && request.resource.data.get('courier', '') is string && request.resource.data.get('courier', '').size() <= 30
+                && request.resource.data.get('trackNo', '') is string && request.resource.data.get('trackNo', '').size() <= 40))
         && (
         (request.resource.data.status == resource.data.status + 1
           && ((resource.data.status in [0, 1, 3] && resource.data.sellerId == me())
@@ -75,6 +80,17 @@ service cloud.firestore {
         && request.resource.data.fabricId == orderOf(id).fabricId;
     }
     function orderOf(id) { return get(/databases/$(db)/documents/orders/$(id)).data; }
+
+    // a buyer's 1-5 stars for the seller, once the goods are in hand; one per order (under its id), and the buyer
+    // may change the stars later. Everyone signed in can read them, so listings can show a seller's average.
+    match /ratings/{id} {
+      allow read: if signedIn();
+      allow create, update: if account() && exists(/databases/$(db)/documents/orders/$(id))
+        && orderOf(id).buyerId == me() && orderOf(id).status >= 3
+        && request.resource.data.buyerId == me() && request.resource.data.sellerId == orderOf(id).sellerId
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.keys().hasOnly(['buyerId', 'sellerId', 'stars', 'createdAt']);
+    }
 
     // what buyers are looking for; sellers see the demand, only the buyer can close it
     match /wants/{id} {

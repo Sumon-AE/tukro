@@ -21,7 +21,7 @@ const sayEg = (u, name) => { const [q, p] = SAY_NUM[u] || SAY_NUM.kg; return `${
 
 export default function Sell({ profile, uid, cat, setCat, onBack, listings = [], trades = [], wants = [] }) {
   const toast = useToast();
-  const fileRef = useRef();
+  const fileRef = useRef(), galleryRef = useRef();   // the camera, or a photo already on the phone
   const [thumb, setThumb] = useState(null);
   const [ai, setAi] = useState(null);         // what the photo model said
   const [scanning, setScanning] = useState(false);
@@ -153,8 +153,12 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
       <div className={"step" + (confirmed ? " done" : "")}>
         <div className="step-head"><span className="step-num">১</span><h2>{cat === "fabric" ? "কাপড়ের ছবি তুলুন" : cat === "acc" ? "জিনিসের ছবি তুলুন" : "চিন্দির ছবি তুলুন"}</h2></div>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
+        <input ref={galleryRef} type="file" accept="image/*" hidden onChange={onPhoto} />
         {!thumb && <>
-          <button className="big" onClick={() => fileRef.current.click()}>{icons.camera} ছবি তুলুন</button>
+          <div className="photo-two">
+            <button className="big" onClick={() => fileRef.current.click()}>{icons.camera} ছবি তুলুন</button>
+            <button className="big ghost" onClick={() => galleryRef.current.click()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg> গ্যালারি থেকে</button>
+          </div>
           <button className="linkish" onClick={() => { setEditing(true); setConfirmed(false); }}>ছবি ছাড়া নিজে লিখে দিন</button>
         </>}
         {thumb && (
@@ -171,7 +175,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
                   </div>
                   <div className="ai-meta">{[f.color, cat === "fabric" && SIZE_BN[f.size], "মান " + f.grade].filter(Boolean).join(" · ")}</div>
                 </> : <div className="note">কী মাল, নিচে লিখে বেছে দিন।</div>}
-              <button className="linkish" onClick={() => fileRef.current.click()}>অন্য ছবি দিন</button>
+              <span className="photo-again"><button className="linkish" onClick={() => fileRef.current.click()}>আবার ছবি তুলুন</button><button className="linkish" onClick={() => galleryRef.current.click()}>গ্যালারি থেকে দিন</button></span>
             </div>
           </div>
         )}

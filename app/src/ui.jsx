@@ -27,7 +27,7 @@ export function ToastProvider({ children }) {
 export const useToast = () => useContext(ToastCtx);
 
 // A listing shown the way jhut is sold: the fabric photo with a kraft price tag tied to it
-export function TagCard({ l, mine, deal, note, onClick }) {
+export function TagCard({ l, mine, deal, note, trust, onClick }) {
   return (
     <button className="tagcard" onClick={onClick}>
       <Swatch fabricId={l.fabricId} thumb={l.thumb} />
@@ -37,6 +37,7 @@ export function TagCard({ l, mine, deal, note, onClick }) {
       <span className="tc-body">
         {deal && <span className="deal">কম দাম</span>}
         <b>{l.fabricBn}{mine && <span className="badge mine">আপনার</span>}</b>
+        {(trust?.trusted || trust?.count > 0) && <span className="tc-trust">{trust.trusted && <i>✓ বিশ্বস্ত</i>}{trust.count > 0 && <>★ {num(trust.avg)}</>}</span>}
         <span>{num(l.kgLeft)} {unitOf(l)} আছে</span>
         {bulkOf(l) && <span className="tc-bulk">{num(l.bulkMin)}+ {unitOf(l)} নিলে ছাড়</span>}
         <span className="tc-area">{icons.pin}{l.area}</span>

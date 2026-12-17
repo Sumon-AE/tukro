@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { watchUser, signOut } from "./lib/auth";
-import { getProfile, saveProfile, watchListings, watchOrders, watchWants, watchTrades } from "./lib/store";
+import { getProfile, saveProfile, watchListings, watchOrders, watchWants, watchTrades, watchRatings } from "./lib/store";
 import { buildInbox } from "./lib/inbox";
 import Inbox from "./screens/Inbox";
 import { isLive } from "./lib/firebase";
@@ -79,6 +79,8 @@ export default function App() {
   useEffect(() => { if (!user) return; return watchOrders(user.uid, "buyerId", setBuyOrders); }, [user?.uid]);
   useEffect(() => { if (!user) return; return watchWants(setWants); }, [user?.uid]);
   useEffect(() => { if (!user) return; return watchTrades(setTrades); }, [user?.uid]);
+  const [ratings, setRatings] = useState([]);  // buyers' stars for sellers, shown on listings and orders
+  useEffect(() => { if (!user) return; return watchRatings(setRatings); }, [user?.uid]);
 
   const scroller = useRef(null);
   // the start-up mark (index.html) fades out once we know who is signed in
@@ -271,15 +273,15 @@ export default function App() {
               onSaved={p => setProfile(p)}
               onDone={p => { setProfile(p); setEditing(false); const a = after; setAfter(null); if (a && a !== "header") go(a); }} />
           ) : <>
-            {screen === "home" && <SellerHome profile={guestProfile} guest={!ready} mine={mine} todo={sellerTodo} onSell={startSell} onOrders={() => setScreen("orders")} onDash={() => setScreen("dash")} wants={wants} uid={user?.uid} orders={sellOrders} listings={listings} trades={trades} />}
+            {screen === "home" && <SellerHome profile={guestProfile} guest={!ready} mine={mine} todo={sellerTodo} onSell={startSell} onOrders={() => setScreen("orders")} onDash={() => setScreen("dash")} wants={wants} uid={user?.uid} orders={sellOrders} listings={listings} trades={trades} ratings={ratings} />}
             {screen === "sell" && !ready && <div className="empty">বিক্রি করতে লগইন করুন। <button className="linkish" onClick={() => startSell(sellCat)}>লগইন</button></div>}
             {screen === "sell" && ready && <Sell profile={profile} uid={user.uid} cat={sellCat} setCat={setSellCat} onBack={() => setScreen("home")} listings={listings} trades={trades} wants={wants} />}
-            {screen === "orders" && <><h1>অর্ডার</h1><Orders orders={sellOrders} view="seller" /></>}
+            {screen === "orders" && <><h1>অর্ডার</h1><Orders orders={sellOrders} view="seller" ratings={ratings} /></>}
             {screen === "dash" && <Dashboard listings={mine} orders={sellOrders} all={listings} trades={trades} onOrders={() => setScreen("orders")} />}
-            {screen === "buy" && <Buy listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} wants={wants} needAccount={needAccount} onMarket={() => setScreen("market")} />}
-            {screen === "market" && <Buy view="market" listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} wants={wants} needAccount={needAccount} />}
+            {screen === "buy" && <Buy listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} ratings={ratings} wants={wants} needAccount={needAccount} onMarket={() => setScreen("market")} />}
+            {screen === "market" && <Buy view="market" listings={listings} profile={guestProfile} uid={user?.uid} trades={trades} ratings={ratings} wants={wants} needAccount={needAccount} />}
             {screen === "inbox" && <Inbox items={inbox} seenAt={seenShown} role={role} notify={profile?.notify || {}} onGo={goFrom} onNotify={setNotify} />}
-            {screen === "myorders" && <><h1>আমার অর্ডার</h1><Orders orders={buyOrders} view="buyer" /></>}
+            {screen === "myorders" && <><h1>আমার অর্ডার</h1><Orders orders={buyOrders} view="buyer" ratings={ratings} /></>}
           </>}
           </div>
         </section>

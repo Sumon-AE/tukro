@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { itemById, unitOf, kgEquiv } from "../data/fabrics";
 import { bn, num } from "../lib/bn";
 import { Hero, icons, Pic, TagCard, CO2_PER_KG } from "../ui";
+import { trustOf, TRUST_RULE } from "../lib/trust";
 import { demandBoard } from "../lib/match";
 import { qtyText } from "../lib/qty";
 import { payoutOf } from "../lib/fee";
@@ -10,7 +11,8 @@ import PriceBoard from "./PriceBoard";
 
 // The seller's first screen, built like the money and ride apps traders already use:
 // earnings hidden behind a tap, one big camera button, a grid of picture buttons, then what needs attention.
-export default function SellerHome({ profile, guest, mine, todo, onSell, onOrders, onDash, wants = [], uid, orders = [], trades = [], listings = [] }) {
+export default function SellerHome({ profile, guest, mine, todo, onSell, onOrders, onDash, wants = [], uid, orders = [], trades = [], listings = [], ratings = [] }) {
+  const me = trustOf(uid, ratings, trades);   // this seller's stars, sales and badge, as buyers see them
   const [show, setShow] = useState(false);
   const live = mine.filter(l => l.kgLeft > 0);
   const board = demandBoard(wants, uid).slice(0, 6);
@@ -45,6 +47,12 @@ export default function SellerHome({ profile, guest, mine, todo, onSell, onOrder
         <span className="cc-txt"><b>ছবি তুলে বিক্রি করুন</b><small>ছবি দিন, বাকিটা টুকরো করবে</small></span>
         <span className="cc-go" aria-hidden="true">{icons.back}</span>
       </button>
+
+      {!guest && (me.count > 0 || me.deals > 0) && <div className="my-trust">
+        {me.count > 0 ? <span className="st-stars">★ {num(me.avg)} <small>({bn(me.count)}টা রেটিং)</small></span> : <span>এখনো রেটিং নেই</span>}
+        <span>{bn(me.deals)}টা লেনদেন</span>
+        {me.trusted ? <span className="trusted">✓ বিশ্বস্ত বিক্রেতা</span> : <small>{TRUST_RULE} হলে “বিশ্বস্ত বিক্রেতা” ব্যাজ পাবেন</small>}
+      </div>}
 
       <div className="tiles">
         {tiles.map(x => (
