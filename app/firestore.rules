@@ -62,11 +62,19 @@ service cloud.firestore {
     }
 
     // finished deals, used by the price engine (no names, only item, price, qty, area)
+    // a sale that reached the buyer, filed under its order's own id (so it is counted once): written by that
+    // order's buyer or seller, with the order's own seller, amount and item
     match /trades/{id} {
       allow read: if signedIn();
-      allow create: if account() && request.resource.data.sellerId == me()
-        && request.resource.data.price > 0 && request.resource.data.qty > 0;
+      allow create: if account() && exists(/databases/$(db)/documents/orders/$(id))
+        && request.resource.data.price > 0 && request.resource.data.qty > 0
+        && orderOf(id).status >= 3
+        && (orderOf(id).buyerId == me() || orderOf(id).sellerId == me())
+        && request.resource.data.sellerId == orderOf(id).sellerId
+        && request.resource.data.qty == orderOf(id).qty
+        && request.resource.data.fabricId == orderOf(id).fabricId;
     }
+    function orderOf(id) { return get(/databases/$(db)/documents/orders/$(id)).data; }
 
     // what buyers are looking for; sellers see the demand, only the buyer can close it
     match /wants/{id} {

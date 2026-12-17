@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { fabrics, itemById, CATS, unitOf, unitsOf, unitName, kindsInText, fullName } from "../data/fabrics";
-import { searchFabrics } from "../lib/ai";
+import { searchFabrics, classifyPhoto } from "../lib/ai";
+import { shrink } from "../lib/image";
 import { placeOrder, addWant, closeWant, friendly } from "../lib/store";
 import { marketPrice, isDeal } from "../lib/market";
 import { rankListings, matchesForWant } from "../lib/match";
@@ -29,6 +30,27 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
   // a want can be in the item's own units: buttons by the gross, chindi by the sack...
   useBack(!!open, () => setOpen(null));                      // back closes the item sheet
   useBack(!!res, () => { setQ(""); setRes(null); });         // then clears the search
+
+  // Search by photo: the buyer shows a piece of fabric or a button (or a picture of it), the same AI that reads a
+  // seller's photo says what it is, and the market shows that item, its close matches next.
+  const photoRef = useRef(null);
+  async function byPhoto(e) {
+    const file = e.target.files?.[0]; e.target.value = "";
+    if (!file) return;
+    setBusy("photo"); setRes(null);
+    try {
+      const [small, thumb] = await Promise.all([shrink(file, 640), shrink(file, 160, 0.7)]);
+      setQ(""); 
+      const r = await classifyPhoto(small);
+      const f = r && itemById(r.fabricId);
+      if (!f) { setRes({ fabricIds: [], mode: "none", photo: thumb, q: "" }); return; }
+      const ids = [f.id, ...(r.choices || []).filter(id => id !== f.id && itemById(id))].slice(0, 3);
+      setQ(f.bn);
+      setRes({ fabricIds: ids, mode: "photo", photo: thumb, q: f.bn,
+        why_bn: `ছবিতে AI দেখছে ${f.bn}${r.color ? ` (${r.color})` : ""}${r.how === "check" ? ", তবে পুরো নিশ্চিত না" : ""}।` });
+    } catch { setRes({ fabricIds: [], mode: "none", q: "" }); }
+    finally { setBusy(false); }
+  }
 
   async function run(text) {
     setQ(text);
@@ -98,7 +120,9 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         <form className="searchbar hero-pill" onSubmit={e => { e.preventDefault(); run(q); }}>
           {icons.buy}
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="কাপড়, এক্সেসরিজ বা কী বানাবেন" aria-label="কী বানাতে চান" />
-          <button type="submit" disabled={busy}>{busy ? "…" : "খুঁজুন"}</button>
+          <button type="button" className="search-cam" disabled={!!busy} onClick={() => photoRef.current?.click()} aria-label="ছবি দিয়ে খুঁজুন" title="ছবি দিয়ে খুঁজুন">{icons.camera}</button>
+          <button type="submit" disabled={!!busy}>{busy ? "…" : "খুঁজুন"}</button>
+          <input ref={photoRef} type="file" accept="image/*" hidden onChange={byPhoto} />
         </form>
       </>}</Hero>
 
@@ -117,12 +141,13 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         </div>
       )}
 
-      {busy && <div className="hint searching">AI মানানসই মাল খুঁজছে…</div>}
+      {busy && <div className="hint searching">{busy === "photo" ? "AI ছবি দেখে মাল চিনছে…" : "AI মানানসই মাল খুঁজছে…"}</div>}
       {res && !busy && (
         <div className="hint result-head">
+          {res.photo && <img className="result-photo" src={res.photo} alt="আপনার দেওয়া ছবি" />}
           <div>
-            <b>“{q}”</b>
-            <span>{res.mode === "none" ? "এটা চিনতে পারিনি। অন্যভাবে লিখুন, আপাতত সব মাল দেখানো হচ্ছে।" :
+            <b>{res.photo ? (res.q ? `ছবি থেকে: ${res.q}` : "আপনার ছবি") : `“${q}”`}</b>
+            <span>{res.mode === "none" ? (res.photo ? "ছবিটা চিনতে পারিনি। কাছ থেকে, আলোতে আরেকটা ছবি দিন, বা লিখে খুঁজুন।" : "এটা চিনতে পারিনি। অন্যভাবে লিখুন, আপাতত সব মাল দেখানো হচ্ছে।") :
               <>{res.why_bn ? res.why_bn + " " : ""}মানানসই: {names.join(", ")}। {bn(ranked.filter(x => x.l.sellerId !== uid).length)}টা মাল পাওয়া গেছে।</>}</span>
           </div>
           <button className="iconbtn sm" aria-label="খোঁজা মুছুন" onClick={() => { setQ(""); setRes(null); }}>✕</button>

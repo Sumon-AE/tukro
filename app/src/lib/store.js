@@ -122,18 +122,24 @@ export async function advanceOrder(order) {
   const status = Math.min(order.status + 1, ORDER_STEPS.length - 1);
   if (!isLive) { const d = readLocal(); const x = d.orders.find(y => y.id === order.id); if (x) { x.status = status; x["at" + status] = { seconds: Date.now() / 1000 }; } writeLocal(d); }
   else await updateDoc(doc(db, "orders", order.id), { status, [`at${status}`]: serverTimestamp() });
-  if (status === ORDER_STEPS.length - 1) await addTrade(order).catch(() => {}); // a finished deal teaches the price engine
+  // The jhut has been reused once the buyer has it in hand: that is when it counts for "আজ কত কেজি ঝুট",
+  // for everyone, and teaches the price engine. An order that reached that step before this rule is counted when
+  // it closes. The trade is filed under the order's own id, so one order is never counted twice.
+  if (status >= 3) await addTrade(order).catch(() => {});
 }
 
 /* ---------- trades: finished deals, public and anonymous, the price engine's strongest signal ---------- */
 async function addTrade(o) {
-  const t = { sellerId: o.sellerId, fabricId: o.fabricId, price: o.listPrice || o.price, qty: o.qty, size: o.size || null, grade: o.grade || null, area: o.area || "", unit: o.unit || "kg", kind: o.kind || null };
-  if (!isLive) { const d = readLocal(); d.trades.unshift({ ...t, id: lid(), createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return; }
-  await addDoc(collection(db, "trades"), { ...t, createdAt: serverTimestamp() });
+  const t = { sellerId: o.sellerId, buyerId: o.buyerId || null, fabricId: o.fabricId, price: o.listPrice || o.price, qty: o.qty, size: o.size || null, grade: o.grade || null, area: o.area || "", unit: o.unit || "kg", kind: o.kind || null };
+  if (!isLive) { const d = readLocal(); if (d.trades.some(x => x.id === o.id)) return; d.trades.unshift({ ...t, id: o.id, createdAt: { seconds: Date.now() / 1000 } }); writeLocal(d); return; }
+  const ref = doc(db, "trades", o.id);
+  if ((await getDoc(ref)).exists()) return;                    // already counted
+  await setDoc(ref, { ...t, createdAt: serverTimestamp() });
 }
 export function watchTrades(cb) {
   if (!isLive) { const f = () => cb(readLocal().trades); f(); subs.add(f); return () => subs.delete(f); }
-  return onSnapshot(collection(db, "trades"), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
+  // "estimate": a sale just made counts today at once, on every phone, not only after the server's clock answers
+  return onSnapshot(collection(db, "trades"), s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), () => cb([]));
 }
 
 /* ---------- wants: what buyers are looking for and could not find yet ---------- */
