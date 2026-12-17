@@ -33,7 +33,9 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
 
   // Search by photo: the buyer shows a piece of fabric or a button (or a picture of it), the same AI that reads a
   // seller's photo says what it is, and the market shows that item, its close matches next.
-  const photoRef = useRef(null);
+  const photoRef = useRef(null), camRef = useRef(null);
+  const [camMenu, setCamMenu] = useState(false);              // "take a photo" or "from the gallery"
+  useBack(camMenu, () => setCamMenu(false));
   async function byPhoto(e) {
     const file = e.target.files?.[0]; e.target.value = "";
     if (!file) return;
@@ -120,9 +122,19 @@ export default function Buy({ listings, profile, uid, trades = [], wants = [], n
         <form className="searchbar hero-pill" onSubmit={e => { e.preventDefault(); run(q); }}>
           {icons.buy}
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="কাপড়, এক্সেসরিজ বা কী বানাবেন" aria-label="কী বানাতে চান" />
-          <button type="button" className="search-cam" disabled={!!busy} onClick={() => photoRef.current?.click()} aria-label="ছবি দিয়ে খুঁজুন" title="ছবি দিয়ে খুঁজুন">{icons.camera}</button>
+          <button type="button" className="search-cam" disabled={!!busy} onClick={() => setCamMenu(m => !m)} aria-label="ছবি দিয়ে খুঁজুন" aria-expanded={camMenu} title="ছবি দিয়ে খুঁজুন">{icons.camera}</button>
           <button type="submit" disabled={!!busy}>{busy ? "…" : "খুঁজুন"}</button>
+          <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={byPhoto} />
           <input ref={photoRef} type="file" accept="image/*" hidden onChange={byPhoto} />
+          {camMenu && <>
+            <button type="button" className="cam-scrim" aria-label="বন্ধ করুন" onClick={() => setCamMenu(false)} />
+            <div className="cam-menu" role="menu">
+              <b>ছবি দিয়ে খুঁজুন</b>
+              <button type="button" role="menuitem" onClick={() => { setCamMenu(false); camRef.current?.click(); }}>{icons.camera}<span>ক্যামেরায় ছবি তুলুন</span></button>
+              <button type="button" role="menuitem" onClick={() => { setCamMenu(false); photoRef.current?.click(); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg><span>গ্যালারি থেকে ছবি নিন</span></button>
+              <small>কাপড় বা বোতামের কাছ থেকে, আলোতে তোলা ছবি সবচেয়ে ভালো চেনে।</small>
+            </div>
+          </>}
         </form>
       </>}</Hero>
 
