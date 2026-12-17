@@ -25,10 +25,13 @@
   color:var(--ink);background:var(--bg);
 }
 .app .stage{background:var(--bg)}
-.app button{transition:transform .1s ease,background-color .15s ease,opacity .18s ease}
+/* Buttons that feel like a real app's: no grey tap flash, no 300 ms wait, a quick press-in and a soft spring back */
+.app button,.app a,.app [role="button"],.app label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.app button,.app a.chip,.app a.contact{transition:transform .22s cubic-bezier(.2,.9,.3,1.2),background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease;user-select:none;-webkit-user-select:none}
 /* a button that is busy only dims if the work takes a moment, so a quick tap never flickers */
-.app button:disabled{transition:transform .1s ease,background-color .15s ease,opacity .2s ease .18s}
-.app button:active:not(:disabled){transform:scale(.98)}
+.app button:disabled{transition:transform .22s ease,background-color .18s ease,opacity .2s ease .18s}
+.app button:active:not(:disabled),.app a.chip:active,.app a.contact:active{transform:scale(.97);transition-duration:.07s}
+.app .big:active:not(:disabled){filter:brightness(.94)}
 .app h1{font-size:24px;font-weight:700;letter-spacing:-.2px}
 .app h2{font-size:18px;font-weight:700;margin:0}
 .app .note,.app .lead{color:var(--muted)}
@@ -835,8 +838,6 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .app .slide-open > div{overflow:hidden;min-height:0;min-width:0}
 @media (prefers-reduced-motion: reduce){.app .slide-open{transition:none}}
 /* chips answer the tap smoothly */
-.app .chip{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .1s ease}
-.app .chip:active{transform:scale(.96)}
 .app .ship-form .note.ok{color:var(--ok);font-weight:600}
 .app .ship-form label input{width:100%;box-sizing:border-box}
 .app .ord-courier-do{flex-wrap:wrap}
@@ -846,3 +847,7 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .app .rate-do{display:flex;flex-direction:column;align-items:center;gap:4px}
 .app .rate-do .big{width:100%;margin:0}
 .app .ord-rate .linkish{font-size:13.5px}
+
+/* the trusted badge beside "বিক্রেতা" in the top bar */
+.app .side:has(+ .side-trust){margin-right:0}
+.app .side-trust{margin-left:6px;margin-right:auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--ok-soft,#E3F4EC);color:var(--ok,#0E7C53);white-space:nowrap}

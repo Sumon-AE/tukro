@@ -10,7 +10,7 @@ export function Pic({ name, size = 32 }) {
   emojiUrl[name] = emojiUrl[name] || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   return <img className="pic" src={emojiUrl[name]} width={size} height={size} alt="" draggable="false" />;
 }
-import { createContext, useContext, useState, useCallback, useRef } from "react";
+import { createContext, useContext, useState, useCallback, useRef, useEffect } from "react";
 
 const swClass = { cotton: "sw-white", cambric: "sw-white", voile: "sw-white", denim: "sw-denim", check: "sw-check", jersey: "sw-black",
   pique: "sw-black", acc_button: "sw-mixed", scrap_white: "sw-white", scrap: "sw-mixed", fleece: "sw-maroon", rayon: "sw-floral", georgette: "sw-floral", twill: "sw-yellow", gabardine: "sw-yellow", khadi: "sw-yellow" };
@@ -25,6 +25,18 @@ export function ToastProvider({ children }) {
   return <ToastCtx.Provider value={toast}>{children}<div className={"toast" + (msg ? " on" : "")} role="status" aria-live="polite">{msg}</div></ToastCtx.Provider>;
 }
 export const useToast = () => useContext(ToastCtx);
+
+// Opens and closes smoothly: the height grows from nothing (so whatever is below slides down instead of jumping),
+// and it stays in place while closing until the slide is over (then onClosed).
+export function SlideOpen({ open, children, onClosed }) {
+  const [shown, setShown] = useState(open), [on, setOn] = useState(open);
+  useEffect(() => {
+    if (open) { setShown(true); const r = requestAnimationFrame(() => requestAnimationFrame(() => setOn(true))); return () => cancelAnimationFrame(r); }
+    setOn(false); const t = setTimeout(() => { setShown(false); onClosed?.(); }, 320); return () => clearTimeout(t);
+  }, [open]);
+  if (!shown) return null;
+  return <div className={"slide-open" + (on ? " on" : "")}><div>{children}</div></div>;
+}
 
 // A listing shown the way jhut is sold: the fabric photo with a kraft price tag tied to it
 export function TagCard({ l, mine, deal, note, trust, onClick }) {

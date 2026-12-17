@@ -9,7 +9,7 @@ import { findItems } from "../lib/fuzzy";
 import { shrink } from "../lib/image";
 import { startWavRecording } from "../lib/wav";
 import { bn, money, num, digitsOnly } from "../lib/bn";
-import { Swatch, icons, Pic, useToast } from "../ui";
+import { Swatch, icons, Pic, useToast, SlideOpen } from "../ui";
 
 const SIZE_BN = { than: "থান", large: "বড় টুকরো", small: "ছোট টুকরো" };
 const blank = { fabricId: "", color: "", size: "large", grade: "B", kg: "", price: "", area: "", unit: "", kind: "", bulkMin: "", bulkOff: "" };
@@ -159,7 +159,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
             <button className="big" onClick={() => fileRef.current.click()}>{icons.camera} ছবি তুলুন</button>
             <button className="big ghost" onClick={() => galleryRef.current.click()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg> গ্যালারি থেকে</button>
           </div>
-          <button className="linkish" onClick={() => { setEditing(true); setConfirmed(false); }}>ছবি ছাড়া নিজে লিখে দিন</button>
+          <button className="linkish" aria-expanded={editing} onClick={() => { setEditing(e => !e); setConfirmed(false); }}>{editing ? "▲ নিজে লেখা বন্ধ করুন" : "ছবি ছাড়া নিজে লিখে দিন"}</button>
         </>}
         {thumb && (
           <div className="scan">
@@ -191,7 +191,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
         )}
         {confirmed && !editing && <button className="linkish" onClick={() => { setEditing(true); setConfirmed(false); }}>✎ বদলাতে চাই</button>}
 
-        {(editing || (thumb && !scanning && !fabric)) && (
+        <SlideOpen open={editing || (thumb && !scanning && !fabric)}>
           <div className="fix">
             {ai && ai.choices.length > 1 && <>
               <p className="note">AI-এর অন্য অনুমান:</p>
@@ -219,7 +219,7 @@ export default function Sell({ profile, uid, cat, setCat, onBack, listings = [],
             <label className="finder">রঙ<input value={f.color} onChange={e => set("color", e.target.value)} placeholder="যেমন: নীল, সাদা, নানা রঙ" /></label>
             <button className="big sm" disabled={!f.fabricId} onClick={() => { setEditing(false); setConfirmed(true); }}>ঠিক আছে</button>
           </div>
-        )}
+        </SlideOpen>
 
         {!thumb && fabric && !editing && <p className="picked-line">আপনি বেছেছেন: <b>{fullName(fabric, f.kind)}</b></p>}
         {fabric && !scanning && (kinds.length > 0 || units.length > 1) && (

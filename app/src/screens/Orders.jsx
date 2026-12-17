@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { advanceOrder, declineOrder, rateOrder, updateShipping, friendly } from "../lib/store";
 import { COURIERS, courierOf, courierName, readTracking, hostOf } from "../lib/courier";
 import { bn, money, num } from "../lib/bn";
-import { Pic, useToast } from "../ui";
+import { Pic, useToast, SlideOpen as Reveal } from "../ui";
 import { itemById, unitOf, kgEquiv } from "../data/fabrics";
 import { orderFee, payoutOf } from "../lib/fee";
 import { startPayment, openPayWindow, ONLINE, PAY_OFF } from "../lib/pay";
@@ -40,18 +40,6 @@ function Stars({ value = 0, onRate, busy }) {
   </span>;
 }
 
-// Opens and closes smoothly: the height grows from nothing (so the cards below slide down instead of jumping),
-// and it stays in place while closing until the slide is over.
-function Reveal({ open, children }) {
-  const [shown, setShown] = useState(open), [on, setOn] = useState(open);
-  useEffect(() => {
-    if (open) { setShown(true); const r = requestAnimationFrame(() => requestAnimationFrame(() => setOn(true))); return () => cancelAnimationFrame(r); }
-    setOn(false); const t = setTimeout(() => setShown(false), 320); return () => clearTimeout(t);
-  }, [open]);
-  if (!shown) return null;
-  return <div className={"slide-open" + (on ? " on" : "")}><div>{children}</div></div>;
-}
-
 // Which courier, and its tracking link (from the courier's SMS) or number. Used when shipping, and later to correct it.
 function ShipForm({ init = {}, busy, label, onSubmit, onCancel }) {
   const [c, setC] = useState(init.courier || ""), [name, setName] = useState(init.courierName || "");
@@ -60,7 +48,7 @@ function ShipForm({ init = {}, busy, label, onSubmit, onCancel }) {
   const ready = c && (c !== "other" || name.trim());
   return <div className="ship-form">
     <b>কোন কুরিয়ারে পাঠালেন?</b>
-    <div className="chips">{COURIERS.map(x => <button key={x.id} type="button" className="chip" aria-pressed={c === x.id} onClick={() => setC(x.id)}>{x.bn}</button>)}</div>
+    <div className="chips">{COURIERS.map(x => <button key={x.id} type="button" className="chip" aria-pressed={c === x.id} onClick={() => setC(v => v === x.id ? "" : x.id)}>{x.bn}</button>)}</div>
     <Reveal open={c === "other"}><label>কুরিয়ারের নাম<input value={name} maxLength={30} placeholder="যেমন: করতোয়া কুরিয়ার" onChange={e => setName(e.target.value)} /></label></Reveal>
     <label>ট্র্যাকিং নম্বর, বা কুরিয়ারের SMS-এর লিংক<input value={t} maxLength={400} inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="নম্বর লিখুন, বা SMS-এর লিংক পেস্ট করুন" onChange={e => setT(e.target.value)} /></label>
     <p className={"note" + (tr.trackUrl ? " ok" : "")}>{tr.trackUrl ? `✓ লিংক পাওয়া গেছে (${hostOf(tr.trackUrl)})। ক্রেতা এক চাপেই দেখবেন মাল কোথায়।`
@@ -94,6 +82,8 @@ function Order({ o, view, rating }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [ship, setShip] = useState(false);     // the seller's courier form: shipping now, or correcting it later
+  const [closing, setClosing] = useState(false); // the form is sliding shut: the button comes back only after it
+  const closeShip = () => { setShip(false); setClosing(true); };
   const off = o.status < 0;
   const online = ONLINE.includes(o.pay), paid = !!o.paid;
   let say = off ? { chip: "বাতিল", tone: "off", line: view === "seller" ? "আপনি অর্ডারটা নেননি। মাল আবার বাজারে আছে।" : "বিক্রেতা এই অর্ডার নিতে পারেননি। অন্য দোকান থেকে দেখুন।" + (paid ? " আপনার টাকা টুকরো ফেরত দেবে।" : "") } : SAY[view][o.status];
@@ -140,7 +130,7 @@ function Order({ o, view, rating }) {
         ? PAY_OFF[o.pay] ? <p className="ord-fee">{PAY_OFF[o.pay]}</p> : <button className="big sm pay-now" disabled={busy} onClick={() => act(x => startPayment(x.id, openPayWindow()))}>{PAY_BN[o.pay]} দিয়ে {money(o.total)} পরিশোধ করুন</button>
         : <p className="ord-fee">ক্রেতা এখনো টাকা দেননি। টাকা জমা হলে এখানে “পরিশোধিত” লেখা আসবে।</p>)}
       {/* on the way: which courier, and a one-tap way to follow the parcel. Gone once the goods are in hand. */}
-      {!off && o.status === 2 && o.courier && <Reveal open={!ship}><div className="ord-courier">
+      {!off && o.status === 2 && o.courier && <div className="ord-courier">
         <Pic name="truck" size={22} />
         <div>
           <b>{courierName(o)}{o.trackNo ? ` · নম্বর ${o.trackNo}` : ""}</b>
@@ -152,17 +142,17 @@ function Order({ o, view, rating }) {
           {o.trackNo && !o.trackUrl && <button type="button" className="chip" onClick={() => copy(o.trackNo)}>কপি</button>}
           {o.trackUrl ? <a className="chip on" href={o.trackUrl} target="_blank" rel="noopener noreferrer">ট্র্যাক করুন</a>
             : o.trackNo && courierOf(o.courier)?.url ? <a className="chip on" href={courierOf(o.courier).url} target="_blank" rel="noopener noreferrer" onClick={() => copy(o.trackNo, "নম্বর কপি হয়েছে। কুরিয়ারের সাইটে নম্বরের ঘরে Paste করুন।")}>ট্র্যাক করুন</a> : null}
-          {view === "seller" && <button type="button" className="chip" onClick={() => setShip(true)}>{o.trackNo || o.trackUrl ? "বদলান" : "নম্বর দিন"}</button>}
+          {view === "seller" && !ship && <button type="button" className="chip" onClick={() => setShip(true)}>{o.trackNo || o.trackUrl ? "বদলান" : "নম্বর দিন"}</button>}
         </span>
-      </div></Reveal>}
+      </div>}
       {view === "seller" && !off && o.status === 2 && <Reveal open={ship}>
-        <ShipForm init={o} busy={busy} label="ঠিক আছে, জমা দিন" onCancel={() => setShip(false)}
+        <ShipForm init={o} busy={busy} label="ঠিক আছে, জমা দিন" onCancel={closeShip}
           onSubmit={f => act(async x => { await updateShipping(x, f); setShip(false); toast("কুরিয়ারের তথ্য জমা হয়েছে"); })} />
       </Reveal>}
       {/* shipping: the button opens the courier form in its place */}
       {myTurn && view === "seller" && o.status === 1 ? <>
-        <Reveal open={!ship}><button className="big sm" disabled={busy} onClick={() => setShip(true)}>{say.btn}</button></Reveal>
-        <Reveal open={ship}><ShipForm busy={busy} label="পাঠানো নিশ্চিত করুন" onCancel={() => setShip(false)} onSubmit={f => act(async x => { await advanceOrder(x, f); setShip(false); })} /></Reveal>
+        {!ship && !closing && <button className="big sm" disabled={busy} onClick={() => setShip(true)}>{say.btn}</button>}
+        <Reveal open={ship} onClosed={() => setClosing(false)}><ShipForm busy={busy} label="পাঠানো নিশ্চিত করুন" onCancel={closeShip} onSubmit={f => act(async x => { await advanceOrder(x, f); setShip(false); })} /></Reveal>
       </> : myTurn && <button className="big sm" disabled={busy} onClick={() => act(advanceOrder)}>{say.btn}</button>}
       {/* once the goods are in hand: the buyer rates the seller (and can change it); the seller sees the stars */}
       {!off && o.status >= 3 && (view === "buyer"

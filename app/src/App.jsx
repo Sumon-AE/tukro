@@ -16,6 +16,7 @@ import { bn, num } from "./lib/bn";
 import { useBack, exitGuard } from "./lib/back";
 import { pending as payPending, done as payDone, clearPay, MSG as PAY_MSG } from "./lib/payreturn";
 import { cover, held, release } from "./lib/cover";
+import { trustOf, TRUST_RULE } from "./lib/trust";
 
 // a person, like the profile button in bKash and Nagad
 const BELL = <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.4 15.5a2.5 2.5 0 0 0 4.8 0Z" fill="currentColor"/></svg>;
@@ -249,11 +250,14 @@ export default function App() {
   const profileStats = role === "seller"
     ? [[bn(mine.filter(l => l.kgLeft > 0).length), "মাল বাজারে"], [bn(sellOrders.filter(o => o.status >= 4).length), "বিক্রি হয়েছে"], [num(kgDone(sellOrders)) + " কেজি", "ঝুট বাঁচালেন"]]
     : [[bn(buyOrders.length), "অর্ডার"], [bn(buyOrders.filter(o => o.status >= 4).length), "হাতে পেয়েছেন"], [num(kgDone(buyOrders)) + " কেজি", "ঝুট কাজে লাগালেন"]];
+  const myTrust = trustOf(user?.uid, ratings, trades);
   return (
     <div className="app" data-look={look}>
       <header className="top">
         <button className="brand" onClick={() => { setEditing(false); setScreen(home); }} aria-label="টুকরো, হোমে যান">টুকরো</button>
         <span className={"side side-" + role}>{role === "seller" ? "বিক্রেতা" : "ক্রেতা"}</span>
+        {/* a trusted seller wears the badge right beside "বিক্রেতা" */}
+        {role === "seller" && signedIn && myTrust.trusted && <span className="side-trust" title={TRUST_RULE}>✓ বিশ্বস্ত</span>}
         {signedIn && <button className="bell-btn" onClick={openInbox} aria-label={unread ? `নোটিফিকেশন, ${bn(unread)}টা নতুন` : "নোটিফিকেশন"}>
           {BELL}{unread > 0 && <span className="dot">{unread > 9 ? "৯+" : bn(unread)}</span>}</button>}
         {signedIn ? <button className="me-btn" onClick={() => setEditing(true)} aria-label="আমার প্রোফাইল">
