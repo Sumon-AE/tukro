@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useInstall } from "../lib/install";
 import { cover, held } from "../lib/cover";
+import { prepDoor } from "../lib/door";
 import { saveProfile, removeMyData } from "../lib/store";
 import { signInGoogle, signInEmail, signUpEmail, resetPassword, changePassword, addPassword, joinGoogle, googleOnly, deleteAccount, authError } from "../lib/auth";
 import { icons, Pic, useToast } from "../ui";
@@ -90,10 +91,41 @@ function DeleteAccount({ user, onBack, onLogout }) {
   const email = user.provider === "password";
   const can = !email || pass.length >= 6;
   useBack(ask, () => setAsk(false)); // back closes the question first
+  // Each step has its own screen, so nothing ever looks frozen: Google's check (with "বাতিল করুন" once back
+  // in the app), then "deleting" until the front door is ready. Closing Google's page or going back
+  // returns here within about 3 seconds, with nothing deleted.
   const really = async () => {
     setBusy(true); setMsg("");
-    try { await deleteAccount(pass, () => removeMyData(user.uid)); toast("অ্যাকাউন্ট মুছে ফেলা হয়েছে।"); }
-    catch (er) { setMsg(authError(er)); setBusy(false); setAsk(false); }
+    let stop = false, t = 0;
+    const cancel = { label: "বাতিল করুন", onClick: () => { stop = true; cover(""); setBusy(false); setAsk(false); } };
+    const back = () => {
+      if (stop || document.hidden || !held("del")) return;
+      clearTimeout(t);
+      t = setTimeout(() => { if (!stop && held("del")) cover("যাচাই হচ্ছে…", "", "del", cancel); }, 1500);
+    };
+    const quiet = () => { clearTimeout(t); window.removeEventListener("focus", back); document.removeEventListener("visibilitychange", back); };
+    try {
+      await deleteAccount(pass, {
+        google: () => {
+          cover("Google-এ যাচাই হচ্ছে…", "এই অ্যাকাউন্টটাই বেছে নিন। মত বদলালে পেজটা বন্ধ করে ফিরে আসুন।", "del");
+          window.addEventListener("focus", back); document.addEventListener("visibilitychange", back);
+        },
+        deleting: () => {
+          quiet(); prepDoor();
+          cover("অ্যাকাউন্ট মুছে ফেলা হচ্ছে…", "", "out");           // lifts when the front door is ready (App.jsx)
+          setTimeout(() => { if (held("out")) cover(""); }, 12000); // never stuck
+        },
+        cleanup: () => removeMyData(user.uid),
+        cancelled: () => stop
+      });
+      quiet();
+      toast("অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
+    } catch (er) {
+      quiet();
+      if (stop) return;                                  // cancelled: already back on this page
+      cover(""); setBusy(false); setAsk(false);
+      if (er?.code !== "auth/popup-closed-by-user" && er?.code !== "auth/cancelled-popup-request") setMsg(authError(er));
+    }
   };
   return (
     <section className="profile acc">

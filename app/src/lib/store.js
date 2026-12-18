@@ -49,11 +49,14 @@ export async function removeMyData(uid) {
     d.listings.forEach(l => { if (l.sellerId === uid) l.kgLeft = 0; });
     d.wants = (d.wants || []).filter(w => w.buyerId !== uid); writeLocal(d); return;
   }
-  const mine = await getDocs(query(collection(db, "listings"), where("sellerId", "==", uid)));
-  await Promise.all(mine.docs.map(x => updateDoc(x.ref, { kgLeft: 0 })));
-  const wants = await getDocs(query(collection(db, "wants"), where("buyerId", "==", uid)));
-  await Promise.all(wants.docs.map(x => deleteDoc(x.ref)));
-  await deleteDoc(doc(db, "users", uid));
+  // all three at once, so deleting an account takes one short wait, not three in a row
+  await Promise.all([
+    getDocs(query(collection(db, "listings"), where("sellerId", "==", uid)))
+      .then(mine => Promise.all(mine.docs.map(x => updateDoc(x.ref, { kgLeft: 0 })))),
+    getDocs(query(collection(db, "wants"), where("buyerId", "==", uid)))
+      .then(wants => Promise.all(wants.docs.map(x => deleteDoc(x.ref)))),
+    deleteDoc(doc(db, "users", uid))
+  ]);
 }
 
 /* ---------- listings ---------- */

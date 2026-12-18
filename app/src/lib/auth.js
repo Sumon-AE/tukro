@@ -147,18 +147,23 @@ export async function changePassword(current, next) {
   await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, current));
   await updatePassword(u, next);
 }
-// Confirm it is really them (password, or the Google window again), then run `cleanup` and delete the account
-export async function deleteAccount(password, cleanup) {
+// Delete the account. First it must be really them: the password, or Google's window again (the steps tell
+// the screen what to show: `google` while that window is open, `deleting` once confirmed). Then their listings and
+// profile are removed and the account deleted; a fresh guest session starts by itself.
+// `cancelled()` lets the screen stop it: a Google answer that arrives after "cancel" deletes nothing.
+export async function deleteAccount(password, { google, deleting, cleanup, cancelled } = {}) {
   if (!isLive) {
-    await cleanup?.();
+    deleting?.(); await cleanup?.();
     try { localStorage.removeItem(LOCAL_ACC); localStorage.removeItem(LOCAL_UID); } catch {}
-    location.reload(); return;
+    await new Promise(r => setTimeout(r, 300)); emitLocal(); return;
   }
   const u = auth.currentUser;
   if (u.providerData.some(p => p.providerId === "password")) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password));
-  else await watchGoogle(() => reauthenticateWithPopup(u, new GoogleAuthProvider()));
+  else { google?.(); await watchGoogle(() => reauthenticateWithPopup(u, new GoogleAuthProvider())); }
+  if (cancelled?.()) throw { code: "auth/popup-closed-by-user" };
+  deleting?.();
   await cleanup?.();
-  await deleteUser(u); // a new guest session starts by itself
+  await deleteUser(u);
 }
 export async function resetPassword(email) {
   if (!isLive) return;

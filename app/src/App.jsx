@@ -11,11 +11,12 @@ import Buy from "./screens/Buy";
 import Orders from "./screens/Orders";
 import Dashboard from "./screens/Dashboard";
 import Welcome from "./screens/Welcome";
-import { icons, useToast, timeOfDay } from "./ui";
+import { icons, useToast } from "./ui";
 import { bn, num } from "./lib/bn";
 import { useBack, exitGuard } from "./lib/back";
 import { pending as payPending, done as payDone, clearPay, MSG as PAY_MSG } from "./lib/payreturn";
 import { cover, held, release } from "./lib/cover";
+import { prepDoor, doorReady } from "./lib/door";
 import { trustOf, TRUST_RULE } from "./lib/trust";
 
 // a person, like the profile button in bKash and Nagad
@@ -176,8 +177,7 @@ export default function App() {
   }, [signedIn]);
   // Logging out or in: a solid screen stays until the next screen (the front door, or the signed-in app with this
   // account's profile) is drawn and has finished sliding in, so nothing half-done ever shows.
-  const artReady = useRef(null);
-  useEffect(() => { if (atDoor) release("out", artReady.current); }, [atDoor]);
+  useEffect(() => { if (atDoor) release("out", doorReady()); }, [atDoor]);
   const inReady = signedIn && profileFor === user?.uid;
   const inReadyRef = useRef(false); inReadyRef.current = inReady;
   useEffect(() => { if (inReady) release("in"); }, [inReady]);
@@ -187,9 +187,7 @@ export default function App() {
   }, []);
   const logout = () => {
     cover("লগআউট হচ্ছে…", "", "out");
-    // the front door's picture, ready before the door shows, so it doesn't pop in afterwards
-    const img = new Image(); img.src = `/art/scene-${timeOfDay().art}.webp`;
-    artReady.current = Promise.race([img.decode?.() || Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
+    prepDoor(); // the front door's picture, ready before the door shows
     signOut().catch(() => cover(""));
     setTimeout(() => { if (held("out")) cover(""); }, 6000);
   };
