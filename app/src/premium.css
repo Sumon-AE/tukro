@@ -752,7 +752,8 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 .pay-cover{transition:opacity .25s ease}.pay-cover.gone{opacity:0;pointer-events:none}
 .pay-brand{display:none}
 /* the solid cover while someone logs in or out: looks like the app's own start-up screen, fades in and out */
-.pay-cover.solid{background:#F3F4F7;backdrop-filter:none;animation:cover-in .16s ease-out}
+.pay-cover.solid{background:#F3F4F7;backdrop-filter:none}
+.pay-cover.fresh{animation:cover-in .16s ease-out}
 .pay-cover.solid .pay-box{background:none;box-shadow:none;gap:14px}
 .pay-cover.solid .pay-brand{display:block;font-family:"Galada","Noto Sans Bengali",serif;font-size:52px;line-height:1.2;color:#1F3A93}
 .pay-cover.solid .pay-spin{width:28px;height:28px;border-top-color:#1F3A93}
@@ -851,3 +852,13 @@ body,.toast{font-family:"TukroNum","Hind Siliguri","Noto Sans Bengali",system-ui
 /* the trusted badge beside "বিক্রেতা" in the top bar */
 .app .side:has(+ .side-trust){margin-right:0}
 .app .side-trust{margin-left:6px;margin-right:auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--ok-soft,#E3F4EC);color:var(--ok,#0E7C53);white-space:nowrap}
+
+/* the one button a cover can carry ("বাতিল করুন" while Google's page is open) */
+.pay-act{margin-top:6px;min-height:44px;padding:10px 22px;border-radius:999px;border:1px solid #C9CEDA;background:#fff;color:#1F3A93;font:inherit;font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .22s cubic-bezier(.2,.9,.3,1.2),background-color .18s ease}
+.pay-act:active{transform:scale(.97);transition-duration:.07s;background:#EEF1F7}
+.pay-act[hidden]{display:none}
+/* courier and other choice chips: the same gentle press as every other button, with no bounce at the end,
+   and the courier row is not a scrolling strip (a scrolling strip makes phones hold back the press, then jerk) */
+.app .chip{transition:transform .18s cubic-bezier(.2,.8,.3,1),background-color .15s ease,color .15s ease,border-color .15s ease}
+.app .chip:active:not(:disabled){transform:scale(.97);transition-duration:.07s}
+.app .ship-form .chips{overflow:visible;padding-bottom:0;margin-bottom:0}

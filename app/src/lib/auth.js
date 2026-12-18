@@ -57,13 +57,42 @@ const BN = {
 };
 export const authError = e => BN[e?.code] || "লগইন করা যায়নি। আবার চেষ্টা করুন।";
 
+// Google's sign-in window. When the person closes it (or goes back) without choosing, Firebase only notices after a
+// long wait, up to 18 seconds on a phone (it checks every 10 s, then waits 8 s more), and the app looks frozen.
+// So we keep the window Firebase opens and check it ourselves: once it is closed and no answer has come
+// within a moment, the attempt counts as closed. (A real answer always comes within that moment.)
+export function watchGoogle(task, grace = 3000) {
+  const open = window.open;
+  let win = null, timer = 0, done = false;
+  return new Promise((resolve, reject) => {
+    const patched = function (...a) {
+      const w = open.apply(window, a);
+      if (!win && w) { win = w; window.open = open; poll(); }
+      return w;
+    };
+    const finish = (f, v) => {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (window.open === patched) window.open = open;
+      f(v);
+    };
+    const poll = () => {
+      if (done) return;
+      if (win.closed) { timer = setTimeout(() => finish(reject, { code: "auth/popup-closed-by-user" }), grace); return; }
+      timer = setTimeout(poll, 300);
+    };
+    window.open = patched;
+    Promise.resolve().then(task).then(v => finish(resolve, v), e => finish(reject, e));
+  });
+}
+
 export async function signInGoogle() {
   // local mode (no Firebase, for testing on a laptop): pretend a Google account signed in
   if (!isLive) { try { localStorage.setItem(LOCAL_ACC, JSON.stringify({ email: "demo@gmail.com", name: "" })); } catch {} emitLocal(); return; }
   const p = new GoogleAuthProvider();
   const u = auth.currentUser;
   if (u?.isAnonymous) {
-    try { const r = await linkWithPopup(u, p); await r.user.getIdToken(true); return r; } // keep the guest's data; fresh token
+    try { const r = await watchGoogle(() => linkWithPopup(u, p)); await r.user.getIdToken(true); return r; } // keep the guest's data; fresh token
     catch (e) {
       const cred = GoogleAuthProvider.credentialFromError(e);
       // this Google account already has a Tukro account: sign in to it with the same credential,
@@ -77,12 +106,12 @@ export async function signInGoogle() {
       throw e;
     }
   }
-  return signInWithPopup(auth, p);
+  return watchGoogle(() => signInWithPopup(auth, p));
 }
 // The once-only step above: sign in with the password, then add Google to that same account
 export async function joinGoogle(email, password, cred) {
   const r = await signInWithEmailAndPassword(auth, email, password);
-  try { if (cred) await linkWithCredential(r.user, cred); else await linkWithPopup(r.user, new GoogleAuthProvider()); }
+  try { if (cred) await linkWithCredential(r.user, cred); else await watchGoogle(() => linkWithPopup(r.user, new GoogleAuthProvider())); }
   catch (e) { if (e.code !== "auth/provider-already-linked") throw e; }
   await r.user.getIdToken(true);
   return r;
@@ -95,7 +124,7 @@ export async function addPassword(next) {
   if (!isLive) return;
   const u = auth.currentUser, cred = EmailAuthProvider.credential(u.email, next);
   try { await linkWithCredential(u, cred); }
-  catch (e) { if (e.code !== "auth/requires-recent-login") throw e; await reauthenticateWithPopup(u, new GoogleAuthProvider()); await linkWithCredential(u, cred); }
+  catch (e) { if (e.code !== "auth/requires-recent-login") throw e; await watchGoogle(() => reauthenticateWithPopup(u, new GoogleAuthProvider())); await linkWithCredential(u, cred); }
   await u.getIdToken(true);
 }
 
@@ -127,7 +156,7 @@ export async function deleteAccount(password, cleanup) {
   }
   const u = auth.currentUser;
   if (u.providerData.some(p => p.providerId === "password")) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password));
-  else await reauthenticateWithPopup(u, new GoogleAuthProvider());
+  else await watchGoogle(() => reauthenticateWithPopup(u, new GoogleAuthProvider()));
   await cleanup?.();
   await deleteUser(u); // a new guest session starts by itself
 }

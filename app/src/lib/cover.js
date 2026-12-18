@@ -3,8 +3,9 @@
 // A cover can be "held" with a tag (cover(title, note, "in")): then it is solid, like the app's start-up screen, so
 // nothing that changes underneath shows through, and only release("in") lifts it, once the next screen is drawn
 // and has finished sliding in. Without a tag it is a see-through veil (used while a payment page opens).
+// `action` ({ label, onClick }) adds one button under the words, such as "বাতিল করুন" while Google's page is open.
 let timer = 0;
-export function cover(title, note = "", hold = "") {
+export function cover(title, note = "", hold = "", action = null) {
   let el = document.getElementById("pay-cover");
   if (!title) {                              // hide: fade out, then remove
     if (!el || el.classList.contains("gone")) return;
@@ -13,17 +14,23 @@ export function cover(title, note = "", hold = "") {
     return;
   }
   clearTimeout(timer);
+  // fade in only when it appears; a cover already up (a light veil turning solid, new words) changes in place,
+  // so the screen underneath never shows through for a moment
+  const fresh = !el || el.classList.contains("gone");
   if (!el) {
     el = document.createElement("div");
     el.id = "pay-cover"; el.className = "pay-cover"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
-    el.innerHTML = '<div class="pay-box"><span class="pay-brand" aria-hidden="true">টুকরো</span><span class="pay-spin" aria-hidden="true"></span><b></b><small></small></div>';
+    el.innerHTML = '<div class="pay-box"><span class="pay-brand" aria-hidden="true">টুকরো</span><span class="pay-spin" aria-hidden="true"></span><b></b><small></small><button type="button" class="pay-act" hidden></button></div>';
     document.body.appendChild(el);
   }
   el.classList.remove("gone");
+  if (fresh) { el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh"); } else el.classList.remove("fresh");
   el.classList.toggle("solid", !!hold);
   el.dataset.hold = hold;
   el.querySelector("b").textContent = title;
   const s = el.querySelector("small"); s.textContent = note; s.hidden = !note;
+  const btn = el.querySelector(".pay-act");
+  btn.hidden = !action; btn.textContent = action?.label || ""; btn.onclick = action ? () => action.onClick() : null;
 }
 export const held = tag => { const el = document.getElementById("pay-cover"); return !!el && !el.classList.contains("gone") && el.dataset.hold === tag; };
 // pictures on the new screen (the account photo, listing photos) that are still loading: wait for them a little,

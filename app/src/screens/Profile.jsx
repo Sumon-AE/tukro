@@ -149,17 +149,19 @@ export function LoginPanel({ startMode = "in", onDone }) {
   // Every way of signing in goes through here. From the tap until the signed-in app is fully on screen, a solid
   // "signing in" screen stays up (App.jsx lifts it when this account's profile has loaded), so the login buttons
   // never flash and nothing jumps underneath. Failing, or closing Google's window, takes it away at once.
-  const run = async f => {
+  const run = async (f, stopped = () => false) => {
     setBusy(true); setMsg("");
     if (!held("in")) cover("লগইন হচ্ছে…");          // checking: a light veil, so a wrong password doesn't flash a screen
     try {
       await f();
+      if (stopped()) { setBusy(false); return; }      // "বাতিল" was pressed; Google answered anyway: the app simply updates
       cover("লগইন হচ্ছে…", "", "in");                // signed in: solid until the app is ready
       window.dispatchEvent(new Event("tukro-held"));  // the app may be ready already
-      setTimeout(() => { if (held("in")) cover(""); }, 8000);   // never stuck, whatever happens
+      setTimeout(() => { if (held("in")) cover(""); }, 10000);  // never stuck, whatever happens
       onDone?.();
     }
     catch (e) {
+      if (stopped()) { setBusy(false); return; }
       cover("");
       if (e?.code === "tukro/has-password") { setJoin(e); setEmail(e.email || email); setPass(""); }
       else if (e?.code === "auth/invalid-credential" && mode === "in") setMsg("ইমেইল বা পাসওয়ার্ড মেলেনি। Google দিয়ে অ্যাকাউন্ট খুলে থাকলে উপরের “Google দিয়ে চালিয়ে যান” চাপুন।");
@@ -193,19 +195,24 @@ export function LoginPanel({ startMode = "in", onDone }) {
       {join.cred && <p className="note small">“শুধু Google দিয়ে ঢুকি” চাপলে পুরনো পাসওয়ার্ড আর কাজ করবে না। পরে প্রোফাইল থেকে নতুন পাসওয়ার্ড যোগ করা যাবে।</p>}
     </div>
   );
-  // Google's sign-in opens in its own window. If the person closes it, Firebase notices only after a few seconds,
-  // so once they are back here and nothing has happened for a while, the cover lifts by itself.
+  // Google's sign-in opens in its own window. While it is open, a solid cover says what is happening. If the person
+  // closes that window or goes back, the app notices within about 3 seconds (lib/auth watchGoogle) and the cover
+  // lifts. Once they are back, a "বাতিল করুন" button also appears, so the wait is never a frozen screen.
   const google = () => {
-    let done = false;
+    let done = false, cancelled = false, t = 0;
+    const cancel = { label: "বাতিল করুন", onClick: () => { cancelled = true; cover(""); setBusy(false); } };
     cover("Google খুলছে…", "Google-এর পেজে আপনার অ্যাকাউন্ট বেছে নিন।", "in");
     const back = () => {
-      if (done || !held("in")) return;
-      cover("লগইন হচ্ছে…", "", "in");
-      setTimeout(() => { if (!done && held("in")) { cover(""); setBusy(false); } }, 5000);
+      if (done || cancelled || document.hidden || !held("in")) return;
+      clearTimeout(t);
+      t = setTimeout(() => { if (!done && !cancelled && held("in")) cover("লগইন হচ্ছে…", "", "in", cancel); }, 1500);
     };
-    window.addEventListener("focus", back, { once: true });
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) back(); }, { once: true });
-    run(signInGoogle).finally(() => { done = true; });
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
+    run(signInGoogle, () => cancelled).finally(() => {
+      done = true; clearTimeout(t);
+      window.removeEventListener("focus", back); document.removeEventListener("visibilitychange", back);
+    });
   };
   const submit = e => {
     e.preventDefault();
